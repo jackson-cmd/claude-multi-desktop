@@ -286,14 +286,14 @@ exec open -n -a "/Applications/Claude.app" --args --user-data-dir="$HOME/Library
 
 Several free tools run more than one Claude Desktop account. They make different choices, and which one fits depends on what you want shared:
 
-| Tool | Approach | Pick it when |
-|---|---|---|
-| **claude-multi-desktop** (this) | One bash script; separate sign-ins, one shared `~/.claude` | you want one Claude Code setup in every account and sessions that can message across accounts |
-| [claude-multiprofile](https://github.com/jmdarre-v/claude-multiprofile) | npm tool; separate Desktop and Claude Code profiles, a `doctor` command | you want accounts fully isolated, Claude Code included |
-| [claude-fix](https://github.com/sarhej/claude-fix) | Shell script with isolated launchers and an optional sign-in router | you want isolated launchers installed through Homebrew |
-| [Duplex](https://github.com/bnimit/duplex) | SwiftUI app for any Electron app | you want a GUI and other Electron apps too |
-| [claude-desktop-twins](https://github.com/dakiquang/claude-desktop-twins) | Bash CLI via Homebrew that builds a re-signed copy of Claude.app per account with its own bundle id | you want each account as its own Mac app with its own Dock icon, Cmd-Tab entry and notifications |
-| [claude-desktop-clone](https://github.com/vodongha/claude-desktop-clone) | PowerShell | you are on Windows |
+| Tool | Approach | Pick it when | Downside |
+|---|---|---|---|
+| **claude-multi-desktop** (this) | One bash script; separate sign-ins, one shared `~/.claude` | you want one Claude Code setup in every account and sessions that can message across accounts | An open window shows the regular Claude icon in the Dock; quit every account before you update Claude |
+| [claude-multiprofile](https://github.com/jmdarre-v/claude-multiprofile) | npm tool; separate Desktop and Claude Code profiles, a `doctor` command | you want accounts fully isolated, Claude Code included | Needs Node.js; a skill added to one profile has to be copied or linked into the others |
+| [claude-fix](https://github.com/sarhej/claude-fix) | Shell script with isolated launchers and an optional sign-in router | you want isolated launchers installed through Homebrew | An open window shows the regular Claude icon in the Dock; sign-in links can reach the wrong window unless the router is on |
+| [Duplex](https://github.com/bnimit/duplex) | SwiftUI app for any Electron app | you want a GUI and other Electron apps too | Only the first copy is free, more need a $9 license; each copy is re-signed on your Mac and keeps its sign-in under a fixed key instead of the macOS keychain |
+| [claude-desktop-twins](https://github.com/dakiquang/claude-desktop-twins) | Bash CLI via Homebrew that builds a re-signed copy of Claude.app per account with its own bundle id | you want each account as its own Mac app with its own Dock icon, Cmd-Tab entry and notifications | Copies do not update themselves, so you rebuild each one after a Claude update; passkeys do not work in the copies |
+| [claude-desktop-clone](https://github.com/vodongha/claude-desktop-clone) | PowerShell | you are on Windows | Cowork runs in only one profile at a time |
 
 ## FAQ
 
