@@ -292,6 +292,7 @@ Several free tools run more than one Claude Desktop account. They make different
 | [claude-multiprofile](https://github.com/jmdarre-v/claude-multiprofile) | npm tool; separate Desktop and Claude Code profiles, a `doctor` command | you want accounts fully isolated, Claude Code included |
 | [claude-fix](https://github.com/sarhej/claude-fix) | Shell script with isolated launchers and an optional sign-in router | you want isolated launchers installed through Homebrew |
 | [Duplex](https://github.com/bnimit/duplex) | SwiftUI app for any Electron app | you want a GUI and other Electron apps too |
+| [claude-desktop-twins](https://github.com/dakiquang/claude-desktop-twins) | Bash CLI via Homebrew that builds a re-signed copy of Claude.app per account with its own bundle id | you want each account as its own Mac app with its own Dock icon, Cmd-Tab entry and notifications |
 | [claude-desktop-clone](https://github.com/vodongha/claude-desktop-clone) | PowerShell | you are on Windows |
 
 ## FAQ
