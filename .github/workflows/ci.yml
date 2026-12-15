@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: shellcheck claude-multi-desktop tests/*.sh packaging/*.sh
+      - run: shellcheck claude-multi-desktop tests/*.sh packaging/*.sh packaging/menubar/*.sh
 
   macos:
     runs-on: macos-latest
@@ -27,6 +27,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: Tests, with the bash that ships with macOS
         run: /bin/bash tests/test.sh
+      - name: The menu bar app builds and shows the right menu
+        run: /bin/bash tests/test_menubar.sh
       - name: Every file states the same version
         run: bash tests/test_version.sh
 

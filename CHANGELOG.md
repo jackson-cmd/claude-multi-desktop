@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Menu bar item.** Claude Multi Desktop Bar shows each open account's usage in the menu bar, switches between accounts (click one, or ⌘1 to ⌘9), installs a downloaded Claude update in one click, quits one account or all of them, opens all of them, and can open at login. It is in the installer and the disk image; `packaging/menubar/build.sh` builds it.
+- **`update`.** Claude installs a downloaded update only when no Claude window is open, which never happens while several accounts are open. `update` checks the download's signature, quits every account, installs it and reopens the accounts that were open. `update --check` only reports.
+- **`status`.** Claude's version, a downloaded update, and for each account whether it is open and the 5-hour and weekly usage Claude Desktop last recorded for it, with the time it was recorded. `--tsv` gives the same for scripts.
+- `quit --all`, `status` and `update` also cover accounts opened by a launcher made by hand (any `Claude-NAME` folder), and name them after that launcher.
+
 ## 0.1.3 (2026-11-27)
 
 - **`quit NAME` and `quit --all`.** Quit Claude in one account, several, or every account (including one opened the normal way), as ⌘Q does, and wait until each window has closed. If a window does not close, for example because it is asking about unsaved work, the command says so and exits with an error. `quit --all` is the first step of [Updating Claude Desktop](https://github.com/jackson-cmd/claude-multi-desktop#updating-claude-desktop).

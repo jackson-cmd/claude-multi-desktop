@@ -86,7 +86,7 @@ sudo pkgutil --forget io.github.jackson-cmd.claude-multi-desktop
 
 ### Disk image (.dmg)
 
-Download the `.dmg` file from the same [release page](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest), drag **Claude Multi Desktop** to Applications and double-click it. It asks for an account name, an icon style (a coloured letter, your Claude icon with a letter badge, or a picture) and a colour, then makes the launcher and opens it. It can also open, quit, rename or remove launchers you already made, quit every account before a Claude update, and check and repair your launchers. You never need Terminal.
+Download the `.dmg` file from the same [release page](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest), drag **Claude Multi Desktop** to Applications and double-click it. It asks for an account name, an icon style (a coloured letter, your Claude icon with a letter badge, or a picture) and a colour, then makes the launcher and opens it. It can also open, quit, rename or remove launchers you already made, install a Claude update and reopen your accounts, and check and repair your launchers. A menu bar item with the same disk image shows each account's usage and switches between accounts. You never need Terminal.
 
 The app is not signed with an Apple Developer ID either: see [If macOS blocks the app or installer](#if-macos-blocks-the-app-or-installer). The disk image carries the same steps as a text file next to the app.
 
@@ -174,7 +174,17 @@ Each account signs in on its own, once. Open its launcher (or run `claude-multi-
 
 ### Updating Claude Desktop
 
-Every account runs the same Claude.app, so one update covers all of them. Before you update, quit Claude in **every** account: while another account is still open, the update may not install, or the open windows may misbehave.
+Every account runs the same Claude.app, so one update covers all of them. Claude downloads its updates by itself while it runs, but it installs one only when it quits and no other Claude window is open. With several accounts open that moment never comes, so the update waits.
+
+**One step:** choose **Update Claude to … and reopen accounts** in the [menu bar item](#menu-bar), or run
+
+```bash
+claude-multi-desktop update
+```
+
+It checks that the downloaded update is signed by the same developer as your Claude.app, quits Claude in every account (as ⌘Q does), installs the update and opens again the accounts that were open. If a window asks about unsaved work, answer it; nothing is installed until every window has closed. `update --check` only says whether an update is waiting. When nothing has been downloaded yet, `update` changes nothing.
+
+**By hand:**
 
 1. Quit every Claude window: run `claude-multi-desktop quit --all`, or press ⌘Q in each one.
 2. Open Claude the normal way, or from your **Claude Main** launcher, and install the update when Claude offers it (or choose Claude → Check for Updates).
@@ -195,6 +205,17 @@ You never need to remake launchers after a Claude update. If Claude restarts its
 | Claude Code plugin | `/plugin marketplace update multi-desktop` |
 
 Launchers you already made keep working after an update, because they only open Claude.app; there is nothing to redo.
+
+## Menu bar
+
+**Claude Multi Desktop Bar** puts a small item in the menu bar. It comes with the installer and the disk image; to build it yourself, run `packaging/menubar/build.sh ~/Applications` (needs Xcode or the Command Line Tools).
+
+- **Usage at a glance.** The menu bar shows each open account's weekly usage, such as `W 42% · P 61%` (or the 5-hour usage, the number of open accounts, or just the icon). The figures are the ones Claude Desktop last recorded for that account, which it does now and then, for example when it starts; figures older than three hours are shown dimmed, and the menu says when each was recorded.
+- **Switch accounts.** Click an account (or press ⌘1 to ⌘9 while the menu is open) to bring its window to the front, or to open it when it is closed. Accounts opened by a launcher you made by hand show up too.
+- **Update in one click.** When Claude has downloaded an update, an arrow appears next to the usage and the first menu item installs it, as `update` does.
+- **Quit** one account or all of them, **Open All Accounts**, and **Open at Login**.
+
+The item reads only files on your Mac and runs the `claude-multi-desktop` script inside it; it never signs in anywhere or sends anything. `claude-multi-desktop status` prints the same information in Terminal.
 
 ## Icons and names
 
@@ -255,7 +276,9 @@ Claude Desktop keeps each account in its own folder under `~/Library/Application
 | `list --names` | Print the launcher names only, one per line |
 | `open NAME` | Open that account's window |
 | `quit NAME` | Quit Claude in that account, as ⌘Q does (several names work too) |
-| `quit --all` | Quit Claude in every account, including one opened the normal way; do this before you update Claude |
+| `quit --all` | Quit Claude in every account, including one opened the normal way or by a launcher made by hand |
+| `update` | Install the Claude update Claude has downloaded: quit every account, install it, reopen the accounts that were open (`--check` only reports; `--yes` skips the question) |
+| `status` | Claude's version, a downloaded update, and for each account whether it is open and the usage Claude last recorded (`--tsv` for scripts) |
 | `doctor` | Check every launcher, and list account folders whose launcher was removed |
 | `doctor --fix` | Also repair launchers: point them at Claude.app after it moved, make them runnable, redraw lost icons |
 | `peers` | Show the Claude Code sessions running in every account |
@@ -288,7 +311,7 @@ Several free tools run more than one Claude Desktop account. They make different
 
 | Tool | Approach | Pick it when | Downside |
 |---|---|---|---|
-| **claude-multi-desktop** (this) | One bash script; separate sign-ins, one shared `~/.claude` | you want one Claude Code setup in every account and sessions that can message across accounts | An open window shows the regular Claude icon in the Dock; quit every account before you update Claude |
+| **claude-multi-desktop** (this) | One bash script; separate sign-ins, one shared `~/.claude` | you want one Claude Code setup in every account and sessions that can message across accounts | An open window shows the regular Claude icon in the Dock; a Claude update installs only through `update` or with every account closed |
 | [claude-multiprofile](https://github.com/jmdarre-v/claude-multiprofile) | npm tool; separate Desktop and Claude Code profiles, a `doctor` command | you want accounts fully isolated, Claude Code included | Needs Node.js; a skill added to one profile has to be copied or linked into the others |
 | [claude-fix](https://github.com/sarhej/claude-fix) | Shell script with isolated launchers and an optional sign-in router | you want isolated launchers installed through Homebrew | An open window shows the regular Claude icon in the Dock; sign-in links can reach the wrong window unless the router is on |
 | [Duplex](https://github.com/bnimit/duplex) | SwiftUI app for any Electron app | you want a GUI and other Electron apps too | Only the first copy is free, more need a $9 license; each copy is re-signed on your Mac and keeps its sign-in under a fixed key instead of the macOS keychain |

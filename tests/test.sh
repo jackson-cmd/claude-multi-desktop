@@ -9,7 +9,7 @@ T="$(mktemp -d)"
 stop_stand_ins() { local p; [ -f "$T/pids" ] || return 0; while read -r p; do kill -9 "$p" 2>/dev/null || true; done < "$T/pids"; }
 trap 'stop_stand_ins; rm -rf "$T"' EXIT
 
-export HOME="$T/home" CMD_APPS_DIR="$T/apps" CLAUDE_APP="$T/Claude.app" CLAUDE_CONFIG_DIR="$T/home/.claude"
+export HOME="$T/home" CMD_APPS_DIR="$T/apps" CLAUDE_APP="$T/Claude.app" CLAUDE_CONFIG_DIR="$T/home/.claude" CMD_SYSTEM_APPS="$T/sysapps"
 mkdir -p "$HOME/Library/Application Support" "$CLAUDE_APP/Contents/MacOS"
 # A stand-in for Claude: it runs until asked to quit, or ignores that when STUBBORN is set. Nothing here opens it,
 # except start_claude below.
@@ -169,6 +169,93 @@ check "default folder survives" test -d "$HOME/Library/Application Support/Claud
 mkdir -p "$CMD_APPS_DIR/Claude Other.app/Contents/MacOS"; printf '#!/bin/bash\n' > "$CMD_APPS_DIR/Claude Other.app/Contents/MacOS/launcher"
 refuse "never remove a launcher this tool did not make" "$TOOL" remove Other
 check "foreign launcher survives" test -e "$CMD_APPS_DIR/Claude Other.app"
+
+# status and update: the stand-in gets a version and a signature (ad hoc), and Claude "downloads" an update the way
+# Squirrel does, into ~/Library/Caches/<bundle id>.ShipIt/update.*/. Reopening is recorded, not done.
+write_info() { # APP VERSION
+  cat > "$1/Contents/Info.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>local.test.claude</string>
+  <key>CFBundleExecutable</key><string>Claude</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>$2</string>
+</dict></plist>
+EOF
+  codesign --force --sign - "$1" >/dev/null 2>&1
+}
+write_info "$CLAUDE_APP" 1.0.0
+export CMD_OPEN="$T/record-open" CMD_REOPEN_GAP=0
+printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s/opened"\n' "$T" > "$CMD_OPEN"; chmod +x "$CMD_OPEN"
+"$TOOL" add Work >/dev/null
+SUP="$HOME/Library/Application Support"
+mkdir -p "$SUP/Claude-Hand" "$SUP/Claude-Hand-3p"   # an account opened by a launcher made by hand; a folder Claude makes
+mkdir -p "$SUP/Claude-Work"
+printf '{"version":2,"samples":[{"t":1797000000000,"org":"o","u":{"fh":12,"sd":40}},{"t":1797198671941,"org":"o","u":{"fh":5,"sd":41.6}}]}' \
+  > "$SUP/Claude-Work/plan-usage-history.json"
+printf '{"version":2,"samples":[{"t":1797111900485,"org":"o","u":{}}]}' > "$SUP/Claude-Hand/plan-usage-history.json"
+start_claude --user-data-dir="$SUP/Claude-Work"
+out="$("$TOOL" status --tsv)"
+check "status --tsv gives the Claude version and no update" grep -qx "claude"$'\t'"$CLAUDE_APP"$'\t'"1.0.0"$'\t' <<< "$out"
+check "status --tsv: an open account with its last recorded usage" \
+  grep -q "^account"$'\t'"Work"$'\t'"open"$'\t'"$CMD_APPS_DIR/Claude Work.app"$'\t'"$SUP/Claude-Work"$'\t'"[0-9][0-9]*"$'\t'"[0-9A-F]\{6\}"$'\t'"5"$'\t'"42"$'\t'"1797198671$" <<< "$out"
+check "status --tsv: an account folder with no launcher of ours, no usage recorded" \
+  grep -q "^account"$'\t'"Hand"$'\t'"closed"$'\t'$'\t'"$SUP/Claude-Hand"$'\t'$'\t'"[0-9A-F]\{6\}"$'\t'$'\t'$'\t'"1797111900$" <<< "$out"
+check "status leaves out folders Claude makes itself" bash -c '! grep -q "Hand-3p" <<< "$1"' _ "$out"
+check "status --tsv: Claude's own folder, opened the normal way" grep -q "^account"$'\t'"(default)"$'\t'"closed"$'\t'$'\t'"$SUP/Claude"$'\t' <<< "$out"
+mkdir -p "$CMD_SYSTEM_APPS/Claude Team.app/Contents/MacOS"   # a launcher made by hand for Claude's own folder
+printf '#!/bin/bash\nexec open -n -a "%s" --args --user-data-dir="$HOME/Library/Application Support/Claude"\n' "$CLAUDE_APP" \
+  > "$CMD_SYSTEM_APPS/Claude Team.app/Contents/MacOS/launcher"
+check "status names an account after a launcher made by hand" bash -c '"$1" status --tsv | grep -q "^account	Team	closed	$2	$3	"' \
+  _ "$TOOL" "$CMD_SYSTEM_APPS/Claude Team.app" "$SUP/Claude"
+rm -rf "$CMD_SYSTEM_APPS"
+check "status shows usage for people" bash -c '"$1" status | grep -Eq "^Claude Work +open +5% +42% +[A-Z][a-z]{2}"' _ "$TOOL"
+check "update --check with nothing downloaded" bash -c '"$1" update --check | grep -q "no newer update has been downloaded"' _ "$TOOL"
+check "update with nothing downloaded quits nothing" "$TOOL" update --yes
+check "the account is still open" bash -c '"$1" status --tsv | grep -q "^account.Work.open"' _ "$TOOL"
+
+STAGE="$HOME/Library/Caches/local.test.claude.ShipIt/update.Ab12Cd/Claude.app"
+mkdir -p "$STAGE/Contents/MacOS" "$STAGE/Contents/Resources"
+cp "$CLAUDE_APP/Contents/MacOS/Claude" "$STAGE/Contents/MacOS/Claude"; touch "$STAGE/Contents/Resources/new-version"
+write_info "$STAGE" 1.10.0
+"$PB" -c "Add :updateBundleURL string file://${STAGE// /%20}/" -c "Add :bundleIdentifier string local.test.claude" \
+  "$HOME/Library/Caches/local.test.claude.ShipIt/ShipItState.plist" >/dev/null
+check "status --tsv names the downloaded update" bash -c '"$1" status --tsv | grep -qx "claude.*.1\.0\.0.1\.10\.0"' _ "$TOOL"
+check "update --check names the downloaded update" bash -c '"$1" update --check | grep -q "Claude 1.10.0 has been downloaded"' _ "$TOOL"
+refuse "update needs --yes when it cannot ask" bash -c '"$1" update < /dev/null' _ "$TOOL"
+printf '#!/bin/bash\n"$@"\n' > "$CLAUDE_APP/Contents/MacOS/run-inside"; chmod +x "$CLAUDE_APP/Contents/MacOS/run-inside"
+if out="$("$CLAUDE_APP/Contents/MacOS/run-inside" bash -c '"$1" update --yes' _ "$TOOL" 2>&1)"; then bad "update refuses to run inside Claude"
+elif grep -q "runs inside Claude" <<< "$out"; then ok "update refuses to run inside Claude"; else bad "update refuses to run inside Claude"; fi
+rm "$CLAUDE_APP/Contents/MacOS/run-inside"; write_info "$CLAUDE_APP" 1.0.0
+check "and quits nothing" bash -c '"$1" status --tsv | grep -q "^account.Work.open"' _ "$TOOL"
+echo tampered >> "$STAGE/Contents/MacOS/Claude"
+refuse "update refuses an update whose signature is broken" "$TOOL" update --yes
+check "nothing was quit for it" bash -c '"$1" status --tsv | grep -q "^account.Work.open"' _ "$TOOL"
+write_info "$STAGE" 1.10.0
+"$TOOL" quit Work >/dev/null
+STUBBORN=1 start_claude --user-data-dir="$SUP/Claude-Work"
+refuse "update stops when a window will not close" env CMD_QUIT_WAIT=1 "$TOOL" update --yes
+check "and leaves Claude as it was" test "$("$PB" -c "Print :CFBundleShortVersionString" "$CLAUDE_APP/Contents/Info.plist")" = 1.0.0
+stop_stand_ins; sleep 0.3; : > "$T/pids"
+rm -f "$T/opened"
+start_claude --user-data-dir="$SUP/Claude-Work"
+start_claude --user-data-dir="$SUP/Claude-Hand"
+start_claude   # the default account, opened the normal way
+if out="$("$TOOL" update --yes 2>&1)"; then ok "update installs the downloaded update"; else bad "update installs the downloaded update"; printf '%s\n' "$out"; fi
+check "Claude.app is the new version" test "$("$PB" -c "Print :CFBundleShortVersionString" "$CLAUDE_APP/Contents/Info.plist")" = 1.10.0
+check "it is the downloaded bundle" test -e "$CLAUDE_APP/Contents/Resources/new-version"
+check "the download is used up" test ! -e "$STAGE"
+check "no old copy is left beside Claude.app" bash -c '! ls -A "$1" | grep -q claude-multi-desktop-update' _ "$T"
+check "every account was quit first" bash -c '! "$1" status --tsv | grep -q "^account.[^	]*.open."' _ "$TOOL"
+check "update reports the versions" grep -q "^Updated  Claude 1.0.0 -> 1.10.0" <<< "$out"
+check "the launcher's account is reopened" grep -qxF "$CMD_APPS_DIR/Claude Work.app" "$T/opened"
+check "the hand-made account is reopened with its folder" grep -qxF -- "-n -a $CLAUDE_APP --args --user-data-dir=$SUP/Claude-Hand" "$T/opened"
+check "the default account is reopened" grep -qxF -- "-n -a $CLAUDE_APP" "$T/opened"
+check "three accounts reopened, no more" test "$(wc -l < "$T/opened" | tr -d ' ')" = 3
+check "update afterwards finds nothing to install" bash -c '"$1" update --check | grep -q "Claude 1.10.0 is installed and no newer"' _ "$TOOL"
+refuse "refuse an unknown update option" "$TOOL" update --frobnicate
+"$TOOL" remove Work >/dev/null; rm -rf "$SUP/Claude-Hand" "$SUP/Claude-Hand-3p"
 
 # peers: two live sessions (this shell's pid and its parent's) recorded by two different accounts
 mkdir -p "$CLAUDE_CONFIG_DIR/sessions" \

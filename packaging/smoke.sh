@@ -14,12 +14,16 @@ npm install -g -s --prefix "$T/npm" "$D/claude-multi-desktop-$v.tgz"
 pkgutil --expand-full "$D/claude-multi-desktop-$v.pkg" "$T/pkg"
 M="$(hdiutil attach -nobrowse -readonly "$D/claude-multi-desktop-$v.dmg" | tail -1 | cut -f3)"
 codesign --verify --deep --strict "$M/Claude Multi Desktop.app"
+codesign --verify --deep --strict "$M/Claude Multi Desktop Bar.app"
 grep -q "Open Anyway" "$M/If macOS blocks the app.txt"
 
 export HOME="$T/home" CMD_APPS_DIR="$T/apps" CLAUDE_APP="$T/Claude.app"
 mkdir -p "$HOME" "$CLAUDE_APP/Contents/MacOS"
 printf '#!/bin/sh\n' > "$CLAUDE_APP/Contents/MacOS/Claude"; chmod +x "$CLAUDE_APP/Contents/MacOS/Claude"
 fail=0
+if "$M/Claude Multi Desktop Bar.app/Contents/MacOS/ClaudeMultiDesktopBar" --print-menu | grep -q '^Quit Claude Multi Desktop Bar'; then
+  echo "  ok    menu bar app"
+else echo "  FAIL  menu bar app"; fail=1; fi
 try() { # LABEL COMMAND...: prints the right version and makes a launcher
   local label="$1"; shift
   if [ "$("$@" version)" = "claude-multi-desktop $v" ] && "$@" add "Smoke $label" >/dev/null && [ -d "$CMD_APPS_DIR/Claude Smoke $label.app" ]; then
@@ -34,5 +38,6 @@ if [ "${2:-}" = --system ]; then
   sudo installer -pkg "$D/claude-multi-desktop-$v.pkg" -target / >/dev/null
   try pkg /usr/local/bin/claude-multi-desktop
   if [ -d "/Applications/Claude Multi Desktop.app" ]; then echo "  ok    pkg installed the app"; else echo "  FAIL  pkg app"; fail=1; fi
+  if [ -d "/Applications/Claude Multi Desktop Bar.app" ]; then echo "  ok    pkg installed the menu bar app"; else echo "  FAIL  pkg menu bar app"; fail=1; fi
 fi
 [ "$fail" -eq 0 ]
