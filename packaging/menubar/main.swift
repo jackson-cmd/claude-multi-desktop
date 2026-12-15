@@ -1,6 +1,7 @@
 // Claude Multi Desktop Bar: a menu bar item for the claude-multi-desktop script bundled inside this app.
-// It shows the usage Claude Desktop last recorded for each open account, switches between accounts, and installs a
-// downloaded Claude update after quitting every account (then reopens them).
+// It shows each account's usage (live from claude.ai when turned on, see live.swift; otherwise what Claude Desktop last
+// recorded), switches between accounts, and installs a downloaded Claude update after quitting every account (then
+// reopens them).
 // Unofficial; not affiliated with Anthropic. https://github.com/jackson-cmd/claude-multi-desktop  ·  MIT License
 import AppKit
 
@@ -138,8 +139,20 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var snap = Snapshot()
     var busy: String?               // "Updating Claude…" while a long command runs
     var timer: Timer?
+    var liveTimer: Timer?
     let queue = DispatchQueue(label: "status")
+    let liveQueue = DispatchQueue(label: "live")
     var refreshing = false
+    let live = LiveUsage()
+    var liveRunning = false
+
+    var signedIn: [String: Bool] = [:]     // by account folder
+    var signInWatch: Timer?
+
+    var liveOn: Bool {
+        get { UserDefaults.standard.bool(forKey: "liveUsage") }
+        set { UserDefaults.standard.set(newValue, forKey: "liveUsage") }
+    }
 
     var barShows: BarShows {
         get { BarShows(rawValue: UserDefaults.standard.string(forKey: "barShows") ?? "") ?? .week }
@@ -158,6 +171,33 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if LoginItem.isOn { LoginItem.set(true) }   // keep the login item pointing at where this app is now
         refresh()
         timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in self?.refresh() }
+        liveTimer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in self?.refreshLive() }
+    }
+
+    /// Ask claude.ai for every account's usage: every five minutes, and when the menu opens if a minute has passed.
+    func refreshLive(ifOlderThan seconds: TimeInterval = 0) {
+        guard liveOn, !liveRunning, !snap.accounts.isEmpty else { return }
+        if let last = live.lastRun, Date().timeIntervalSince(last) < seconds { return }
+        liveRunning = true
+        let folders = snap.accounts.map { $0.folder }
+        let version = snap.version
+        liveQueue.async { [weak self] in
+            self?.live.refresh(folders: folders, appVersion: version)
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.liveRunning = false
+                self.drawBar(); self.buildMenu()
+            }
+        }
+    }
+
+    /// The usage to show for an account: live when turned on and fetched in the last 20 minutes, else as recorded.
+    func shown(_ a: Account) -> (fiveHour: Int?, week: Int?, fresh: Bool, live: LiveResult?) {
+        if signedIn[a.folder] == false { return (nil, nil, false, nil) }   // logged out: old figures mean nothing
+        if liveOn, let r = live.result(a.folder), r.problem == nil, Date().timeIntervalSince(r.fetched) < 20 * 60 {
+            return (r.fiveHour?.percent, r.week?.percent, true, r)
+        }
+        return (a.fiveHour, a.week, a.isFresh, nil)
     }
 
     /// A small template icon: two stacked windows, one for each account.
@@ -182,15 +222,19 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self = self else { return }
             let r = self.tool.run(["status", "--tsv"])
             var s = parseStatus(r.output)
+            var signed: [String: Bool] = [:]
+            for a in s.accounts { signed[a.folder] = LiveUsage.isSignedIn(folder: a.folder) }
             if r.status != 0 || s.claudePath.isEmpty {
                 s.problem = r.output.trimmingCharacters(in: .whitespacesAndNewlines)
                     .components(separatedBy: "\n").last ?? "Claude.app not found"
             }
             DispatchQueue.main.async {
                 self.snap = s
+                self.signedIn = signed
                 self.refreshing = false
                 self.drawBar()
                 self.buildMenu()
+                self.refreshLive(ifOlderThan: 300)
             }
         }
     }
@@ -227,9 +271,10 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case .week, .fiveHour:
                 var first = true
                 for (a, s) in zip(open, shortNames(open)) {
-                    guard let v = (barShows == .week ? a.week : a.fiveHour) else { continue }
+                    let u = shown(a)
+                    guard let v = (barShows == .week ? u.week : u.fiveHour) else { continue }
                     put(first ? " " : " · ")
-                    put("\(s) \(v)%", dim: !a.isFresh)
+                    put("\(s) \(v)%", dim: !u.fresh)
                     first = false
                 }
             case .open:
@@ -244,7 +289,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: menu
 
-    func menuWillOpen(_ menu: NSMenu) { refresh() }
+    func menuWillOpen(_ menu: NSMenu) { refresh(); refreshLive(ifOlderThan: 60) }
 
     func add(_ title: String, _ action: Selector?, key: String = "", enabled: Bool = true,
              to m: NSMenu? = nil) -> NSMenuItem {
@@ -270,14 +315,28 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func usageLine(_ a: Account) -> String {
         var parts: [String] = []
-        if let f = a.fiveHour { parts.append("5-hour \(f)%") }
-        if let w = a.week { parts.append("week \(w)%") }
-        if parts.isEmpty {
-            parts.append("no usage recorded yet")
-        } else if let d = a.recorded {
-            let f = RelativeDateTimeFormatter()
-            f.unitsStyle = .abbreviated
-            parts.append("recorded \(f.localizedString(for: d, relativeTo: Date()))")
+        let rel = RelativeDateTimeFormatter()
+        rel.unitsStyle = .abbreviated
+        let u = shown(a)
+        if signedIn[a.folder] == false {
+            parts.append("not signed in, click to log in")
+        } else if let r = u.live {
+            func part(_ name: String, _ l: Limit?) {
+                guard let l = l else { return }
+                parts.append("\(name) \(l.percent)%" + (l.resets.map { " (resets \(rel.localizedString(for: $0, relativeTo: Date())))" } ?? ""))
+            }
+            part("5-hour", r.fiveHour)
+            part("week", r.week)
+            if parts.isEmpty { parts.append(r.noLimits ? "claude.ai reports no usage limits" : "no limits right now") }
+        } else {
+            if let f = u.fiveHour { parts.append("5-hour \(f)%") }
+            if let w = u.week { parts.append("week \(w)%") }
+            if parts.isEmpty {
+                parts.append("no usage recorded yet")
+            } else if let d = a.recorded {
+                parts.append("recorded \(rel.localizedString(for: d, relativeTo: Date()))")
+            }
+            if liveOn, let p = live.result(a.folder)?.problem { parts.append("live: \(p)") }
         }
         switch a.state {
         case "open": break
@@ -299,7 +358,8 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 attributes: [.font: NSFont.boldSystemFont(ofSize: NSFont.systemFontSize)])
             _ = add("Claude \(snap.version) is installed", nil, enabled: false)
         } else {
-            _ = add("Claude \(snap.version) · no update downloaded", nil, enabled: false)
+            _ = add("Check for Claude Updates", #selector(checkForUpdates), key: "u")
+            _ = add("Claude \(snap.version) · no update downloaded yet", nil, enabled: false)
         }
         menu.addItem(.separator())
 
@@ -317,16 +377,25 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 .foregroundColor: NSColor.secondaryLabelColor,
             ]))
             it.attributedTitle = title
-            it.toolTip = a.isOpen ? "Bring this account's window to the front" : "Open this account"
+            it.toolTip = signedIn[a.folder] == false ? "Open this account's window to log in" :
+                a.isOpen ? "Bring this account's window to the front" : "Open this account"
             it.isEnabled = busy == nil
         }
         if !snap.accounts.isEmpty {
-            _ = add("Usage is what Claude last recorded for each account.", nil, enabled: false)
+            if !liveOn {
+                _ = add("Usage is what Claude last recorded for each account.", nil, enabled: false)
+            } else if let p = live.keyProblem {
+                _ = add("Live usage: \(p). Choose Refresh to ask again.", nil, enabled: false)
+            } else if let t = live.lastRun {
+                let f = DateFormatter(); f.timeStyle = .short
+                _ = add("Live usage from claude.ai, checked at \(f.string(from: t)).", nil, enabled: false)
+            }
         }
         menu.addItem(.separator())
 
         let idle = busy == nil
         let closed = snap.accounts.filter { $0.state == "closed" }
+        _ = add("Add Account…", #selector(addAccount), key: "n", enabled: idle && !snap.claudePath.isEmpty)
         _ = add("Open All Accounts", #selector(openAll), enabled: idle && !closed.isEmpty)
         let quitItem = add("Quit", nil, enabled: idle && snap.accounts.contains { $0.isOpen })
         let sub = NSMenu()
@@ -347,6 +416,10 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             it.state = mode == barShows ? .on : .off
         }
         shows.submenu = showsMenu
+        let liveItem = add("Live Usage from claude.ai", #selector(toggleLive))
+        liveItem.state = liveOn ? .on : .off
+        liveItem.toolTip = "Reads each account's sign-in that Claude Desktop saved (macOS asks once) and asks claude.ai " +
+            "for its usage every five minutes. The sign-in stays on this Mac except for that request."
         let login = add("Open at Login", #selector(toggleLogin))
         login.state = LoginItem.isOn ? .on : .off
         _ = add("Refresh", #selector(refreshNow), key: "r")
@@ -356,7 +429,17 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: actions
 
-    @objc func refreshNow() { refresh() }
+    @objc func refreshNow() {
+        live.retryKeychain()
+        refresh()
+        refreshLive()
+    }
+
+    @objc func toggleLive() {
+        liveOn = !liveOn
+        if liveOn { live.retryKeychain(); refreshLive() }
+        drawBar(); buildMenu()
+    }
 
     @objc func pickBarShows(_ sender: NSMenuItem) {
         if let raw = sender.representedObject as? String, let m = BarShows(rawValue: raw) { barShows = m }
@@ -411,6 +494,113 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    /// Make a launcher for a new account and open its window, where the user logs in. Claude hands the browser
+    /// sign-in back through a claude:// link, which macOS gives to one of the open Claude windows; so the other
+    /// accounts can be closed while the user signs in, and they open again once the new account is signed in.
+    @objc func addAccount() {
+        let others = snap.accounts.filter { $0.isOpen }
+        let a = NSAlert()
+        a.messageText = "Add a Claude account"
+        a.informativeText = "Name it after the account, such as Work or Client. A launcher “Claude NAME” is made in " +
+            "~/Applications and a new Claude window opens for it: click Log in there and finish in your browser. " +
+            "Your other accounts stay signed in."
+        let box = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: others.isEmpty ? 26 : 76))
+        let field = NSTextField(frame: NSRect(x: 0, y: others.isEmpty ? 2 : 52, width: 320, height: 24))
+        field.placeholderString = "Work"
+        box.addSubview(field)
+        let closeOthers = NSButton(checkboxWithTitle: "Close the other accounts while I log in", target: nil, action: nil)
+        if !others.isEmpty {
+            closeOthers.frame = NSRect(x: 0, y: 24, width: 320, height: 20)
+            closeOthers.state = .off
+            box.addSubview(closeOthers)
+            let hint = NSTextField(wrappingLabelWithString: "If the login lands in another account's window, use " +
+                                   "this. They quit as with ⌘Q and open again once you are logged in.")
+            hint.font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
+            hint.textColor = .secondaryLabelColor
+            hint.frame = NSRect(x: 18, y: -6, width: 302, height: 30)
+            box.addSubview(hint)
+        }
+        a.accessoryView = box
+        a.addButton(withTitle: "Add and Open")
+        a.addButton(withTitle: "Cancel")
+        a.window.initialFirstResponder = field
+        NSApp.activate(ignoringOtherApps: true)
+        guard a.runModal() == .alertFirstButtonReturn else { return }
+        let name = field.stringValue.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return }
+        let reopen = closeOthers.state == .on ? others : []
+
+        busy = "Adding \(name)…"
+        drawBar(); buildMenu()
+        DispatchQueue.global().async { [weak self] in
+            guard let self = self else { return }
+            var failure: String?
+            var folder = ""
+            if !reopen.isEmpty {
+                let q = self.tool.run(["quit", "--all"])
+                if q.status != 0 { failure = q.output }
+            }
+            if failure == nil {
+                let r = self.tool.run(["add", name])
+                if r.status != 0 { failure = r.output }
+                for line in r.output.components(separatedBy: "\n") where line.hasPrefix("Account  ") {
+                    folder = String(line.dropFirst("Account  ".count))
+                }
+            }
+            if failure == nil {
+                let o = self.tool.run(["open", name])
+                if o.status != 0 { failure = o.output }
+            }
+            DispatchQueue.main.async {
+                self.busy = nil
+                self.drawBar()
+                if let f = failure {
+                    let lines = f.components(separatedBy: "\n").filter { !$0.isEmpty }.suffix(4)
+                    self.alert("Claude \(name) was not added", lines.joined(separator: "\n"))
+                    self.reopenClosed(reopen)
+                } else {
+                    self.notify("Log in in the new window", "Click Log in in the Claude \(name) window and finish in " +
+                                "your browser.")
+                    self.watchSignIn(title: "Claude \(name)", folder: folder, reopen: reopen)
+                }
+                self.refresh()
+            }
+        }
+    }
+
+    /// Wait (up to 15 minutes) until the new account has a sign-in, then say so and reopen the accounts closed for it.
+    func watchSignIn(title: String, folder: String, reopen: [Account]) {
+        signInWatch?.invalidate()
+        let started = Date()
+        signInWatch = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] t in
+            guard let self = self else { t.invalidate(); return }
+            let done = !folder.isEmpty && LiveUsage.isSignedIn(folder: folder)
+            let gaveUp = Date().timeIntervalSince(started) > 15 * 60
+            guard done || gaveUp else { return }
+            t.invalidate()
+            self.signInWatch = nil
+            if done { self.notify("\(title) is logged in", "Its usage shows here from now on.") }
+            self.reopenClosed(reopen)
+            self.refresh()
+            self.refreshLive()
+        }
+    }
+
+    /// Open again those of these accounts that are closed now.
+    func reopenClosed(_ accounts: [Account]) {
+        guard !accounts.isEmpty else { return }
+        queue.async { [weak self] in
+            guard let self = self else { return }
+            let now = parseStatus(self.tool.run(["status", "--tsv"]).output)
+            let closedNow = Set(now.accounts.filter { $0.state == "closed" }.map { $0.folder })
+            DispatchQueue.main.async {
+                for (n, a) in accounts.filter({ closedNow.contains($0.folder) }).enumerated() {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + Double(n) * 1.5) { [weak self] in self?.open(a) }
+                }
+            }
+        }
+    }
+
     @objc func quitAccount(_ sender: NSMenuItem) {
         guard let a = account(sender) else { return }
         for pid in a.pids { kill(pid, SIGTERM) }   // as Cmd-Q does: Claude saves its state and closes
@@ -420,6 +610,32 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func quitAll() {
         runLong("Quitting…", ["quit", "--all"]) { [weak self] status, output in
             if status != 0 { self?.alert("Some accounts did not quit", output) }
+        }
+    }
+
+    /// Ask a running Claude to check for updates, by pressing Claude's own Check for Updates menu item (this needs
+    /// Accessibility access). Claude then downloads the update by itself, and the menu bar shows an arrow once it has.
+    @objc func checkForUpdates() {
+        guard let pid = snap.accounts.first(where: { $0.isOpen })?.pids.first else {
+            alert("No Claude window is open", "Claude checks for updates while it runs. Open any account, then choose " +
+                  "Check for Claude Updates again.")
+            return
+        }
+        let trusted = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        guard trusted else {
+            alert("Allow Accessibility first",
+                  "To press Claude's own Check for Updates for you, this app needs Accessibility access: System " +
+                  "Settings → Privacy & Security → Accessibility → turn on Claude Multi Desktop Bar. Then choose " +
+                  "Check for Claude Updates again.")
+            return
+        }
+        guard pressMenuItem(pid: pid, titleStartingWith: "Check for Updates") else {
+            alert("Could not reach Claude's menu", "Choose Claude → Check for Updates in any Claude window instead.")
+            return
+        }
+        notify("Claude is checking…", "When Claude has downloaded an update, an arrow appears here; choose it to install.")
+        for delay in [10.0, 30, 60, 120, 240] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.refresh() }
         }
     }
 
@@ -486,6 +702,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
 func printMenu(_ c: Controller) {
     let r = c.tool.run(["status", "--tsv"])
     c.snap = parseStatus(r.output)
+    for a in c.snap.accounts { c.signedIn[a.folder] = LiveUsage.isSignedIn(folder: a.folder) }
     c.drawBar()
     c.buildMenu()
     let bar = c.item.button?.attributedTitle ?? NSAttributedString()
@@ -508,8 +725,42 @@ func printMenu(_ c: Controller) {
     dump(c.menu, "")
 }
 
+/// Prints each account's live usage from claude.ai, then exits. Prints percentages and problems, never the sign-in.
+func printUsage(_ c: Controller) {
+    c.snap = parseStatus(c.tool.run(["status", "--tsv"]).output)
+    c.live.refresh(folders: c.snap.accounts.map { $0.folder }, appVersion: c.snap.version)
+    for a in c.snap.accounts {
+        guard let r = c.live.result(a.folder) else { continue }
+        if let p = r.problem { print("\(a.title): \(p)"); continue }
+        if r.noLimits { print("\(a.title): claude.ai reports no usage limits"); continue }
+        print("\(a.title): " + r.limits.map { "\($0.key) \($0.percent)%" }.joined(separator: ", "))
+    }
+}
+
+/// Press the menu item of app PID whose title starts with the given text, searching its menu bar a few levels deep.
+func pressMenuItem(pid: pid_t, titleStartingWith prefix: String) -> Bool {
+    func attr(_ e: AXUIElement, _ name: String) -> CFTypeRef? {
+        var v: CFTypeRef?
+        return AXUIElementCopyAttributeValue(e, name as CFString, &v) == .success ? v : nil
+    }
+    func find(_ e: AXUIElement, depth: Int) -> AXUIElement? {
+        if let t = attr(e, kAXTitleAttribute) as? String, t.hasPrefix(prefix) { return e }
+        guard depth < 4, let kids = attr(e, kAXChildrenAttribute) as? [AXUIElement] else { return nil }
+        for k in kids { if let f = find(k, depth: depth + 1) { return f } }
+        return nil
+    }
+    guard let bar = attr(AXUIElementCreateApplication(pid), kAXMenuBarAttribute) else { return false }
+    // swiftlint:disable:next force_cast
+    guard let item = find(bar as! AXUIElement, depth: 0) else { return false }
+    return AXUIElementPerformAction(item, kAXPressAction as CFString) == .success
+}
+
 let app = NSApplication.shared
 let controller = Controller()
+if CommandLine.arguments.contains("--print-usage") {
+    printUsage(controller)
+    exit(0)
+}
 if CommandLine.arguments.contains("--print-menu") {
     printMenu(controller)
     exit(0)
