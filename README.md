@@ -208,7 +208,7 @@ Launchers you already made keep working after an update, because they only open 
 
 ## Menu bar
 
-**Claude Multi Desktop Bar** puts a small item in the menu bar. It comes with the installer and the disk image; to build it yourself, run `packaging/menubar/build.sh ~/Applications` (needs Xcode or the Command Line Tools).
+**Claude Multi Desktop Bar** puts a small item in the menu bar. It comes with the installer and the disk image from the next release on; until then, build it from a clone with `packaging/menubar/build.sh ~/Applications` (needs Xcode or the Command Line Tools).
 
 - **Usage at a glance.** The menu bar shows each open account's weekly usage, such as `W 42% · P 61%` (or the 5-hour usage, the number of open accounts, or just the icon). With **Live Usage from claude.ai** turned on (see below), the figures are current and the menu shows when each limit resets. Otherwise they are the ones Claude Desktop last recorded for that account, which it does now and then, for example when it starts; figures older than three hours are shown dimmed, and the menu says when each was recorded.
 - **Switch accounts.** Click an account (or press ⌘1 to ⌘9 while the menu is open) to bring its window to the front, or to open it when it is closed. Accounts opened by a launcher you made by hand show up too.
