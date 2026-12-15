@@ -15,7 +15,7 @@ has() { if grep -qF -- "$2" <<< "$menu"; then ok "$1"; else bad "$1"; fi; }
 
 echo "menu bar app tests"
 mkdir -p "$T/bin"
-swiftc -O -swift-version 5 "$ROOT"/packaging/menubar/*.swift -o "$T/bin/bar" 2> "$T/build.log" || { cat "$T/build.log"; exit 1; }
+swiftc -O -swift-version 5 "$ROOT"/packaging/menubar/main.swift "$ROOT"/packaging/menubar/live.swift -o "$T/bin/bar" 2> "$T/build.log" || { cat "$T/build.log"; exit 1; }
 cp "$TOOL" "$T/bin/claude-multi-desktop"   # the app runs the script found beside it when it is not inside an app
 
 export HOME="$T/home" CMD_APPS_DIR="$T/apps" CLAUDE_APP="$T/Claude.app" CMD_SYSTEM_APPS="$T/none"
