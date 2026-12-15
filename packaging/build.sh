@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build the macOS installer (.pkg) and disk image (.dmg) of a release into OUT (default dist/).
-# Both carry "Claude Multi Desktop.app", a small AppleScript front end with the script inside; the .pkg also
+# Both carry "Claude Multi Desktop.app", a small AppleScript front end with the script inside, and
+# "Claude Multi Desktop Bar.app", the menu bar item (packaging/menubar, needs swiftc); the .pkg also
 # installs the command to /usr/local/bin. They are not signed with an Apple Developer ID (the app is signed
 # ad hoc), so Gatekeeper asks the user to allow them once. Usage: packaging/build.sh [OUT]
 set -euo pipefail
@@ -34,11 +35,13 @@ plutil -replace CFBundleVersion -string "$VERSION" "$PL"
 plutil -replace NSHumanReadableCopyright -string "MIT License. Unofficial; not affiliated with Anthropic." "$PL"
 codesign --force --deep --sign - "$APP" 2>/dev/null
 codesign --verify --deep --strict "$APP"
+BAR="$(packaging/menubar/build.sh "$W/stage" | tail -1)"
 
 # 2. The installer: the command in /usr/local/bin, the app in /Applications
 mkdir -p "$W/root/usr/local/bin" "$W/root/Applications"
 install -m 755 claude-multi-desktop "$W/root/usr/local/bin/claude-multi-desktop"
 ditto "$APP" "$W/root/Applications/Claude Multi Desktop.app"
+ditto "$BAR" "$W/root/Applications/$(basename "$BAR")"
 pkgbuild --analyze --root "$W/root" "$W/components.plist" >/dev/null
 plutil -replace 0.BundleIsRelocatable -bool NO "$W/components.plist"
 pkgbuild --quiet --root "$W/root" --component-plist "$W/components.plist" --identifier "$ID" --version "$VERSION" \

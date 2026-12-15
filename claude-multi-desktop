@@ -33,6 +33,12 @@ Usage:
   claude-multi-desktop quit NAME... | --all
                                     Quit Claude in those accounts, or in every account (do this
                                     before you update Claude Desktop)
+  claude-multi-desktop update [--check] [--yes]
+                                    Install the Claude update Claude has downloaded: quit every
+                                    account, install it, then reopen the accounts that were open
+  claude-multi-desktop status [--tsv]
+                                    Claude's version, a downloaded update, and for every account
+                                    whether it is open and the usage Claude last recorded for it
   claude-multi-desktop doctor [--fix]
                                     Check every launcher; --fix repairs launchers whose Claude.app
                                     has moved, and finds account folders that lost their launcher
@@ -106,7 +112,8 @@ re_escape() { printf '%s' "$1" | sed 's/[][\.*^$+?(){}|]/\\&/g'; }
 # (renderer, GPU and so on) are left out: asking the main process to quit closes them too.
 account_pids() {
   local procs esc app
-  procs="$(ps -axo pid=,command= 2>/dev/null || true)"
+  # status takes one snapshot of the process list for all accounts; everything else looks afresh each time.
+  procs="${PROCS_SNAPSHOT:-$(ps -axo pid=,command= 2>/dev/null || true)}"
   procs="$(grep -F '/Contents/MacOS/Claude' <<< "$procs" | grep -vF -e 'Claude Helper' -e ' --type=' || true)"
   [ -n "$procs" ] || return 0
   esc="$(re_escape "$1")"
@@ -360,6 +367,19 @@ launchers() { # prints one launcher path per line
   return 0
 }
 
+# Account folders that no launcher made by this tool opens, as "NAME<TAB>FOLDER": made by hand, by an older tool,
+# or left behind by remove. KNOWN lists folders already accounted for, one per line.
+other_folders() { # KNOWN
+  local d n
+  for d in "$SUPPORT"/Claude-*; do
+    [ -d "$d" ] || continue
+    n="${d#"$SUPPORT/Claude-"}"
+    { [[ "$n" =~ ^[A-Za-z0-9][A-Za-z0-9\ _-]{0,29}$ ]] && [[ ! "$n" =~ [-\ ]?3[pP]$ ]]; } || continue
+    if grep -qxF -- "$d" <<< "$1"; then continue; fi
+    printf '%s\t%s\n' "$n" "$d"
+  done
+}
+
 cmd_list() {
   local found=0 broken=0 a name dir state
   if [ "${1:-}" = --names ]; then # one NAME per line, for scripts and the Claude Multi Desktop app
@@ -408,6 +428,10 @@ cmd_quit() {
     done < <(launchers)
     # Claude opened the normal way uses the default folder, whether or not a launcher points at it.
     cut -f2 <<< "$targets" | grep -qxF -- "$SUPPORT/Claude" || targets+="Claude (default account)"$'\t'"$SUPPORT/Claude"$'\n'
+    # And accounts opened some other way, such as a launcher made by hand.
+    while IFS=$'\t' read -r n a; do
+      [ -z "$n" ] || targets+="Claude $n"$'\t'"$a"$'\n'
+    done < <(other_folders "$(cut -f2 <<< "$targets")")
   elif [ "$all" = 0 ] && [ -n "$names" ]; then
     while IFS= read -r n; do
       [ -n "$n" ] || continue
@@ -529,6 +553,241 @@ cmd_doctor() {
   if [ "$fixed" -gt 0 ]; then say "Fixed $fixed problem(s); nothing else to fix."; else say "No problems found."; fi
 }
 
+version_gt() { # A B: true when version A is newer than version B, comparing the numbers between dots in turn
+  [ -n "$1" ] && [ "$1" != "$2" ] || return 1
+  awk -v a="$1" -v b="$2" 'BEGIN { n = split(a, x, "."); m = split(b, y, "."); k = (n > m ? n : m)
+    for (i = 1; i <= k; i++) { p = x[i] + 0; q = y[i] + 0; if (p != q) exit !(p > q) }
+    exit 1 }'
+}
+
+app_version() { plist_get "$1" CFBundleShortVersionString; }
+team_of() { codesign -dv "$1" 2>&1 | sed -n 's/^TeamIdentifier=//p'; } # "not set" for a bundle signed ad hoc
+
+# The Claude update that Claude has downloaded but not installed yet, as "VERSION<TAB>PATH". Claude updates itself
+# with Squirrel: it downloads the new Claude.app into ~/Library/Caches/<bundle id>.ShipIt/update.*/ and installs it when
+# Claude quits, but only if no other Claude window (another account) is still open at that moment.
+staged_update() { # CLAUDE.APP
+  local bid cur dir url p v best="" bestv=""
+  bid="$(plist_get "$1" CFBundleIdentifier)"; cur="$(app_version "$1")"
+  [ -n "$bid" ] || return 0
+  dir="$HOME/Library/Caches/$bid.ShipIt"
+  [ -d "$dir" ] || return 0
+  url="$(plutil -extract updateBundleURL raw -o - "$dir/ShipItState.plist" 2>/dev/null || true)"
+  url="${url#file://}"; url="$(printf '%b' "${url//%/\\x}")"; url="${url%/}"
+  for p in "$url" "$dir"/update.*/*.app; do
+    if [ -z "$p" ] || ! is_claude "$p"; then continue; fi
+    [ "$(plist_get "$p" CFBundleIdentifier)" = "$bid" ] || continue
+    v="$(app_version "$p")"
+    version_gt "$v" "$cur" || continue
+    if [ -z "$best" ] || version_gt "$v" "$bestv"; then best="$p"; bestv="$v"; fi
+  done
+  [ -z "$best" ] || printf '%s\t%s\n' "$bestv" "$best"
+}
+
+shipit_pids() { # BUNDLE-ID: Claude's own updater, while it waits for Claude to quit or installs
+  local procs
+  procs="$(ps -axo pid=,command= 2>/dev/null || true)"
+  grep -F '/Squirrel.framework/Resources/ShipIt ' <<< "$procs" | grep -F -- " $1.ShipIt" | awk '{ print $1 }' || true
+}
+
+started_by() { # CLAUDE.APP: true when this command runs inside that Claude (in a Claude Code session there, say)
+  local pid="$PPID" cmd n=0
+  while [ "${pid:-1}" -gt 1 ] && [ "$n" -lt 40 ]; do
+    cmd="$(ps -o command= -p "$pid" 2>/dev/null || true)"
+    case "$cmd" in *"$1/Contents/"*) return 0 ;; esac
+    pid="$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ' || true)"; n=$((n + 1))
+  done
+  return 1
+}
+
+# Put the downloaded update in place of Claude.app, the way Claude's updater does, once no Claude runs.
+install_staged() { # CLAUDE.APP STAGED.APP
+  local claude="$1" staged="$2" parent old procs
+  procs="$(ps -axo command= 2>/dev/null || true)"
+  if grep -qF -- "$claude/Contents/" <<< "$procs"; then
+    say "Claude is still running, so the update was not installed"; return 1
+  fi
+  parent="$(dirname "$claude")"
+  if [ ! -w "$parent" ] || [ ! -w "$claude" ]; then
+    say "No permission to replace $claude. Open Claude and install the update from Claude → Check for Updates."; return 1
+  fi
+  old="$(mktemp -d "$parent/.claude-multi-desktop-update.XXXXXX")" || { say "Could not prepare the update in $parent"; return 1; }
+  if ! mv "$claude" "$old/"; then rmdir "$old" 2>/dev/null || true; say "Could not move the old Claude aside; nothing changed"; return 1; fi
+  if ! mv "$staged" "$claude"; then
+    mv "$old/$(basename "$claude")" "$claude"; rmdir "$old" 2>/dev/null || true
+    say "Could not move the update into place; Claude was left as it was"; return 1
+  fi
+  rm -rf "$old"
+  rmdir "$(dirname "$staged")" 2>/dev/null || true
+  refresh_app "$claude"
+}
+
+# Install the update Claude has downloaded. Claude installs an update only when no Claude window is open, which never
+# happens by itself while several accounts are open; so quit them all, install, and reopen the ones that were open.
+cmd_update() {
+  local check=0 yes=0 claude cur v path reopen="" a dir default_launcher=0 failed=0 n
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --check) check=1 ;;
+      --yes|-y) yes=1 ;;
+      *) die "usage: claude-multi-desktop update [--check] [--yes]" ;;
+    esac
+    shift
+  done
+  claude="$(find_claude)" || die "Claude.app not found in /Applications or ~/Applications (set CLAUDE_APP=/path/to/Claude.app)"
+  cur="$(app_version "$claude")"
+  IFS=$'\t' read -r v path < <(staged_update "$claude"; printf '\n')
+  if [ -z "$v" ]; then
+    say "Claude ${cur:-?} is installed and no newer update has been downloaded yet."
+    say "Claude downloads updates by itself while it runs; when one is ready, run update again."
+    return 0
+  fi
+  if [ "$check" = 1 ]; then say "Claude ${cur:-?} is installed; Claude $v has been downloaded. Install it: claude-multi-desktop update"; return 0; fi
+  if started_by "$claude"; then
+    die "this runs inside Claude, which it has to quit, and would stop halfway; run it from Terminal or the menu bar item instead"
+  fi
+
+  say "Checking the signature of Claude $v ..."
+  codesign --verify --deep --strict "$path" >/dev/null 2>&1 || die "the downloaded update at $path fails its signature check; it was not installed"
+  [ "$(team_of "$path")" = "$(team_of "$claude")" ] ||
+    die "the downloaded update is not signed by the same developer as $claude; it was not installed"
+
+  # Which accounts to reopen afterwards: their launchers, and Claude itself when it was opened the normal way.
+  while IFS= read -r a; do
+    [ -n "$a" ] || continue
+    dir="$(launcher_dir "$a" || true)"
+    [ "$dir" != "$SUPPORT/Claude" ] || default_launcher=1   # then the default account reopens through it
+    if [ -n "$dir" ] && is_open "$dir"; then reopen+="$a"$'\n'; fi
+  done < <(launchers)
+  if [ "$default_launcher" = 0 ] && is_open "$SUPPORT/Claude"; then reopen+=":default"$'\n'; fi
+  while IFS=$'\t' read -r n dir; do
+    if [ -n "$n" ] && is_open "$dir"; then reopen+=":dir:$dir"$'\n'; fi
+  done < <(other_folders "$(while IFS= read -r a; do [ -z "$a" ] || launcher_dir "$a" || true; echo; done < <(launchers))")
+
+  if [ "$yes" != 1 ]; then
+    [ -t 0 ] || die "this quits Claude in every account; run it with --yes to go ahead"
+    n="$(grep -c . <<< "$reopen" || true)"
+    printf 'Install Claude %s? Every Claude window closes first (%s open) and reopens afterwards. [y/N] ' "$v" "$n"
+    local reply; read -r reply
+    [[ "$reply" =~ ^[Yy] ]] || die "nothing was changed"
+  fi
+
+  ( cmd_quit --all ) || die "nothing was updated"
+
+  # Claude's own updater may now install the update by itself (and reopen Claude); wait for it to finish.
+  local bid left; bid="$(plist_get "$claude" CFBundleIdentifier)"; left=$(( ${CMD_UPDATE_WAIT:-120} * 10 ))
+  while [ "$left" -gt 0 ] && [ -n "$(shipit_pids "$bid")" ]; do sleep 0.1; left=$((left - 1)); done
+  if [ -n "$(shipit_pids "$bid")" ]; then
+    say "Claude's updater is still busy, so the update was left to it"; failed=1
+  elif version_gt "$v" "$(app_version "$claude")"; then
+    install_staged "$claude" "$path" || failed=1
+  fi
+  [ "$failed" = 1 ] || say "Updated  Claude ${cur:-?} -> $(app_version "$claude")"
+
+  while IFS= read -r a; do
+    [ -n "$a" ] || continue
+    if [ "$a" = ":default" ]; then
+      is_open "$SUPPORT/Claude" || "${CMD_OPEN:-open}" -n -a "$claude"
+      say "Reopened Claude (default account)"
+    elif [[ "$a" == :dir:* ]]; then
+      dir="${a#:dir:}"
+      is_open "$dir" || "${CMD_OPEN:-open}" -n -a "$claude" --args --user-data-dir="$dir"
+      say "Reopened Claude ${dir#"$SUPPORT/Claude-"}"
+    else
+      dir="$(launcher_dir "$a" || true)"
+      is_open "$dir" || "${CMD_OPEN:-open}" "$a"
+      say "Reopened $(basename "$a" .app)"
+    fi
+    sleep "${CMD_REOPEN_GAP:-1}"
+  done <<< "$reopen"
+  [ "$failed" = 0 ] || die "Claude was not updated; your accounts are open again"
+}
+
+# A launcher this tool did not make (one made by hand, say) that opens FOLDER, in ~/Applications or /Applications.
+hand_launcher() { # FOLDER
+  local a
+  for a in "$APPS_DIR"/Claude\ *.app "${CMD_SYSTEM_APPS:-/Applications}"/Claude\ *.app; do
+    [ -f "$a/Contents/MacOS/launcher" ] || continue
+    if is_ours "$a"; then continue; fi
+    if [ "$(launcher_dir "$a" || true)" = "$1" ]; then printf '%s' "$a"; return 0; fi
+  done
+  return 0
+}
+
+pct() { if [ -n "$1" ]; then printf '%s%%' "$1"; else printf -- '-'; fi; }
+
+usage_of() { # ACCOUNT-FOLDER -> "5-HOUR<TAB>WEEK<TAB>WHEN": percent, percent, seconds since 1970; empty when not known
+  local f="$1/plan-usage-history.json" n fh sd t
+  n="$(plutil -extract samples raw -o - "$f" 2>/dev/null || true)"
+  if ! [[ "$n" =~ ^[0-9]+$ ]] || [ "$n" -eq 0 ]; then printf '\t\t'; return 0; fi
+  n=$((n - 1))
+  fh="$(plutil -extract "samples.$n.u.fh" raw -o - "$f" 2>/dev/null || true)"
+  sd="$(plutil -extract "samples.$n.u.sd" raw -o - "$f" 2>/dev/null || true)"
+  t="$(plutil -extract "samples.$n.t" raw -o - "$f" 2>/dev/null || true)"
+  if [[ "$fh" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then fh="$(printf '%.0f' "$fh")"; else fh=""; fi
+  if [[ "$sd" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then sd="$(printf '%.0f' "$sd")"; else sd=""; fi
+  if [[ "$t" =~ ^[0-9]+$ ]]; then t=$((t / 1000)); else t=""; fi
+  printf '%s\t%s\t%s' "$fh" "$sd" "$t"
+}
+
+# One line per account for the menu bar app (--tsv), or a table for people. Tab-separated records:
+#   claude   PATH VERSION DOWNLOADED-UPDATE-VERSION
+#   account  NAME STATE LAUNCHER FOLDER PIDS COLOR 5-HOUR WEEK WHEN
+# NAME is the launcher's name, or for an account no launcher opens the folder's name, or "(default)" for Claude's own
+# folder. LAUNCHER is empty when no launcher opens the account. STATE is open, closed or broken. Usage is what Claude Desktop last recorded for that account, WHEN in seconds since 1970.
+cmd_status() {
+  local tsv=0 claude="" cur="" v="" path a name dir state pids color usage rows="" default_has=0 fh sd t when
+  case "${1:-}" in --tsv) tsv=1 ;; "") ;; *) die "usage: claude-multi-desktop status [--tsv]" ;; esac
+  if claude="$(find_claude)"; then
+    cur="$(app_version "$claude")"
+    IFS=$'\t' read -r v path < <(staged_update "$claude"; printf '\n')
+  else claude=""; fi
+  PROCS_SNAPSHOT="$(ps -axo pid=,command= 2>/dev/null || true)"; PROCS_SNAPSHOT="${PROCS_SNAPSHOT:- }"
+  while IFS= read -r a; do
+    [ -n "$a" ] || continue
+    name="$(basename "$a" .app)"; name="${name#Claude }"; dir="$(launcher_dir "$a" || true)"
+    [ "$dir" != "$SUPPORT/Claude" ] || default_has=1
+    pids="$(account_pids "$dir" | tr '\n' ' ')"; pids="${pids% }"
+    if [ -n "$pids" ]; then state=open
+    elif ! is_claude "$(launcher_target "$a" || true)"; then state=broken
+    else state=closed; fi
+    IFS=$'\t' read -r _ color < <(icon_settings "$a" "$name"; printf '\n')
+    usage="$(usage_of "$dir")"
+    rows+="account"$'\t'"$name"$'\t'"$state"$'\t'"$a"$'\t'"$dir"$'\t'"$pids"$'\t'"$color"$'\t'"$usage"$'\n'
+  done < <(launchers)
+  # Accounts no launcher of ours opens: named after a launcher made by hand when there is one, else after the folder.
+  local others; others="$(other_folders "$(cut -f5 <<< "$rows")")"
+  if [ "$default_has" = 0 ] && [ -d "$SUPPORT/Claude" ]; then others="(default)"$'\t'"$SUPPORT/Claude"$'\n'"$others"; fi
+  while IFS=$'\t' read -r name dir; do
+    [ -n "$name" ] || continue
+    a="$(hand_launcher "$dir")"
+    if [ -n "$a" ]; then name="$(basename "$a" .app)"; name="${name#Claude }"; fi
+    pids="$(account_pids "$dir" | tr '\n' ' ')"; pids="${pids% }"
+    if [ -n "$pids" ]; then state=open; else state=closed; fi
+    rows+="account"$'\t'"$name"$'\t'"$state"$'\t'"$a"$'\t'"$dir"$'\t'"$pids"$'\t'"$(default_color "$name")"$'\t'"$(usage_of "$dir")"$'\n'
+  done <<< "$others"
+  unset PROCS_SNAPSHOT
+
+  if [ "$tsv" = 1 ]; then
+    printf 'claude\t%s\t%s\t%s\n' "$claude" "$cur" "$v"
+    printf '%s' "$rows"
+    return 0
+  fi
+  if [ -n "$claude" ]; then say "Claude ${cur:-?} at $claude"; else say "Claude.app not found"; fi
+  [ -z "$v" ] || say "Claude $v has been downloaded. Install it and reopen your accounts: claude-multi-desktop update"
+  say ""
+  if [ -z "$rows" ]; then say "(no launchers yet: claude-multi-desktop add Work)"; return 0; fi
+  printf '%-22s %-7s %-7s %-6s %s\n' "ACCOUNT" "STATE" "5-HOUR" "WEEK" "RECORDED"
+  while IFS=$'\x1f' read -r _ name state _ _ _ _ fh sd t; do
+    [ -n "$name" ] || continue
+    if [ "$name" = "(default)" ]; then name="Claude (default)"; else name="Claude $name"; fi
+    when="-"; [ -z "$t" ] || when="$(date -r "$t" '+%b %e %H:%M')"
+    printf '%-22s %-7s %-7s %-6s %s\n' "$name" "${state/closed/-}" "$(pct "$fh")" "$(pct "$sd")" "$when"
+  done < <(tr '\t' '\037' <<< "$rows")
+  say ""
+  say "Usage is the share of each plan limit that Claude Desktop last recorded for that account, at the time shown."
+}
+
 cmd_remove() {
   local name="" del=0 yes=0
   while [ $# -gt 0 ]; do
@@ -617,6 +876,8 @@ main() {
     open) cmd_open "$@" ;;
     quit) cmd_quit "$@" ;;
     doctor) cmd_doctor "$@" ;;
+    update) cmd_update "$@" ;;
+    status) cmd_status "$@" ;;
     peers) cmd_peers ;;
     remove|rm) cmd_remove "$@" ;;
     version|--version|-v) say "claude-multi-desktop $VERSION" ;;
