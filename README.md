@@ -1,12 +1,12 @@
 # claude-multi-desktop
 
-**Run multiple Claude Desktop accounts at the same time on one Mac. Each window has its own sign-in, and all of them share one Claude Code setup, so a session in one account can send work to a session in another.**
+**Run multiple Claude Desktop accounts at the same time on one Mac. Each window has its own sign-in, and all of them share one Claude Code setup, so a session in one account can send work to a session in another. A free menu bar item shows every account's usage live, switches accounts and updates Claude for all of them in one click.**
 
 One bash script · no dependencies · never modifies Claude.app · macOS
 
 > **Unofficial, for legitimate use only.** It is built for one person with a personal and a work Claude account (see [who it is for](#who-it-is-for)). Do not use it to get around usage limits or to share accounts; using several accounts to abuse usage quotas is not supported. See the [disclaimer](#disclaimer).
 
-[Website](https://jackson-cmd.github.io/claude-multi-desktop/) · [Who it is for](#who-it-is-for) · [Quick start](#quick-start) · [Install](#install) · [Icons and names](#icons-and-names) · [Sessions talk across accounts](#sessions-talk-across-accounts) · [What is shared](#what-is-shared-and-what-is-not) · [FAQ](#faq) · [Changelog](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANGELOG.md)
+[Website](https://jackson-cmd.github.io/claude-multi-desktop/) · [Problems it fixes](#problems-it-fixes) · [Who it is for](#who-it-is-for) · [Quick start](#quick-start) · [Menu bar](#menu-bar) · [Install](#install) · [Icons and names](#icons-and-names) · [Sessions talk across accounts](#sessions-talk-across-accounts) · [What is shared](#what-is-shared-and-what-is-not) · [FAQ](#faq) · [Changelog](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANGELOG.md)
 
 [![tests](https://github.com/jackson-cmd/claude-multi-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/jackson-cmd/claude-multi-desktop/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/LICENSE)
@@ -16,7 +16,7 @@ One bash script · no dependencies · never modifies Claude.app · macOS
 
 ## What makes it different
 
-Claude Desktop runs one account at a time. If you open it again, the same window comes back to the front. Other tools work around this by keeping every account fully separate, Claude Code setup included. This tool keeps the sign-ins separate and lets the accounts share the rest, and that has three uses:
+Claude Desktop runs one account at a time. If you open it again, the same window comes back to the front. Other tools work around this by keeping every account fully separate, Claude Code setup included. This tool keeps the sign-ins separate and lets the accounts share the rest, and that has four uses:
 
 1. **Separate accounts, one setup.** Each window signs in to its own Claude account and keeps its own chats, projects and plan. Claude Code in every window reads the same `~/.claude`: your skills, `CLAUDE.md`, memory, MCP servers, hooks and settings. If you write a skill once, every account loads it the next time it starts a session, and you never copy setup files between accounts.
 
@@ -31,6 +31,22 @@ Claude Desktop runs one account at a time. If you open it again, the same window
    ```
 
 3. **No dependencies, nothing patched.** It is one bash script you can read in five minutes. Each launcher is a small app that opens the Claude.app you already have with Electron's public `--user-data-dir` flag. It makes no copy of Claude.app, re-signs nothing and runs nothing in the background. When Claude updates, every account gets the update, and uninstalling means deleting the launcher.
+
+4. **Everything from the menu bar, for free.** The [menu bar item](#menu-bar) shows each account's 5-hour and weekly usage, live from claude.ai with the time each limit resets, without spending any of it. One click brings an account's window forward, adds a new account and opens it to log in, or quits every account, installs the Claude update and reopens them. It is open source under the same MIT license, with no license key, trial or account.
+
+## Problems it fixes
+
+Running two Claude accounts on one Mac without this tool runs into these problems. Each one is fixed here:
+
+| Problem | What happens without it | What claude-multi-desktop does |
+|---|---|---|
+| Only one account at a time | Opening Claude again brings the same window back, so you sign out and in to switch accounts | Each account gets its own launcher and window, and all of them stay signed in |
+| Setup copied by hand | Skills, `CLAUDE.md`, memory and MCP servers set up in one account are missing in the other | Every account reads the same `~/.claude`, so you set things up once |
+| Copy and paste between accounts | A session in one account cannot reach a session in another | Sessions see each other and message across accounts ([how](#sessions-talk-across-accounts)) |
+| Claude does not update | Claude downloads an update but its installer gives up ("App Still Running") while another account's window is open, so you stay on the old version | `claude-multi-desktop update`, or one click in the menu bar, quits every account, installs the update and reopens the accounts |
+| Usage you cannot see | Each account's limits are in its own settings window, and the figures Claude saves on disk can be a day old | The menu bar shows every account's 5-hour and weekly usage, live, with reset times |
+| Login lands in the wrong window | Claude returns the browser login to one of its open windows, which may be another account's | **Add Account…** can close the other accounts while you log in and reopen them afterwards |
+| Which window is which | Every window looks like the same Claude | Each launcher gets its own name, colour and icon, and `status` lists every account and whether it is open |
 
 ## Who it is for
 
@@ -323,11 +339,11 @@ Several free tools run more than one Claude Desktop account. They make different
 
 | Tool | Approach | Pick it when | Downside |
 |---|---|---|---|
-| **claude-multi-desktop** (this) | One bash script; separate sign-ins, one shared `~/.claude` | you want one Claude Code setup in every account and sessions that can message across accounts | An open window shows the regular Claude icon in the Dock; a Claude update installs only through `update` or with every account closed |
+| **claude-multi-desktop** (this) | One bash script and a free menu bar item; separate sign-ins, one shared `~/.claude` | you want one Claude Code setup in every account, sessions that can message across accounts, and live usage plus one-click updates in the menu bar at no cost | An open window shows the regular Claude icon in the Dock; updating Claude closes every account for a moment (they reopen by themselves); live usage reads each account's saved sign-in, so macOS asks once for keychain access |
 | [claude-multiprofile](https://github.com/jmdarre-v/claude-multiprofile) | npm tool; separate Desktop and Claude Code profiles, a `doctor` command | you want accounts fully isolated, Claude Code included | Needs Node.js; a skill added to one profile has to be copied or linked into the others |
 | [claude-fix](https://github.com/sarhej/claude-fix) | Shell script with isolated launchers and an optional sign-in router | you want isolated launchers installed through Homebrew | An open window shows the regular Claude icon in the Dock; sign-in links can reach the wrong window unless the router is on |
 | [Duplex](https://github.com/bnimit/duplex) | SwiftUI app for any Electron app | you want a GUI and other Electron apps too | Only the first copy is free, more need a $9 license; each copy is re-signed on your Mac and keeps its sign-in under a fixed key instead of the macOS keychain |
-| [claude-desktop-twins](https://github.com/dakiquang/claude-desktop-twins) | Bash CLI via Homebrew that builds a re-signed copy of Claude.app per account with its own bundle id | you want each account as its own Mac app with its own Dock icon, Cmd-Tab entry and notifications | Copies do not update themselves, so you rebuild each one after a Claude update; passkeys do not work in the copies |
+| [claude-desktop-twins](https://github.com/dakiquang/claude-desktop-twins) | Bash CLI via Homebrew that builds a re-signed copy of Claude.app per account with its own bundle id; a paid menu bar app (Premium) on top | you want each account as its own Mac app with its own Dock icon, Cmd-Tab entry and notifications | Copies do not update themselves in the free CLI, so you rebuild each one after a Claude update; passkeys do not work in the copies; the menu bar, usage per account and one-button updates are in Premium ($9.99), whose usage refreshes go through Claude Code and use a little of the limit |
 | [claude-desktop-clone](https://github.com/vodongha/claude-desktop-clone) | PowerShell | you are on Windows | Cowork runs in only one profile at a time |
 
 ## FAQ
