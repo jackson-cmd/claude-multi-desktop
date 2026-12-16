@@ -3,102 +3,103 @@
 <head>
 <meta charset="utf-8">
 <title>claude-multi-desktop demo</title>
+<!-- The stage is 860 px wide, the width the README and the website show it at, so text keeps the size it has on a
+     Mac screen. render.py takes each frame at twice that resolution. -->
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 1280px; height: 720px; overflow: hidden; background: #ececef; }
-  body { font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; color: #1d1d1f; -webkit-font-smoothing: antialiased; }
+  html, body { width: 860px; height: 520px; overflow: hidden; background: #ececef; }
+  body { font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; color: #1d1d1f; -webkit-font-smoothing: antialiased; }
   .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
-  #stage { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #ececef; }
+  #stage { position: relative; width: 860px; height: 520px; overflow: hidden; background: #ececef; }
   .abs { position: absolute; }
 
   /* menu bar */
-  #menubar { left: 0; top: 0; width: 1280px; height: 28px; background: #f6f6f8; border-bottom: 1px solid #d4d4d9; display: flex; align-items: center; justify-content: flex-end; padding: 0 14px; gap: 16px; font-size: 14px; z-index: 50; }
-  #item { display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 5px; font-variant-numeric: tabular-nums; }
+  #menubar { left: 0; top: 0; width: 860px; height: 24px; background: #f6f6f8; border-bottom: 1px solid #d4d4d9; display: flex; align-items: center; justify-content: flex-end; padding: 0 10px; gap: 12px; font-size: 13px; z-index: 50; }
+  #item { display: flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border-radius: 4px; font-variant-numeric: tabular-nums; }
   #item.on { background: rgba(0,0,0,0.13); }
-  #clock { color: #1d1d1f; }
 
   /* windows */
-  .win { background: #fff; border-radius: 11px; border: 1px solid #c9c9cf; box-shadow: 0 10px 28px rgba(0,0,0,0.13); overflow: hidden; }
-  .bar { height: 32px; border-bottom: 1px solid #e2e2e6; background: #f6f6f7; display: flex; align-items: center; padding: 0 12px; position: relative; }
-  .lights { display: flex; gap: 7px; }
-  .lights i { width: 11px; height: 11px; border-radius: 50%; background: #d3d3d8; display: block; }
-  .title { position: absolute; left: 0; right: 0; text-align: center; font-weight: 600; font-size: 13.5px; color: #333; pointer-events: none; }
-  .title b { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: 0; }
+  .win { background: #fff; border-radius: 10px; border: 1px solid #c9c9cf; box-shadow: 0 8px 22px rgba(0,0,0,0.12); overflow: hidden; }
+  .bar { height: 28px; border-bottom: 1px solid #e2e2e6; background: #f6f6f7; display: flex; align-items: center; padding: 0 10px; position: relative; }
+  .lights { display: flex; gap: 6px; }
+  .lights i { width: 10px; height: 10px; border-radius: 50%; background: #d3d3d8; display: block; }
+  .title { position: absolute; left: 0; right: 0; text-align: center; font-weight: 600; font-size: 13px; color: #333; pointer-events: none; }
+  .title b { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
 
   /* terminal */
-  #term { left: 190px; top: 170px; width: 900px; height: 230px; }
-  #term .body { padding: 14px 18px; font-size: 15px; line-height: 1.6; white-space: pre; color: #1d1d1f; }
+  #term { left: 50px; top: 92px; width: 760px; height: 196px; }
+  #term .body { padding: 12px 16px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; color: #1d1d1f; }
   .prompt { color: #6b6b72; }
-  .caret { display: inline-block; width: 8px; height: 17px; background: #1d1d1f; vertical-align: -3px; }
+  .caret { display: inline-block; width: 7px; height: 15px; background: #1d1d1f; vertical-align: -3px; }
 
   /* Claude windows */
-  .cw { top: 46px; width: 570px; height: 426px; }
-  #w1 { left: 40px; }
-  #w2 { left: 670px; }
-  .cw .side { position: absolute; left: 0; top: 32px; bottom: 0; width: 158px; background: #f8f8f9; border-right: 1px solid #ececef; padding: 12px 10px; }
-  .side .row { padding: 5px 8px; border-radius: 6px; font-size: 13px; color: #333; }
+  .cw { top: 36px; width: 404px; height: 302px; }
+  #w1 { left: 16px; }
+  #w2 { left: 440px; }
+  .cw .side { position: absolute; left: 0; top: 28px; bottom: 0; width: 130px; background: #f8f8f9; border-right: 1px solid #ececef; padding: 8px 7px; }
+  .side .row { padding: 4px 7px; border-radius: 5px; font-size: 12.5px; color: #333; white-space: nowrap; }
   .side .row.sel { background: #e7e7ec; }
-  .side .head { font-size: 11.5px; color: #8a8a90; padding: 10px 8px 4px; }
-  .side .who { position: absolute; left: 10px; right: 10px; bottom: 12px; display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #333; }
-  .side .av { width: 24px; height: 24px; border-radius: 50%; color: #fff; font-weight: 600; font-size: 12px; display: flex; align-items: center; justify-content: center; }
-  .cw .main { position: absolute; left: 158px; right: 0; top: 32px; bottom: 0; }
-  .signed { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; }
-  .signed .big { font-size: 17px; font-weight: 600; }
-  .signed .small { font-size: 13px; color: #6b6b72; }
+  .side .head { font-size: 11px; color: #8a8a90; padding: 8px 7px 3px; }
+  .side .who { position: absolute; left: 8px; right: 6px; bottom: 9px; display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: #333; white-space: nowrap; }
+  .side .av { width: 20px; height: 20px; border-radius: 50%; color: #fff; font-weight: 600; font-size: 11px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .cw .main { position: absolute; left: 130px; right: 0; top: 28px; bottom: 0; }
+  .signed { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 5px; padding: 0 18px; }
+  .signed .big { font-size: 14.5px; font-weight: 600; }
+  .signed .small { font-size: 12px; color: #6b6b72; }
   .sess { position: absolute; inset: 0; }
-  .sess .sh { height: 38px; border-bottom: 1px solid #efeff2; display: flex; align-items: center; padding: 0 16px; font-weight: 600; font-size: 13.5px; gap: 8px; }
-  .sess .sh span { font-weight: 400; color: #8a8a90; font-size: 12.5px; }
-  .msgs { position: absolute; left: 16px; right: 16px; top: 52px; display: flex; flex-direction: column; gap: 10px; }
-  .bubble { align-self: flex-end; max-width: 330px; background: #f0f0f3; border-radius: 12px; padding: 8px 12px; font-size: 13.5px; }
-  .chip { align-self: flex-start; border: 1px solid #d9d9de; border-radius: 7px; padding: 5px 10px; font-size: 12.5px; color: #333; display: flex; gap: 6px; align-items: center; }
-  .chip .mono { font-size: 12px; }
-  .say { font-size: 13.5px; color: #1d1d1f; }
-  .card { border: 1px solid #b9c9ec; background: #f3f6fd; border-radius: 9px; padding: 8px 12px; font-size: 13.5px; }
-  .card .from { font-size: 12px; color: #4a5f8f; margin-bottom: 2px; }
-  .input { position: absolute; left: 14px; right: 14px; bottom: 14px; min-height: 42px; border: 1px solid #d4d4da; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; color: #1d1d1f; background: #fff; }
+  .sess .sh { height: 30px; border-bottom: 1px solid #efeff2; display: flex; align-items: center; padding: 0 12px; font-weight: 600; font-size: 13px; gap: 7px; }
+  .sess .sh span { font-weight: 400; color: #8a8a90; font-size: 11.5px; }
+  .msgs { position: absolute; left: 12px; right: 12px; top: 40px; display: flex; flex-direction: column; gap: 8px; }
+  .bubble { align-self: flex-end; max-width: 232px; background: #f0f0f3; border-radius: 10px; padding: 6px 10px; font-size: 12.5px; }
+  .chip { align-self: flex-start; border: 1px solid #d9d9de; border-radius: 6px; padding: 4px 8px; font-size: 12px; color: #333; display: flex; gap: 5px; align-items: center; white-space: nowrap; }
+  .chip .mono { font-size: 11.5px; }
+  .say { font-size: 12.5px; color: #1d1d1f; }
+  .card { border: 1px solid #b9c9ec; background: #f3f6fd; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; }
+  .card .from { font-size: 11px; color: #4a5f8f; margin-bottom: 1px; }
+  .input { position: absolute; left: 10px; right: 10px; bottom: 10px; min-height: 34px; border: 1px solid #d4d4da; border-radius: 9px; padding: 8px 10px; font-size: 12.5px; color: #1d1d1f; background: #fff; }
   .input .ph { color: #a0a0a6; }
 
-  /* shared box */
-  #shared { left: 330px; top: 502px; width: 620px; height: 62px; background: #fff; border: 1px solid #b9b9c0; border-radius: 10px; display: flex; flex-direction: column; justify-content: center; padding: 0 18px; }
-  #shared .t { font-size: 15px; font-weight: 600; }
-  #shared .t .mono { font-size: 14.5px; }
-  #shared .d { font-size: 13px; color: #55555c; }
-  #links { left: 0; top: 0; width: 1280px; height: 720px; pointer-events: none; }
+  /* shared folder */
+  #shared { left: 190px; top: 358px; width: 480px; height: 50px; background: #fff; border: 1px solid #b9b9c0; border-radius: 9px; display: flex; flex-direction: column; justify-content: center; padding: 0 14px; }
+  #shared .t { font-size: 13px; font-weight: 600; }
+  #shared .t .mono { font-size: 12.5px; }
+  #shared .d { font-size: 11.5px; color: #55555c; }
+  #links { left: 0; top: 0; width: 860px; height: 520px; pointer-events: none; }
 
   /* captions */
-  .cap { left: 40px; top: 606px; width: 1200px; }
-  .cap .h { font-size: 25px; font-weight: 600; letter-spacing: -0.01em; }
-  .cap .s { font-size: 17px; color: #5f6368; margin-top: 4px; }
+  .cap { left: 22px; top: 446px; width: 816px; }
+  .cap .h { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+  .cap .s { font-size: 13.5px; color: #5f6368; margin-top: 2px; }
 
   /* menu */
-  #menu { width: 452px; background: rgba(242,242,244,0.985); border: 1px solid rgba(0,0,0,0.16); border-radius: 10px; box-shadow: 0 14px 36px rgba(0,0,0,0.22); padding: 5px 0; z-index: 60; font-size: 14px; }
-  .mi { position: relative; margin: 0 5px; padding: 3px 12px 3px 24px; border-radius: 5px; display: flex; align-items: center; min-height: 23px; }
-  .mi .k { margin-left: auto; color: #8a8a90; padding-left: 16px; font-size: 13.5px; }
+  #menu { width: 384px; background: #f2f2f4; border: 1px solid rgba(0,0,0,0.16); border-radius: 9px; box-shadow: 0 12px 30px rgba(0,0,0,0.22); padding: 4px 0; z-index: 60; font-size: 13px; }
+  .mi { position: relative; margin: 0 4px; padding: 2px 10px 2px 22px; border-radius: 4px; display: flex; align-items: center; min-height: 21px; white-space: nowrap; }
+  .mi .k { margin-left: auto; color: #8a8a90; padding-left: 12px; font-size: 12px; }
   .mi.dis { color: #9b9ba1; }
   .mi.bold { font-weight: 600; }
-  .mi.two { min-height: 40px; }
-  .mi .two-l { display: flex; flex-direction: column; line-height: 1.25; }
-  .mi .two-l small { font-size: 12px; color: #6b6b72; }
-  .mi .dot { position: absolute; left: 8px; top: 9px; width: 9px; height: 9px; border-radius: 50%; }
-  .mi .chk { position: absolute; left: 9px; }
+  .mi.two { min-height: 35px; }
+  .mi .two-l { display: flex; flex-direction: column; line-height: 1.22; }
+  .mi .two-l small { font-size: 11px; color: #6b6b72; }
+  .mi .dot { position: absolute; left: 7px; top: 7px; width: 8px; height: 8px; border-radius: 50%; }
+  .mi .chk { position: absolute; left: 8px; }
   .mi.hl { background: #2a6fdb; color: #fff; }
   .mi.hl .k, .mi.hl small { color: rgba(255,255,255,0.85); }
-  .sep { height: 1px; background: #d3d3d8; margin: 5px 14px; }
+  .sep { height: 1px; background: #d3d3d8; margin: 4px 12px; }
 
   /* end card */
-  #end { left: 0; top: 0; width: 1280px; height: 720px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; z-index: 80; }
-  #end .name { font-size: 42px; font-weight: 600; letter-spacing: -0.01em; }
-  #end .cmd { font-size: 20px; background: #f1f1f4; border-radius: 8px; padding: 10px 18px; }
-  #end .note { font-size: 15px; color: #6b6b72; }
-  #cursor { z-index: 90; width: 22px; height: 28px; }
+  #end { left: 0; top: 0; width: 860px; height: 520px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; z-index: 80; }
+  #end .name { font-size: 30px; font-weight: 600; letter-spacing: -0.01em; }
+  #end .cmd { font-size: 14.5px; background: #f1f1f4; border-radius: 7px; padding: 8px 14px; }
+  #end .note { font-size: 12.5px; color: #6b6b72; }
+  #cursor { z-index: 90; width: 17px; height: 22px; }
 </style>
 </head>
 <body>
 <div id="stage">
 
   <div id="menubar" class="abs">
-    <div id="item"><svg width="18" height="16" viewBox="0 0 18 16"><rect x="5.5" y="1.5" width="11" height="9" rx="2" fill="none" stroke="#1d1d1f" stroke-width="1.4"/><rect x="1" y="5" width="12" height="10" rx="2.2" fill="#1d1d1f"/></svg><span id="itemtext"></span></div>
-    <div id="clock">Wed 10:12 AM</div>
+    <div id="item"><svg width="17" height="15" viewBox="0 0 18 16"><rect x="5.5" y="1.5" width="11" height="9" rx="2" fill="none" stroke="#1d1d1f" stroke-width="1.4"/><rect x="1" y="5" width="12" height="10" rx="2.2" fill="#1d1d1f"/></svg><span id="itemtext"></span></div>
+    <div>Wed 10:12 AM</div>
   </div>
 
   <!-- terminal -->
@@ -107,10 +108,10 @@
     <div class="body mono" id="termbody"></div>
   </div>
 
-  <!-- links from windows to the shared folder -->
-  <svg id="links" class="abs" viewBox="0 0 1280 720">
-    <path id="l1" d="M325 472 L325 487 L520 487 L520 502" fill="none" stroke="#8a8a90" stroke-width="1.4"/>
-    <path id="l2" d="M955 472 L955 487 L760 487 L760 502" fill="none" stroke="#8a8a90" stroke-width="1.4"/>
+  <!-- links from the windows to the shared folder -->
+  <svg id="links" class="abs" viewBox="0 0 860 520">
+    <path id="l1" d="M218 338 L218 348 L330 348 L330 358" fill="none" stroke="#8a8a90" stroke-width="1.2"/>
+    <path id="l2" d="M642 338 L642 348 L530 348 L530 358" fill="none" stroke="#8a8a90" stroke-width="1.2"/>
   </svg>
 
   <div id="shared" class="abs">
@@ -158,14 +159,14 @@
     </div>
   </div>
 
-  <!-- the message travelling between accounts -->
-  <svg id="arrow" class="abs" viewBox="0 0 1280 720" style="left:0;top:0;width:1280px;height:720px;pointer-events:none;z-index:40">
+  <!-- the message going from one account to the other -->
+  <svg id="arrow" class="abs" viewBox="0 0 860 520" style="left:0;top:0;width:860px;height:520px;pointer-events:none;z-index:40">
     <defs>
-      <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2457c5"/></marker>
-      <clipPath id="reveal"><rect id="revealRect" x="0" y="0" width="0" height="720"/></clipPath>
+      <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2457c5"/></marker>
+      <clipPath id="reveal"><rect id="revealRect" x="0" y="0" width="0" height="520"/></clipPath>
     </defs>
-    <path id="apath" d="M532 209 C 600 209, 612 163, 682 163" fill="none" stroke="#2457c5" stroke-width="2" stroke-dasharray="6 5" clip-path="url(#reveal)"/>
-    <path id="ahead" d="M682 163 l0.01 0" fill="none" stroke="#2457c5" stroke-width="2" marker-end="url(#ah)"/>
+    <path id="apath" fill="none" stroke="#2457c5" stroke-width="1.7" stroke-dasharray="5 4" clip-path="url(#reveal)"/>
+    <path id="ahead" fill="none" stroke="#2457c5" stroke-width="1.7" marker-end="url(#ah)"/>
   </svg>
 
   <!-- menu -->
@@ -175,7 +176,7 @@
     <div class="sep"></div>
     <div class="mi two" data-r="work"><span class="dot" style="background:#2E9D6A"></span><div class="two-l">Claude Work<small>5-hour 18% (resets in 2h) · week 42% (resets in 3d)</small></div><span class="k">⌘1</span></div>
     <div class="mi two" data-r="personal"><span class="dot" style="background:#7A5AE0"></span><div class="two-l">Claude Personal<small>week 61% (resets in 5d)</small></div><span class="k">⌘2</span></div>
-    <div class="mi two" data-r="main"><span class="dot" style="border:1.3px solid #2563c9"></span><div class="two-l">Claude Main<small>closed · week 9% (resets in 6d)</small></div><span class="k">⌘3</span></div>
+    <div class="mi two" data-r="main"><span class="dot" style="border:1.2px solid #2563c9"></span><div class="two-l">Claude Main<small>closed · week 9% (resets in 6d)</small></div><span class="k">⌘3</span></div>
     <div class="mi dis">Live usage from claude.ai, checked at 10:12 AM.</div>
     <div class="sep"></div>
     <div class="mi">Add Account…<span class="k">⌘N</span></div>
@@ -192,12 +193,12 @@
 
   <!-- captions -->
   <div class="abs cap" id="capA"><div class="h">Add a launcher for each Claude account</div><div class="s">One bash script. It opens the Claude.app you already have and never modifies it.</div></div>
-  <div class="abs cap" id="capB"><div class="h">Each account gets its own window and its own sign-in</div><div class="s">All of them stay open side by side, and Claude Code in every window reads the same setup.</div></div>
-  <div class="abs cap" id="capC"><div class="h">A session in one account can message a session in another</div><div class="s">Claude Code's own ListAgents and SendMessage tools, with no copy and paste between accounts.</div></div>
+  <div class="abs cap" id="capB"><div class="h">Each account gets its own window and its own sign-in</div><div class="s">They stay open side by side, and Claude Code in every window reads the same setup.</div></div>
+  <div class="abs cap" id="capC"><div class="h">A session in one account can message a session in another</div><div class="s">Claude Code's own ListAgents and SendMessage tools, with no copy and paste.</div></div>
   <div class="abs cap" id="capD"><div class="h">The free menu bar item shows every account's usage, live</div><div class="s">Click an account to switch to it, or update Claude for all accounts in one step.</div></div>
 
   <div id="end" class="abs">
-    <svg width="72" height="64" viewBox="0 0 18 16"><rect x="5.5" y="1.5" width="11" height="9" rx="2" fill="none" stroke="#1d1d1f" stroke-width="1.2"/><rect x="1" y="5" width="12" height="10" rx="2.2" fill="#1d1d1f"/></svg>
+    <svg width="54" height="48" viewBox="0 0 18 16"><rect x="5.5" y="1.5" width="11" height="9" rx="2" fill="none" stroke="#1d1d1f" stroke-width="1.2"/><rect x="1" y="5" width="12" height="10" rx="2.2" fill="#1d1d1f"/></svg>
     <div class="name">claude-multi-desktop</div>
     <div class="cmd mono">brew install jackson-cmd/tap/claude-multi-desktop</div>
     <div class="note">Free and open source for macOS. Accounts and figures in this demo are examples.</div>
@@ -214,6 +215,7 @@ const ease = p => p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
 const fade = (t, a, b, c, d) => Math.min(seg(t, a, b), 1 - seg(t, c, d)); // in over a..b, out over c..d
 const typed = (s, t, a, b) => s.slice(0, Math.floor(s.length * seg(t, a, b)));
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const box = el => el.getBoundingClientRect();
 
 const CMD1 = 'claude-multi-desktop add Work';
 const CMD2 = 'claude-multi-desktop open Work';
@@ -230,16 +232,13 @@ function show(el, o, dy) {
   el.style.visibility = o <= 0.001 ? 'hidden' : 'visible';
   el.style.transform = dy ? `translateY(${dy}px)` : '';
 }
-
-function caretOn(t) { return Math.floor(t * 2.2) % 2 === 0; }
+const caretOn = t => Math.floor(t * 2.2) % 2 === 0;
 
 function setTime(t) {
   // ---- terminal (0 – 4.8) ----
   show($('term'), fade(t, 0.0, 0.3, 4.4, 4.8));
-  let html = '';
   const p = '<span class="prompt">~ % </span>';
-  const t1 = typed(CMD1, t, 0.5, 1.8);
-  html += p + esc(t1);
+  let html = p + esc(typed(CMD1, t, 0.5, 1.8));
   if (t < 2.1) { if (caretOn(t)) html += '<span class="caret"></span>'; }
   else {
     html += '\n';
@@ -255,18 +254,18 @@ function setTime(t) {
   const w1 = ease(seg(t, 4.7, 5.2)), w2 = ease(seg(t, 5.05, 5.55));
   const dim = 1 - 0.35 * seg(t, 13.6, 14.0);
   const out = 1 - seg(t, 18.3, 18.6);
-  show($('w1'), w1 * dim * out, (1 - w1) * 14);
-  show($('w2'), w2 * dim * out, (1 - w2) * 14);
+  show($('w1'), w1 * dim * out, (1 - w1) * 10);
+  show($('w2'), w2 * dim * out, (1 - w2) * 10);
   const sh = ease(seg(t, 5.9, 6.3));
-  show($('shared'), sh * dim * out, (1 - sh) * 8);
+  show($('shared'), sh * dim * out, (1 - sh) * 6);
   const ln = seg(t, 5.9, 6.4);
   ['l1', 'l2'].forEach(id => {
-    const path = $(id); const L = path.getTotalLength();
+    const path = $(id), L = path.getTotalLength();
     path.style.strokeDasharray = L; path.style.strokeDashoffset = L * (1 - ln);
   });
   $('links').style.opacity = dim * out;
 
-  // signed-in panes vs sessions
+  // signed-in panes, then the sessions
   const sw = seg(t, 8.5, 8.85);
   show($('s1'), 1 - sw); show($('s2'), 1 - sw);
   show($('c1'), sw); show($('c2'), sw);
@@ -278,21 +277,26 @@ function setTime(t) {
                                          : '<span class="ph">Reply…</span>';
   let m1 = '';
   if (sent) m1 += `<div class="bubble">${esc(ASK)}</div>`;
-  if (t >= 11.25) m1 += `<div class="chip"><span class="mono">SendMessage</span> to trip planning (Personal account)</div>`;
-  if (t >= 12.9) m1 += `<div class="say">Sent. The trip planning session will reply here.</div>`;
+  if (t >= 11.25) m1 += `<div class="chip" id="chip"><span class="mono">SendMessage</span> to trip planning</div>`;
+  if (t >= 12.9) m1 += `<div class="say">Sent. It will reply here.</div>`;
   $('m1').innerHTML = m1;
 
-  // the message crossing accounts
+  // the message crossing to the other account: from the tool call to the receiving session
   const ar = seg(t, 11.45, 12.15);
-  $('revealRect').setAttribute('x', 528); $('revealRect').setAttribute('width', 160 * ar);
   const arrowOn = (t >= 11.45 && t < 13.5) ? 1 - seg(t, 13.2, 13.5) : 0;
+  if ($('chip')) {
+    const a = box($('chip')), b = box($('tp'));
+    const x0 = a.right + 4, y0 = a.top + a.height / 2, x1 = b.left + 2, y1 = b.top + b.height / 2;
+    $('apath').setAttribute('d', `M${x0} ${y0} C ${x0 + 40} ${y0}, ${x1 - 50} ${y1}, ${x1} ${y1}`);
+    $('ahead').setAttribute('d', `M${x1 - 0.5} ${y1} L${x1} ${y1}`);
+    $('revealRect').setAttribute('x', x0 - 2); $('revealRect').setAttribute('width', (x1 - x0 + 4) * ar);
+  }
   $('arrow').style.opacity = arrowOn * out;
   $('ahead').style.opacity = ar >= 1 ? 1 : 0;
 
   // Personal session receives it
-  const flash = (t >= 12.1 && t < 13.0) ? 1 : 0;
-  $('tp').style.background = flash ? '#dbe6fb' : '';
-  let m2 = '<div class="say" style="color:#6b6b72">Hotels shortlisted: 4. Waiting for prices.</div>';
+  $('tp').style.background = (t >= 12.1 && t < 13.0) ? '#dbe6fb' : '';
+  let m2 = '<div class="say" style="color:#6b6b72">4 hotels shortlisted so far.</div>';
   if (t >= 12.2) m2 += `<div class="card"><div class="from">Message from build fix (Work account)</div>Check the hotel list.</div>`;
   if (t >= 12.6) m2 += `<div class="say">${esc(typed('Checking the hotel list now.', t, 12.6, 13.1))}</div>`;
   $('m2').innerHTML = m2;
@@ -300,33 +304,31 @@ function setTime(t) {
   // ---- menu bar item ----
   let it = '';
   if (t >= 5.2) it = ' W 42%';
-  if (t >= 5.55) it = ' W 42% · P 61%';
-  if (t >= 5.55) it += ' ↑';
+  if (t >= 5.55) it = ' W 42% · P 61% ↑';
   if (t >= 18.6) it = '';
   $('itemtext').textContent = it;
 
-  // ---- menu (from 14.5) ----
-  const item = $('item').getBoundingClientRect();
+  // ---- menu (from 14.55) ----
+  const item = box($('item'));
   const menuOn = t >= 14.55 && t < 18.3;
   $('item').classList.toggle('on', menuOn);
-  const mo = menuOn ? 1 : 0;
   const menu = $('menu');
-  menu.style.left = Math.min(item.left - 6, 1280 - 452 - 10) + 'px'; menu.style.top = '31px';
-  show(menu, mo);
+  menu.style.left = Math.min(item.left - 5, 860 - 384 - 6) + 'px'; menu.style.top = '26px';
+  show(menu, menuOn ? 1 : 0);
   let hl = null;
   if (t >= 15.55 && t < 16.75) hl = 'update';
   if (t >= 17.2 && t < 18.3) hl = 'personal';
-  document.querySelectorAll('#menu .mi').forEach(el => el.classList.toggle('hl', el.dataset.r === hl && !!hl));
+  document.querySelectorAll('#menu .mi').forEach(el => el.classList.toggle('hl', !!hl && el.dataset.r === hl));
 
   // ---- cursor ----
-  const rowY = r => { const el = document.querySelector(`#menu .mi[data-r="${r}"]`); const b = el.getBoundingClientRect(); return [b.left + 340, b.top + b.height / 2 - 2]; };
-  const P0 = [930, 330], P1 = [item.left + 30, item.top + 10];
+  const rowAt = r => { const b = box(document.querySelector(`#menu .mi[data-r="${r}"]`)); return [b.left + 290, b.top + b.height / 2 - 2]; };
+  const P0 = [600, 240], P1 = [item.left + 24, item.top + 8];
+  const lerp = (A, B, e) => [A[0] + (B[0] - A[0]) * e, A[1] + (B[1] - A[1]) * e];
   let cur = null;
   if (t >= 13.7 && t < 18.3) {
-    if (t < 14.5) { const e = ease(seg(t, 13.75, 14.45)); cur = [P0[0] + (P1[0] - P0[0]) * e, P0[1] + (P1[1] - P0[1]) * e]; }
-    else if (t < 15.0) cur = P1;
-    else if (t < 16.75) { const P2 = rowY('update'); const e = ease(seg(t, 15.0, 15.5)); cur = [P1[0] + (P2[0] - P1[0]) * e, P1[1] + (P2[1] - P1[1]) * e]; }
-    else { const P2 = rowY('update'), P3 = rowY('personal'); const e = ease(seg(t, 16.75, 17.2)); cur = [P2[0] + (P3[0] - P2[0]) * e, P2[1] + (P3[1] - P2[1]) * e]; }
+    if (t < 15.0) cur = lerp(P0, P1, ease(seg(t, 13.75, 14.45)));
+    else if (t < 16.75) cur = lerp(P1, rowAt('update'), ease(seg(t, 15.0, 15.5)));
+    else cur = lerp(rowAt('update'), rowAt('personal'), ease(seg(t, 16.75, 17.2)));
   }
   const c = $('cursor');
   if (cur) { c.style.left = cur[0] + 'px'; c.style.top = cur[1] + 'px'; show(c, seg(t, 13.7, 13.85)); }

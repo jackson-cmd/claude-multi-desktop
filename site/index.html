@@ -79,7 +79,8 @@
   <a class="button" href="#install">All install methods</a>
 </header>
 <main>
-  <img class="diagram" src="assets/how-it-works.svg" width="900" height="430" alt="One Claude.app opens one window per account. Each window has its own sign-in and chats, all windows read one shared ~/.claude, and Claude Code sessions in different accounts can message each other.">
+  <video class="demo" src="assets/demo.mp4" poster="assets/demo-poster.png" width="860" height="520" autoplay muted loop playsinline preload="metadata" aria-label="A 20-second demo: claude-multi-desktop add Work makes a launcher; the Work and Personal accounts open in two windows, each with its own sign-in, sharing one ~/.claude; a Claude Code session in the Work account messages a session in the Personal account; the menu bar item shows each account's usage and offers a one-click Claude update. The accounts and figures are examples."></video>
+  <script>if(matchMedia("(prefers-reduced-motion: reduce)").matches){var v=document.querySelector("video.demo");v.removeAttribute("autoplay");v.pause();v.controls=true}</script>
 
   <h2>What makes it different</h2>
   <p>Claude Desktop runs one account at a time. If you open it again, the same window comes back to the front. Other tools work around this by keeping every account fully separate. claude-multi-desktop keeps the sign-ins separate and lets the accounts share the rest:</p>
@@ -88,6 +89,7 @@
     <li><strong>Sessions talk across accounts.</strong> A Claude Code session in your Work window can see the sessions in your Personal window and send one a message with Claude Code's built-in <code>ListAgents</code> and <code>SendMessage</code> tools. <a href="guides/claude-code-sessions-across-accounts.html">See how</a>.</li>
     <li><strong>No dependencies, nothing patched.</strong> Each launcher opens the Claude.app you already have with Electron's public <code>--user-data-dir</code> flag. It makes no copy of Claude.app, re-signs nothing and runs nothing in the background. Claude's updates reach every account.</li>
   </ol>
+  <img class="diagram" src="assets/how-it-works.svg" width="900" height="430" alt="One Claude.app opens one window per account. Each window has its own sign-in and chats, all windows read one shared ~/.claude, and Claude Code sessions in different accounts can message each other.">
 
   <h2 id="who-it-is-for">Who it is for</h2>
   <p>claude-multi-desktop was designed for one person who has two Claude accounts of their own, a personal one and a work one, that cannot be opened in the same window. That happens in two cases:</p>
