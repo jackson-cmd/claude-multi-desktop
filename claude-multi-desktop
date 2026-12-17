@@ -4,7 +4,7 @@
 # https://github.com/jackson-cmd/claude-multi-desktop  ·  MIT License  ·  not affiliated with Anthropic
 set -euo pipefail
 
-VERSION="0.1.4"
+VERSION="0.1.5"
 SUPPORT="$HOME/Library/Application Support"
 APPS_DIR="${CMD_APPS_DIR:-$HOME/Applications}"
 CLAUDE_HOME="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
@@ -42,8 +42,16 @@ Usage:
   claude-multi-desktop doctor [--fix]
                                     Check every launcher; --fix repairs launchers whose Claude.app
                                     has moved, and finds account folders that lost their launcher
-  claude-multi-desktop peers        Show Claude Code sessions running in every account
+  claude-multi-desktop peers [--tsv]
+                                    Show the Claude Code sessions running in every account. A
+                                    session's name is its address: give it to a session in another
+                                    account to send it a message or hand it work
   claude-multi-desktop remove NAME [--delete-data]
+                                    Remove a launcher; --delete-data also deletes its sign-in and
+                                    chats (also for an account whose launcher was removed earlier)
+  claude-multi-desktop bar [--install]
+                                    Open the menu bar app, where all of this is a click away;
+                                    --install downloads it to ~/Applications (or updates it)
   claude-multi-desktop version | help
 
 ICON is one of:
@@ -296,8 +304,12 @@ cmd_add() {
   if [ "$default" = 1 ]; then
     say "This launcher opens the account you already use, even while other accounts are open."
   else
-    say "Next: claude-multi-desktop open \"$name\"   (or double-click it) and sign in with the other account."
+    say "Next: claude-multi-desktop open \"$name\"   (or double-click it) and log in with the other account's email"
+    say "      and the code Claude emails you (not Continue with Google, which can land in another window)."
   fi
+  # Someone who installed only the command (Homebrew, PyPI, curl) may not know the menu bar app exists.
+  find_bar >/dev/null || say "Tip: the menu bar app shows each account's usage and renames, restyles or removes accounts:
+     claude-multi-desktop bar --install"
 }
 
 # Style and colour a launcher was made with; launchers from 0.1.0 have neither recorded, so use what 0.1.0 drew.
@@ -732,11 +744,13 @@ usage_of() { # ACCOUNT-FOLDER -> "5-HOUR<TAB>WEEK<TAB>WHEN": percent, percent, s
 
 # One line per account for the menu bar app (--tsv), or a table for people. Tab-separated records:
 #   claude   PATH VERSION DOWNLOADED-UPDATE-VERSION
-#   account  NAME STATE LAUNCHER FOLDER PIDS COLOR 5-HOUR WEEK WHEN
+#   account  NAME STATE LAUNCHER FOLDER PIDS COLOR 5-HOUR WEEK WHEN ICON OURS
 # NAME is the launcher's name, or for an account no launcher opens the folder's name, or "(default)" for Claude's own
-# folder. LAUNCHER is empty when no launcher opens the account. STATE is open, closed or broken. Usage is what Claude Desktop last recorded for that account, WHEN in seconds since 1970.
+# folder. LAUNCHER is empty when no launcher opens the account. STATE is open, closed or broken. ICON is the launcher's
+# icon style (letter, claude or image); OURS is 1 when this tool made the launcher, so it can rename, restyle or remove
+# it, and 0 for a launcher made by hand or none. Usage is what Claude Desktop last recorded for that account, WHEN in seconds since 1970.
 cmd_status() {
-  local tsv=0 claude="" cur="" v="" path a name dir state pids color usage rows="" default_has=0 fh sd t when
+  local tsv=0 claude="" cur="" v="" path a name dir state pids style color usage rows="" default_has=0 fh sd t when
   case "${1:-}" in --tsv) tsv=1 ;; "") ;; *) die "usage: claude-multi-desktop status [--tsv]" ;; esac
   if claude="$(find_claude)"; then
     cur="$(app_version "$claude")"
@@ -751,9 +765,9 @@ cmd_status() {
     if [ -n "$pids" ]; then state=open
     elif ! is_claude "$(launcher_target "$a" || true)"; then state=broken
     else state=closed; fi
-    IFS=$'\t' read -r _ color < <(icon_settings "$a" "$name"; printf '\n')
+    IFS=$'\t' read -r style color < <(icon_settings "$a" "$name"; printf '\n')
     usage="$(usage_of "$dir")"
-    rows+="account"$'\t'"$name"$'\t'"$state"$'\t'"$a"$'\t'"$dir"$'\t'"$pids"$'\t'"$color"$'\t'"$usage"$'\n'
+    rows+="account"$'\t'"$name"$'\t'"$state"$'\t'"$a"$'\t'"$dir"$'\t'"$pids"$'\t'"$color"$'\t'"$usage"$'\t'"$style"$'\t1\n'
   done < <(launchers)
   # Accounts no launcher of ours opens: named after a launcher made by hand when there is one, else after the folder.
   local others; others="$(other_folders "$(cut -f5 <<< "$rows")")"
@@ -764,7 +778,7 @@ cmd_status() {
     if [ -n "$a" ]; then name="$(basename "$a" .app)"; name="${name#Claude }"; fi
     pids="$(account_pids "$dir" | tr '\n' ' ')"; pids="${pids% }"
     if [ -n "$pids" ]; then state=open; else state=closed; fi
-    rows+="account"$'\t'"$name"$'\t'"$state"$'\t'"$a"$'\t'"$dir"$'\t'"$pids"$'\t'"$(default_color "$name")"$'\t'"$(usage_of "$dir")"$'\n'
+    rows+="account"$'\t'"$name"$'\t'"$state"$'\t'"$a"$'\t'"$dir"$'\t'"$pids"$'\t'"$(default_color "$name")"$'\t'"$(usage_of "$dir")"$'\t'"letter"$'\t0\n'
   done <<< "$others"
   unset PROCS_SNAPSHOT
 
@@ -778,7 +792,7 @@ cmd_status() {
   say ""
   if [ -z "$rows" ]; then say "(no launchers yet: claude-multi-desktop add Work)"; return 0; fi
   printf '%-22s %-7s %-7s %-6s %s\n' "ACCOUNT" "STATE" "5-HOUR" "WEEK" "RECORDED"
-  while IFS=$'\x1f' read -r _ name state _ _ _ _ fh sd t; do
+  while IFS=$'\x1f' read -r _ name state _ _ _ _ fh sd t _ _; do
     [ -n "$name" ] || continue
     if [ "$name" = "(default)" ]; then name="Claude (default)"; else name="Claude $name"; fi
     when="-"; [ -z "$t" ] || when="$(date -r "$t" '+%b %e %H:%M')"
@@ -786,6 +800,63 @@ cmd_status() {
   done < <(tr '\t' '\037' <<< "$rows")
   say ""
   say "Usage is the share of each plan limit that Claude Desktop last recorded for that account, at the time shown."
+}
+
+# The menu bar app: next to this script when the script runs from inside it, else in the usual places. --install
+# downloads it from this version's GitHub release (releases there cannot be changed once published) into
+# ~/Applications, or updates the copy already installed.
+BAR_APP="Claude Multi Desktop Bar.app"
+find_bar() {
+  local here a
+  here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+  for a in "${here%/Contents/Resources}" "${CMD_SYSTEM_APPS:-/Applications}/$BAR_APP" "$APPS_DIR/$BAR_APP" \
+           "$here/../$BAR_APP" /opt/homebrew/opt/claude-multi-desktop/"$BAR_APP" /usr/local/opt/claude-multi-desktop/"$BAR_APP"; do
+    if [ "$(basename "$a")" = "$BAR_APP" ] && [ -d "$a/Contents/MacOS" ]; then printf '%s' "$a"; return 0; fi
+  done
+  return 1
+}
+
+cmd_bar() {
+  local install=0 app
+  case "${1:-}" in
+    --install) install=1 ;;
+    "") ;;
+    *) die "usage: claude-multi-desktop bar [--install]" ;;
+  esac
+  app="$(find_bar || true)"
+  if [ "$install" = 0 ]; then
+    [ -n "$app" ] || die "the menu bar app is not installed. Install it with: claude-multi-desktop bar --install
+  (or drag it to Applications from the disk image at https://github.com/jackson-cmd/claude-multi-desktop/releases/latest)"
+    "${CMD_OPEN:-open}" "$app"
+    say "Opened  $app"
+    return 0
+  fi
+  if [ -z "$app" ] || [[ "$app" == */Contents/Resources* ]] || [ ! -w "$(dirname "$app")" ]; then app="$APPS_DIR/$BAR_APP"; fi
+  local url="${CMD_BAR_URL:-https://github.com/jackson-cmd/claude-multi-desktop/releases/download/v$VERSION/claude-multi-desktop-$VERSION.dmg}"
+  local tmp mnt err; tmp="$(mktemp -d)"; mnt="$tmp/mnt"
+  say "Downloading the menu bar app ${VERSION}…"
+  curl -fsSL --proto '=https,file' -o "$tmp/bar.dmg" "$url" || { rm -rf "$tmp"; die "could not download $url"; }
+  # Mount at a folder of our own rather than reading where hdiutil put it, which its output says differently by release.
+  mkdir "$mnt"
+  if ! err="$(hdiutil attach -nobrowse -readonly -noautoopen -mountpoint "$mnt" "$tmp/bar.dmg" 2>&1 >/dev/null)"; then
+    rm -rf "$tmp"; die "could not open the download: ${err:-hdiutil failed}"
+  fi
+  if [ ! -d "$mnt/$BAR_APP" ]; then
+    hdiutil detach -quiet "$mnt" || true
+    rm -rf "$tmp" 2>/dev/null || true; die "the download has no $BAR_APP in it"
+  fi
+  # Quit the copy being replaced (only that one), so the new version is the one that runs.
+  if pkill -f "^$(re_escape "$app")/Contents/MacOS/ClaudeMultiDesktopBar" 2>/dev/null; then sleep 1; fi
+  mkdir -p "$(dirname "$app")"
+  rm -rf "$app.tmp-install"
+  ditto "$mnt/$BAR_APP" "$app.tmp-install"
+  hdiutil detach -quiet "$mnt" || hdiutil detach -quiet -force "$mnt" || true
+  rm -rf "$tmp" 2>/dev/null || true
+  rm -rf "$app"
+  mv "$app.tmp-install" "$app"
+  say "Installed  $app"
+  "${CMD_OPEN:-open}" "$app"
+  say "It is in the menu bar now, at the right; its Settings window adds, renames and removes accounts."
 }
 
 cmd_remove() {
@@ -800,52 +871,69 @@ cmd_remove() {
     shift
   done
   [ -n "$name" ] || die "usage: claude-multi-desktop remove NAME [--delete-data]"
-  local app dir; app="$(app_path "$name")"
-  is_ours "$app" || die "no launcher made by this tool at '$app'"
-  dir="$(launcher_dir "$app" || true)"
-  rm -rf "$app"
-  say "Removed  $app"
-  [ "$del" = 1 ] || { say "Kept the account folder $dir (sign-in and chats). Add --delete-data to delete it."; return 0; }
-  [ "$dir" != "$SUPPORT/Claude" ] || die "refusing to delete your default Claude folder"
-  [[ "$dir" == "$SUPPORT/Claude-"* ]] || die "refusing to delete '$dir': not a folder this tool creates"
-  if is_open "$dir"; then die "that account is still open; quit its window and run remove again"; fi
-  if [ "$yes" != 1 ]; then
-    printf 'Delete %s (sign-in and chats of "%s")? Type the name to confirm: ' "$dir" "$name"
-    local reply; read -r reply
-    [ "$reply" = "$name" ] || die "not deleted"
+  local app dir launcher=1; app="$(app_path "$name")"
+  if is_ours "$app"; then
+    dir="$(launcher_dir "$app" || true)"
+  else
+    # An account whose launcher was removed earlier still has its folder, and status still lists it: with
+    # --delete-data that folder can go too. Anything else that is not ours is left alone.
+    dir="$SUPPORT/Claude-$name"
+    if [ "$del" = 1 ] && [ ! -e "$app" ] && [ -d "$dir" ] && [ -z "$(hand_launcher "$dir")" ]; then launcher=0
+    else die "no launcher made by this tool at '$app'"; fi
   fi
+  if [ "$del" = 1 ]; then
+    [ "$dir" != "$SUPPORT/Claude" ] || die "refusing to delete your default Claude folder"
+    [[ "$dir" == "$SUPPORT/Claude-"* ]] || die "refusing to delete '$dir': not a folder this tool creates"
+    if is_open "$dir"; then die "that account is still open; quit its window and run remove again"; fi
+    if [ "$yes" != 1 ]; then
+      printf 'Delete %s (sign-in and chats of "%s")? Type the name to confirm: ' "$dir" "$name"
+      local reply; read -r reply
+      [ "$reply" = "$name" ] || die "not deleted"
+    fi
+  fi
+  if [ "$launcher" = 1 ]; then rm -rf "$app"; say "Removed  $app"; fi
+  [ "$del" = 1 ] || { say "Kept the account folder $dir (sign-in and chats). Add --delete-data to delete it."; return 0; }
   [ -d "$dir" ] || { say "Nothing to delete at $dir"; return 0; }
   rm -rf "$dir"
   say "Deleted  $dir"
 }
 
-# Which account folder a Claude Code session started from (Claude Desktop records its sessions there).
-profile_of() {
-  local host="${1#local_}" d label
-  [ -n "$host" ] || { printf 'terminal'; return; }
+# The account folder a Claude Code session started from (Claude Desktop records its sessions there). Prints nothing for a
+# session started in a terminal or one no account has recorded.
+profile_dir_of() {
+  local host="${1#local_}" d
+  [ -n "$host" ] || return 0
   for d in "$SUPPORT/Claude" "$SUPPORT"/Claude-*; do
     [ -d "$d/claude-code-sessions" ] || continue
-    if grep -rqsF -- "$host" "$d/claude-code-sessions"; then
-      label="$(basename "$d")"; label="${label#Claude-}"; [ "$label" = "Claude" ] && label="default"
-      printf '%s' "$label"; return
-    fi
+    if grep -rqsF -- "$host" "$d/claude-code-sessions"; then printf '%s' "$d"; return; fi
   done
-  printf '?'
 }
 
+account_label() { # HOST-SESSION-ID FOLDER -> Work, default, terminal (no Desktop session) or ? (not recorded)
+  local label
+  if [ -z "${1#local_}" ]; then printf 'terminal'
+  elif [ -z "$2" ]; then printf '?'
+  else label="$(basename "$2")"; label="${label#Claude-}"; [ "$label" = "Claude" ] && label="default"; printf '%s' "$label"; fi
+}
+
+# The running Claude Code sessions of every account. A session's name is its address: another session sends it a message
+# by that name (ListAgents / SendMessage), so --tsv gives the menu bar app one record per session to copy it from:
+#   session  FOLDER ACCOUNT STATUS NAME
+# FOLDER is the account folder (empty when no account recorded the session), ACCOUNT its label as in the table.
 cmd_peers() {
-  local dir="$CLAUDE_HOME/sessions" files=() f pid
-  [ -d "$dir" ] || die "no Claude Code sessions folder at $dir"
+  local tsv=0 dir="$CLAUDE_HOME/sessions" files=() f pid
+  case "${1:-}" in --tsv) tsv=1 ;; "") ;; *) die "usage: claude-multi-desktop peers [--tsv]" ;; esac
+  if [ ! -d "$dir" ]; then [ "$tsv" = 1 ] && return 0; die "no Claude Code sessions folder at $dir"; fi
   for f in "$dir"/*.json; do
     [ -e "$f" ] || continue
     pid="$(basename "$f" .json)"
     [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null && files+=("$f")
   done
-  if [ ${#files[@]} -eq 0 ]; then say "No Claude Code sessions are running."; return 0; fi
-  printf '%-14s %-6s %s\n' "ACCOUNT" "STATUS" "SESSION"
-  local host status name
-  while IFS=$'\t' read -r host status name; do
-    printf '%-14s %-6s %s\n' "$(profile_of "$host")" "${status:--}" "${name:-(unnamed)}"
+  if [ ${#files[@]} -eq 0 ]; then [ "$tsv" = 1 ] || say "No Claude Code sessions are running."; return 0; fi
+  local spid host status name folder rows=""
+  while IFS=$'\t' read -r spid host status name; do
+    folder="$(profile_dir_of "$host")"
+    rows+="session"$'\t'"$folder"$'\t'"$(account_label "$host" "$folder")"$'\t'"${status:--}"$'\t'"${name:-(unnamed)}"$'\t'"$spid"$'\n'
   done < <(osascript -l JavaScript - "${files[@]}" 2>/dev/null <<'JXA'
 ObjC.import('Foundation');
 function run(argv) {
@@ -854,15 +942,23 @@ function run(argv) {
     try {
       const d = JSON.parse($.NSString.stringWithContentsOfFileEncodingError(p, $.NSUTF8StringEncoding, null).js);
       const clean = (v) => String(v || '').replace(/[\t\n]/g, ' ');
-      rows.push([clean(d.hostSessionId), clean(d.status), clean(d.name)].join('\t'));
+      const pid = p.replace(/^.*\//, '').replace(/\.json$/, '');
+      rows.push([pid, clean(d.hostSessionId), clean(d.status), clean(d.name)].join('\t'));
     } catch (e) {}
   }
   return rows.join('\n');
 }
 JXA
-  ) | sort -s -k1,1
+  )
+  rows="$(sort -t $'\t' -s -k3,3 -k5,5 <<< "${rows%$'\n'}")"
+  if [ "$tsv" = 1 ]; then printf '%s\n' "$rows"; return 0; fi
+  printf '%-14s %-6s %s\n' "ACCOUNT" "STATUS" "SESSION"
+  while IFS=$'\t' read -r _ _ f status name _; do
+    printf '%-14s %-6s %s\n' "$f" "$status" "$name"
+  done <<< "$rows"
   say ""
-  say "Sessions in different accounts can message each other: ask Claude to list the other sessions and send one a message."
+  say "A session's name is its address. To hand work to one of them, give its name to a session in another account,"
+  say "for example: Take over from trip planning: ask it where it stopped, tell it to stop, then continue."
 }
 
 main() {
@@ -878,7 +974,8 @@ main() {
     doctor) cmd_doctor "$@" ;;
     update) cmd_update "$@" ;;
     status) cmd_status "$@" ;;
-    peers) cmd_peers ;;
+    peers) cmd_peers "$@" ;;
+    bar) cmd_bar "$@" ;;
     remove|rm) cmd_remove "$@" ;;
     version|--version|-v) say "claude-multi-desktop $VERSION" ;;
     help|--help|-h) usage ;;

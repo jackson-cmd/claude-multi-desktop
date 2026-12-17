@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Build "Claude Multi Desktop Bar.app", the menu bar item, into OUT (default dist/): a universal binary (Apple silicon
-# and Intel, macOS 12 or later) with the claude-multi-desktop script inside, signed ad hoc. Needs swiftc (Xcode or the
-# Command Line Tools). Usage: packaging/menubar/build.sh [OUT]
+# and Intel, macOS 12 or later) with the claude-multi-desktop script and the usage helper inside, signed ad hoc. Needs
+# swiftc (Xcode or the Command Line Tools). Usage: packaging/menubar/build.sh [OUT]
+#
+# The usage helper is copied from usage-helper/usage-helper, not compiled here: macOS remembers that you allowed it to
+# read Claude's keychain key by a hash of its code, so every release must carry the very same helper
+# (usage-helper/build.sh explains).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
@@ -14,12 +18,14 @@ W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 
 APP="$OUT/$NAME.app"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Helpers"
 for arch in arm64 x86_64; do
-  swiftc -O -swift-version 5 -target "$arch-apple-macos12" packaging/menubar/main.swift packaging/menubar/live.swift -o "$W/$EXE-$arch"
+  swiftc -O -swift-version 5 -target "$arch-apple-macos12" packaging/menubar/main.swift packaging/menubar/live.swift packaging/menubar/settings.swift packaging/menubar/limits.swift packaging/menubar/updater.swift packaging/menubar/hotkey.swift -o "$W/$EXE-$arch"
 done
 lipo -create -output "$APP/Contents/MacOS/$EXE" "$W/$EXE-arm64" "$W/$EXE-x86_64"
 install -m 755 claude-multi-desktop "$APP/Contents/Resources/claude-multi-desktop"
+cp -p packaging/menubar/usage-helper/usage-helper "$APP/Contents/Helpers/Claude Multi Desktop Bar Usage"
+codesign --verify --strict "$APP/Contents/Helpers/Claude Multi Desktop Bar Usage"
 
 osascript -l JavaScript packaging/draw-icon.js "$W/icon.png" "≡" >/dev/null
 mkdir -p "$W/icon.iconset"

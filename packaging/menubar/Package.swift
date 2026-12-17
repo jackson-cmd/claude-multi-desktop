@@ -10,8 +10,8 @@ let package = Package(
         .executableTarget(
             name: "ClaudeMultiDesktopBar",
             path: ".",
-            exclude: ["build.sh"],
-            sources: ["main.swift", "live.swift"]
+            exclude: ["build.sh", "usage-helper"],
+            sources: ["main.swift", "live.swift", "settings.swift", "limits.swift", "updater.swift", "hotkey.swift"]
         ),
     ]
 )

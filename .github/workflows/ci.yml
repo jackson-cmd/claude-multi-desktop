@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: shellcheck claude-multi-desktop tests/*.sh packaging/*.sh packaging/menubar/*.sh
+      - run: shellcheck claude-multi-desktop tests/*.sh packaging/*.sh packaging/menubar/*.sh packaging/pkg/scripts/postinstall
 
   macos:
     runs-on: macos-latest

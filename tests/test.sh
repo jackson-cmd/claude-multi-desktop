@@ -27,7 +27,10 @@ start_claude() { # [ARGS...]: run the stand-in in the background, detached so th
 pass=0; fail=0
 ok()   { pass=$((pass + 1)); printf '  ok    %s\n' "$1"; }
 bad()  { fail=$((fail + 1)); printf '  FAIL  %s\n' "$1"; }
-check() { local name="$1"; shift; if "$@" >/dev/null 2>&1; then ok "$name"; else bad "$name"; fi; }
+check() { # NAME COMMAND...: on failure, the last lines the command printed follow, so a CI log shows why
+  local name="$1" out; shift
+  if out="$("$@" 2>&1)"; then ok "$name"; else bad "$name"; printf '%s\n' "$out" | tail -3 | sed 's/^/        /'; fi
+}
 refuse() { local name="$1"; shift; if "$@" >/dev/null 2>&1; then bad "$name"; else ok "$name"; fi; }
 
 echo "claude-multi-desktop tests"
@@ -152,8 +155,8 @@ else bad "quit reports a window that does not close"; fi
 mkdir -p "$WORKDIR"
 refuse "never delete the folder of an open account" "$TOOL" remove Work --delete-data --yes
 check "folder of the open account survives" test -d "$WORKDIR"
+check "and so does its launcher" test -d "$APP"
 stop_stand_ins
-"$TOOL" add Work >/dev/null
 
 # remove
 mkdir -p "$HOME/Library/Application Support/Claude-Work"
@@ -163,9 +166,15 @@ check "launcher gone" test ! -e "$APP"
 "$TOOL" add Work >/dev/null
 check "remove --delete-data --yes deletes the folder" "$TOOL" remove Work --delete-data --yes
 check "account folder deleted" test ! -e "$HOME/Library/Application Support/Claude-Work"
+"$TOOL" add Gone >/dev/null; mkdir -p "$HOME/Library/Application Support/Claude-Gone"; "$TOOL" remove Gone >/dev/null
+refuse "remove without a launcher needs --delete-data" "$TOOL" remove Gone
+check "remove --delete-data deletes a folder whose launcher was removed earlier" "$TOOL" remove Gone --delete-data --yes
+check "that folder is gone" test ! -e "$HOME/Library/Application Support/Claude-Gone"
 mkdir -p "$HOME/Library/Application Support/Claude"
 refuse "never delete the default account folder" "$TOOL" remove Main --delete-data --yes
 check "default folder survives" test -d "$HOME/Library/Application Support/Claude"
+check "a refused remove leaves the launcher too" test -d "$CMD_APPS_DIR/Claude Main.app"
+"$TOOL" remove Main >/dev/null
 mkdir -p "$CMD_APPS_DIR/Claude Other.app/Contents/MacOS"; printf '#!/bin/bash\n' > "$CMD_APPS_DIR/Claude Other.app/Contents/MacOS/launcher"
 refuse "never remove a launcher this tool did not make" "$TOOL" remove Other
 check "foreign launcher survives" test -e "$CMD_APPS_DIR/Claude Other.app"
@@ -199,9 +208,9 @@ start_claude --user-data-dir="$SUP/Claude-Work"
 out="$("$TOOL" status --tsv)"
 check "status --tsv gives the Claude version and no update" grep -qx "claude"$'\t'"$CLAUDE_APP"$'\t'"1.0.0"$'\t' <<< "$out"
 check "status --tsv: an open account with its last recorded usage" \
-  grep -q "^account"$'\t'"Work"$'\t'"open"$'\t'"$CMD_APPS_DIR/Claude Work.app"$'\t'"$SUP/Claude-Work"$'\t'"[0-9][0-9]*"$'\t'"[0-9A-F]\{6\}"$'\t'"5"$'\t'"42"$'\t'"1797198671$" <<< "$out"
+  grep -q "^account"$'\t'"Work"$'\t'"open"$'\t'"$CMD_APPS_DIR/Claude Work.app"$'\t'"$SUP/Claude-Work"$'\t'"[0-9][0-9]*"$'\t'"[0-9A-F]\{6\}"$'\t'"5"$'\t'"42"$'\t'"1797198671"$'\t'"letter"$'\t'"1$" <<< "$out"
 check "status --tsv: an account folder with no launcher of ours, no usage recorded" \
-  grep -q "^account"$'\t'"Hand"$'\t'"closed"$'\t'$'\t'"$SUP/Claude-Hand"$'\t'$'\t'"[0-9A-F]\{6\}"$'\t'$'\t'$'\t'"1797111900$" <<< "$out"
+  grep -q "^account"$'\t'"Hand"$'\t'"closed"$'\t'$'\t'"$SUP/Claude-Hand"$'\t'$'\t'"[0-9A-F]\{6\}"$'\t'$'\t'$'\t'"1797111900"$'\t'"letter"$'\t'"0$" <<< "$out"
 check "status leaves out folders Claude makes itself" bash -c '! grep -q "Hand-3p" <<< "$1"' _ "$out"
 check "status --tsv: Claude's own folder, opened the normal way" grep -q "^account"$'\t'"(default)"$'\t'"closed"$'\t'$'\t'"$SUP/Claude"$'\t' <<< "$out"
 mkdir -p "$CMD_SYSTEM_APPS/Claude Team.app/Contents/MacOS"   # a launcher made by hand for Claude's own folder
@@ -270,6 +279,48 @@ out="$("$TOOL" peers)"
 check "peers maps a session to the default account" grep -Eq '^default +idle +paper review' <<< "$out"
 check "peers maps a session to the Personal account" grep -Eq '^Personal +busy +trip planning' <<< "$out"
 check "peers skips sessions whose process has ended" bash -c "! grep -q 'long gone' <<< \"\$1\"" _ "$out"
+check "peers says a session's name is its address" grep -q "A session's name is its address" <<< "$out"
+tsv="$("$TOOL" peers --tsv)"
+check "peers --tsv gives the account folder of each session" grep -qF "session	$HOME/Library/Application Support/Claude-Personal	Personal	busy	trip planning" <<< "$tsv"
+check "peers --tsv labels Claude's own folder default" grep -qF "	default	idle	paper review" <<< "$tsv"
+check "peers --tsv prints only records" bash -c '[ "$(grep -vc "^session	" <<< "$1")" = 0 ]' _ "$tsv"
+check "peers --tsv rejects other arguments" bash -c '! "$1" peers --json 2>/dev/null' _ "$TOOL"
+check "peers --tsv prints nothing when no session runs" bash -c '[ -z "$(CLAUDE_CONFIG_DIR="$2" "$1" peers --tsv)" ]' _ "$TOOL" "$T/empty-claude"
+
+# bar: opens the menu bar app wherever it is installed, and says where to get it when it is not.
+rm -f "$T/opened"
+check "bar says where to get the menu bar app when it is not installed" bash -c \
+  'export CMD_SYSTEM_APPS="$2"; if "$1" bar >/dev/null 2>&1; then exit 1; fi; "$1" bar 2>&1 | grep -q releases/latest' \
+  _ "$TOOL" "$T/none"
+mkdir -p "$CMD_APPS_DIR/Claude Multi Desktop Bar.app/Contents/MacOS"
+check "bar opens the menu bar app" "$TOOL" bar
+check "the app it opened is the menu bar app" grep -q "Claude Multi Desktop Bar.app$" "$T/opened"
+rm -rf "$CMD_APPS_DIR/Claude Multi Desktop Bar.app"
+check "add mentions the menu bar app when it is not installed" bash -c \
+  'CMD_SYSTEM_APPS="$2" "$1" add Hinted | grep -q "bar --install"' _ "$TOOL" "$T/none"
+"$TOOL" remove Hinted >/dev/null
+mkdir -p "$CMD_APPS_DIR/Claude Multi Desktop Bar.app/Contents/MacOS"
+check "and not when it is" bash -c '! CMD_SYSTEM_APPS="$2" "$1" add Hinted | grep -q "bar --install"' _ "$TOOL" "$T/none"
+"$TOOL" remove Hinted >/dev/null
+rm -rf "$CMD_APPS_DIR/Claude Multi Desktop Bar.app"
+mkdir -p "$T/dmg/Claude Multi Desktop Bar.app/Contents/MacOS"
+printf '#!/bin/sh\n' > "$T/dmg/Claude Multi Desktop Bar.app/Contents/MacOS/ClaudeMultiDesktopBar"; chmod +x "$T/dmg/Claude Multi Desktop Bar.app/Contents/MacOS/ClaudeMultiDesktopBar"
+hdiutil create -quiet -volname bar -srcfolder "$T/dmg" -fs HFS+ -format UDZO "$T/bar.dmg"
+rm -f "$T/opened"
+check "bar --install downloads the menu bar app to ~/Applications" \
+  env CMD_SYSTEM_APPS="$T/none" CMD_BAR_URL="file://$T/bar.dmg" "$TOOL" bar --install
+check "and installs it there" test -x "$CMD_APPS_DIR/Claude Multi Desktop Bar.app/Contents/MacOS/ClaudeMultiDesktopBar"
+check "and opens it" grep -q "$CMD_APPS_DIR/Claude Multi Desktop Bar.app$" "$T/opened"
+check "bar --install again updates that copy" env CMD_SYSTEM_APPS="$T/none" CMD_BAR_URL="file://$T/bar.dmg" "$TOOL" bar --install
+refuse "bar --install says so when the download fails" env CMD_SYSTEM_APPS="$T/none" CMD_BAR_URL="file://$T/missing.dmg" "$TOOL" bar --install
+rm -rf "$CMD_APPS_DIR/Claude Multi Desktop Bar.app"
+# The bash that ships with macOS, in a UTF-8 locale, reads "$VERSION…" as a variable named VERSION plus the first byte
+# of "…", so a variable is never followed directly by a character outside ASCII.
+if perl -ne 'exit 1 if /\$[A-Za-z_][A-Za-z0-9_]*[\x80-\xff]/' "$TOOL"; then
+  ok "no variable is followed directly by a character outside ASCII"
+else
+  bad "no variable is followed directly by a character outside ASCII (write \${NAME})"
+fi
 
 echo
 echo "$pass passed, $fail failed"
