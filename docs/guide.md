@@ -1,6 +1,6 @@
 # claude-multi-desktop: the full guide
 
-The [README](../README.md) has the short version: quick start, what is different, other tools and the FAQ. This page has everything else.
+The [README](../README.md) has the short version: quick start, what is different, other tools and the FAQ. The [manual](manual.md) walks through everyday use step by step, with pictures. This page has everything else.
 
 **On this page:** [What it does](#what-it-does) · [Menu bar](#menu-bar) · [Sessions across accounts](#sessions-talk-across-accounts) · [What is shared](#what-is-shared-and-what-is-not) · [Commands](#commands) · [Install](#install) · [Sign-in and updates](#sign-in-and-updates) · [Icons and names](#icons-and-names) · [How it works](#how-it-works) · [Who it is for](#who-it-is-for)
 
@@ -109,7 +109,7 @@ Work           idle   release notes
 
 A side project started in the wrong account's window moves to the right account this way, and a plan drafted in your personal account can go to a session in your work account, with the shared skills and `CLAUDE.md` on both sides. The [Claude Code plugin](#install) packages the hand-over as a skill.
 
-`peers` reads Claude Code's local session list, so a future Claude release may change what it can show. The **Claude Code Sessions** menu comes with the next release; `peers` and the plain-words requests work now.
+`peers` and the **Claude Code Sessions** menu read Claude Code's local session list, so a future Claude release may change what they can show.
 
 ## What is shared and what is not
 

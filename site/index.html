@@ -63,38 +63,80 @@
 <script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){})})</script>
 </head>
 <body>
-<header>
-  <nav>
-    <a href="./"><strong>claude-multi-desktop</strong></a>
-    <a href="#quick-start">Quick start</a>
-    <a href="#install">Install</a>
-    <a href="#menu-bar">Menu bar</a>
-    <a href="#faq">FAQ</a>
-    <a href="guides/two-claude-accounts-on-mac.html">Two accounts on a Mac</a>
-    <a href="guides/claude-code-sessions-across-accounts.html">Sessions across accounts</a>
-    <a href="https://github.com/jackson-cmd/claude-multi-desktop">GitHub</a>
-  </nav>
-  <h1>Run several Claude Desktop accounts at once on one Mac</h1>
-  <p class="lead">Each window has its own sign-in. All of them share one Claude Code setup, so a session in one account can send work to a session in another. A free menu bar app shows every account's usage, updates Claude for all of them in one click, and adds, renames or removes accounts.</p>
-  <p class="sub">One bash script · no dependencies · never modifies Claude.app · free and open source (MIT)</p>
-  <a class="button" href="#quick-start">Quick start</a>
-  <a class="button" href="#install">All install methods</a>
-  <a class="button" href="https://github.com/jackson-cmd/claude-multi-desktop">Source on GitHub</a>
+<!-- site-header -->
+<header class="site">
+  <div class="bar">
+    <a class="brand" href="./"><img src="icons/icon.svg" width="26" height="26" alt="">claude-multi-desktop</a>
+    <nav aria-label="Site">
+      <a href="manual.html">Manual</a>
+      <a href="./#install">Install</a>
+      <a href="./#faq">FAQ</a>
+      <a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/jackson-cmd/claude-multi-desktop">GitHub</a>
+    </nav>
+  </div>
 </header>
-<main>
-  <video class="demo" src="assets/demo.mp4" poster="assets/demo-poster.png" width="860" height="520" autoplay muted loop playsinline preload="metadata" aria-label="A 30-second demo: claude-multi-desktop add Work makes a launcher; the Work and Personal accounts open in two windows, each with its own sign-in, sharing one ~/.claude; the name of a Claude Code session in the Work account is copied from the menu bar and pasted into a session in the Personal account, which asks it where it stopped and takes over its work; the menu bar item shows each account's usage and offers a one-click Claude update; a hard usage limit is set for the Work account in Settings, and when it is reached a window says so and its Claude Code sessions pause, until they are resumed from the menu, opened with a keyboard shortcut. The accounts and figures are examples."></video>
-  <script>if(matchMedia("(prefers-reduced-motion: reduce)").matches){var v=document.querySelector("video.demo");v.removeAttribute("autoplay");v.pause();v.controls=true}</script>
-
-  <h2 id="quick-start">Quick start</h2>
-  <p>You need macOS and Claude Desktop in <code>/Applications</code>.</p>
-<pre><code>brew install jackson-cmd/tap/claude-multi-desktop
-claude-multi-desktop add Work            # launcher "Claude Work" with its own sign-in
-claude-multi-desktop open Work           # second window: log in with your other account's email
-claude-multi-desktop add Main --default  # launcher for the account you already use</code></pre>
-  <p>The launchers go to <code>~/Applications</code>, so Spotlight, Launchpad and the Dock find them. Click whichever account you want; they all stay open side by side, and each account signs in only once. No Homebrew, or no Terminal? See <a href="#install">Install</a>.</p>
+<!-- /site-header -->
+<main class="home">
+<div class="wrap">
+  <section class="hero">
+    <img class="icon" src="icons/icon.svg" width="88" height="88" alt="">
+    <h1>Run several Claude Desktop accounts at once on one Mac</h1>
+    <p class="lead">Each account keeps its own window and sign-in, and all of them share one Claude Code setup. A small menu bar app shows every account's usage, switches between them and updates Claude for all of them in one click.</p>
+    <div class="actions">
+      <a class="button primary" href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest">Download for Mac</a>
+      <a class="button" href="manual.html">Read the manual</a>
+    </div>
+    <p class="meta">Free and open source (MIT). For macOS 12 or later, with Claude Desktop installed. Homebrew: <code>brew install jackson-cmd/tap/claude-multi-desktop</code></p>
+  </section>
+  <video class="demo" src="assets/demo.mp4" poster="assets/demo-poster.png" width="860" height="520" autoplay muted loop playsinline preload="metadata" aria-label="A one-minute demo: claude-multi-desktop add Work makes a launcher; the Work and Personal accounts open in two windows, each with its own sign-in, sharing one ~/.claude; the name of a Claude Code session in the Work account is copied from the menu bar and pasted into a session in the Personal account, which asks it where it stopped and takes over its work; the menu bar item shows each account's usage and offers a one-click Claude update; a hard usage limit is set for the Work account in Settings, and when it is reached a window says so and its Claude Code sessions pause, until they are resumed from the menu, opened with a keyboard shortcut. The accounts and figures are examples."></video>
+  <p class="demo-note">Click the video to pause it. The accounts and figures in it are examples.</p>
+  <script>(function(){var v=document.querySelector("video.demo");v.addEventListener("click",function(){v.paused?v.play():v.pause()});if(matchMedia("(prefers-reduced-motion: reduce)").matches){v.removeAttribute("autoplay");v.pause();v.controls=true}})()</script>
 
   <h2 id="what-it-does">What it does</h2>
-  <p>Other tools keep every account fully separate, Claude Code setup included. This one keeps the sign-ins separate and lets the accounts share the rest.</p>
+  <p class="intro">Other tools keep every account fully separate, Claude Code setup included. This one keeps the sign-ins separate and lets the accounts share the rest.</p>
+
+  <div class="feature">
+    <div class="text">
+      <h3 id="accounts">Each account in its own window</h3>
+      <p>Add an account from the menu bar and log in once, with its email address. It stays signed in, next to your other accounts, and gets a launcher that Spotlight, Launchpad and the Dock can open.</p>
+      <p>Nothing in Claude.app is changed, so Claude's own updates reach every account.</p>
+    </div>
+    <img src="assets/manual/two-windows.png" width="856" height="400" loading="lazy" alt="Two Claude windows side by side, one signed in to a Work account and one to a Personal account, both reading the same ~/.claude">
+  </div>
+  <div class="feature flip">
+    <div class="text">
+      <h3 id="menu-bar">Every account's usage in the menu bar</h3>
+      <p>The menu bar item shows how much of each account's plan is used, with the 5-hour and weekly limits and when they reset. Click an account to bring its window forward.</p>
+      <p>When Claude has downloaded an update, one click installs it for every account and opens them again.</p>
+    </div>
+    <img src="assets/manual/menu-usage.png" width="404" height="466" loading="lazy" alt="The menu: a Claude update waiting, and each account with its 5-hour and weekly usage and reset times">
+  </div>
+  <div class="feature">
+    <div class="text">
+      <h3 id="sessions">Hand work to a session in another account</h3>
+      <p>Skills, <code>CLAUDE.md</code>, memory and MCP servers are set up once and work in every account. Copy a Claude Code session's name from the menu bar and give it to a session in another account, which asks where the work stopped and carries on.</p>
+      <p><a href="guides/claude-code-sessions-across-accounts.html">How sessions talk across accounts</a></p>
+    </div>
+    <img src="assets/manual/copy-session-name.png" width="701" height="466" loading="lazy" alt="Claude Code Sessions in the menu lists the running sessions of each account">
+  </div>
+  <div class="feature flip">
+    <div class="text">
+      <h3 id="limits">Limits you set yourself</h3>
+      <p>Each account can warn you at a share of its limit you choose, and can pause its Claude Code sessions at a hard limit until you resume them. Both are off until you turn them on.</p>
+    </div>
+    <img src="assets/manual/usage-limits.png" width="688" height="242" loading="lazy" alt="Settings, Accounts pane: a warning at 80% and a hard limit at 95% for the Work account">
+  </div>
+
+  <h3>And also</h3>
+  <ul class="also">
+    <li><strong>A Settings window</strong> to rename an account, give it another icon, colour or picture, or remove it with or without its sign-in and chats.</li>
+    <li><strong>Updates itself</strong> once a day from GitHub, after checking the download against GitHub's checksum.</li>
+    <li><strong>A shortcut</strong> you record opens the menu from any app.</li>
+    <li><strong>A command line</strong> that does all of it in Terminal and in scripts.</li>
+  </ul>
+
+  <h2 id="without-and-with">Without it and with it</h2>
   <table>
     <tr><th>Problem</th><th>Without it</th><th>With claude-multi-desktop</th></tr>
     <tr><td>Only one account at a time</td><td>Opening Claude again brings the same window back, so you sign out and in to switch</td><td>Each account gets its own launcher and window, and all of them stay signed in</td></tr>
@@ -104,25 +146,12 @@ claude-multi-desktop add Main --default  # launcher for the account you already 
     <tr><td>Usage you cannot see</td><td>Each account's limits are in its own settings window</td><td>The menu bar shows every account's 5-hour and weekly usage, live, with reset times</td></tr>
     <tr><td>Which window is which</td><td>Every window looks like the same Claude</td><td>Each launcher gets its own name, colour and icon</td></tr>
   </table>
-  <p>Each launcher opens the Claude.app you already have with Electron's public <code>--user-data-dir</code> flag. It makes no copy of Claude.app, re-signs nothing and runs nothing in the background, so Claude's own updates reach every account.</p>
+
+  <h2 id="how-it-works">How it works</h2>
+  <div class="prose">
+    <p>Each launcher opens the Claude.app you already have with Electron's public <code>--user-data-dir</code> flag, which gives that window a folder of its own for the sign-in and chats. It makes no copy of Claude.app, re-signs nothing and runs nothing in the background. Claude Code in every window reads the same <code>~/.claude</code>.</p>
+  </div>
   <img class="diagram" src="assets/how-it-works.svg" width="900" height="430" alt="One Claude.app opens one window per account. Each window has its own sign-in and chats, all windows read one shared ~/.claude, and Claude Code sessions in different accounts can message each other.">
-
-  <h2 id="menu-bar">Menu bar</h2>
-  <p><strong>Claude Multi Desktop Bar</strong> is the app: a small item such as <code>W 42% · P 61%</code> in the menu bar, and a Settings window. It is free, under the same MIT license, and is what the installer and the disk image carry; with the command installed, <code>claude-multi-desktop bar --install</code> adds it.</p>
-  <ul>
-    <li><strong>Usage.</strong> Each open account's weekly or 5-hour usage, live from claude.ai with reset times once you turn that on (reading it spends none of your usage), or else as Claude Desktop last recorded it.</li>
-    <li><strong>Switch and add.</strong> Click an account (or press ⌘1 to ⌘9) to bring its window forward or open it; <strong>Add Account…</strong> makes a launcher and opens it to log in.</li>
-    <li><strong>Usage limits.</strong> Per account, a warning at a share of its 5-hour or weekly limit you choose, or a hard limit that also pauses its Claude Code sessions until you resume them. Off until you turn them on.</li>
-    <li><strong>A shortcut from any app.</strong> Record one in Settings, such as ⌃⌥C, to open the menu wherever you are.</li>
-    <li><strong>Updates itself.</strong> Once a day it asks GitHub for a newer version, shows what is new, and installs it after checking it against GitHub's checksum. Skip a version, be reminded later, or let updates install by themselves.</li>
-    <li><strong>Settings.</strong> <strong>Settings…</strong> (⌘,) lists every account: rename it, give it another icon style, colour or picture, see whether it is signed in, or remove it, with or without its sign-in and chats. It also sets what the menu bar shows, live usage, the shortcut, opening at login and updates, and can restore defaults or uninstall the app.</li>
-    <li><strong>Update.</strong> When Claude has downloaded an update, one menu item installs it for every account and reopens them.</li>
-    <li><strong>Sessions.</strong> <strong>Claude Code Sessions</strong> lists the running sessions of every account. Click one to copy its name, which is its address, and paste it into a session in another account; ⌥-click copies a request to take over its work.</li>
-    <li><strong>Stays in view.</strong> The item starts at the right end of the menu bar, so a full menu bar hides other items first.</li>
-  </ul>
-  <p>Live usage asks macOS once for keychain access, and Check for Claude Updates for Accessibility. The <a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#permissions-macos-asks-for">guide</a> says what each permission is for.</p>
-
-  <h2>What is shared and what is not</h2>
   <table>
     <tr><th></th><th class="c">Separate per account</th><th class="c">Shared</th></tr>
     <tr><td>Sign-in, plan, chats and projects</td><td class="c">✓</td><td></td></tr>
@@ -131,39 +160,10 @@ claude-multi-desktop add Main --default  # launcher for the account you already 
     <tr><td><code>CLAUDE.md</code>, memory and MCP servers</td><td></td><td class="c">✓</td></tr>
     <tr><td>List of running Claude Code sessions</td><td></td><td class="c">✓</td></tr>
   </table>
-  <p>Shared means shared: memory or <code>CLAUDE.md</code> text written in one account is visible to the others. If work data must stay inside a work account, use a tool that isolates Claude Code as well, such as <a href="https://github.com/jmdarre-v/claude-multiprofile">claude-multiprofile</a>.</p>
-
-  <h2>Commands</h2>
-  <table>
-    <tr><th>Command</th><th>What it does</th></tr>
-    <tr><td><code>add NAME</code></td><td>Make the launcher <em>Claude NAME</em> with its own sign-in</td></tr>
-    <tr><td><code>add NAME --default</code></td><td>Make a launcher for the account you already use</td></tr>
-    <tr><td><code>open NAME</code></td><td>Open that account's window</td></tr>
-    <tr><td><code>list</code></td><td>Show launchers and which accounts are open</td></tr>
-    <tr><td><code>status</code></td><td>Claude's version, a downloaded update, and each account's state and recorded usage</td></tr>
-    <tr><td><code>update</code></td><td>Install the update Claude has downloaded: quit every account, install it, reopen them</td></tr>
-    <tr><td><code>quit --all</code></td><td>Quit Claude in every account</td></tr>
-    <tr><td><code>peers</code></td><td>Show the Claude Code sessions running in every account; a session's name is its address</td></tr>
-    <tr><td><code>remove NAME</code></td><td>Delete a launcher and keep the account's sign-in and chats</td></tr>
-    <tr><td><code>bar</code></td><td>Open the menu bar app (<code>--install</code> downloads it to <code>~/Applications</code>)</td></tr>
-  </table>
-  <details>
-    <summary>All other commands and options</summary>
-    <table>
-      <tr><th>Command</th><th>What it does</th></tr>
-      <tr><td><code>add NAME --color HEX</code></td><td>Choose the icon colour, e.g. <code>--color 7A5AE0</code></td></tr>
-      <tr><td><code>add NAME --icon claude</code></td><td>Use your own Claude icon with a coloured letter badge, drawn on your Mac</td></tr>
-      <tr><td><code>add NAME --icon /path/to/picture</code></td><td>Use any PNG, JPEG, HEIC or ICNS picture as the icon</td></tr>
-      <tr><td><code>icon NAME --icon … --color HEX</code></td><td>Change the icon or colour of an existing launcher</td></tr>
-      <tr><td><code>rename NAME NEW</code></td><td>Rename a launcher and keep its sign-in and chats (the account folder keeps its name)</td></tr>
-      <tr><td><code>list --names</code></td><td>Print the launcher names only, one per line</td></tr>
-      <tr><td><code>quit NAME</code></td><td>Quit Claude in that account, as ⌘Q does</td></tr>
-      <tr><td><code>doctor [--fix]</code></td><td>Check every launcher; <code>--fix</code> repairs launchers after Claude.app has moved</td></tr>
-      <tr><td><code>remove NAME --delete-data</code></td><td>Also delete that account's folder (never your first account)</td></tr>
-    </table>
-  </details>
+  <p class="prose">Shared means shared: memory or <code>CLAUDE.md</code> text written in one account is visible to the others. If work data must stay inside a work account, use a tool that isolates Claude Code as well, such as <a href="https://github.com/jmdarre-v/claude-multiprofile">claude-multiprofile</a>.</p>
 
   <h2 id="install">Install</h2>
+  <p class="intro">The <a href="manual.html">manual</a> takes you from here to your second account, step by step.</p>
   <table>
     <tr><th>Method</th><th>How</th></tr>
     <tr><td><strong>Homebrew</strong> (shortest)</td><td><code>brew install jackson-cmd/tap/claude-multi-desktop</code>, then <code>claude-multi-desktop bar --install</code> for the <a href="#menu-bar">menu bar app</a></td></tr>
@@ -202,25 +202,38 @@ cd claude-multi-desktop
 ./claude-multi-desktop add Work</code></pre>
   </details>
 
-  <h2 id="sign-in-and-updates">Sign-in and updates</h2>
-  <p><strong>Signing in.</strong> Each account signs in once, in its own window: open its launcher and log in with your email address and the code Claude emails you, typed into that window. Avoid <strong>Continue with Google</strong>: it finishes in your browser, which can hand the sign-in to another account's window. The sign-in is saved in that account's own folder (<code>~/Library/Application Support/Claude-NAME</code>), so you log in once: closing the window, restarting your Mac and updating Claude or this tool all keep it. An account signed in by mistake goes with Settings → Accounts → <strong>Remove Account…</strong> and <em>Also delete its sign-in and chats</em> ticked, or <code>remove NAME --delete-data</code>.</p>
-  <p><strong>Updating Claude Desktop.</strong> Every account runs the same Claude.app, so one update covers all of them, but Claude installs it only when no other Claude window is open. Run <code>claude-multi-desktop update</code>, or choose <strong>Update Claude to … and reopen accounts</strong> in the <a href="#menu-bar">menu bar item</a>: it checks the update is signed by the same developer as your Claude.app, quits every account, installs the update and reopens the accounts that were open. Launchers never need remaking.</p>
-  <p><strong>Updating claude-multi-desktop.</strong> Use the tool you installed with: <code>brew upgrade claude-multi-desktop</code>, a newer <code>.pkg</code> or <code>.dmg</code> from the <a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest">latest release</a>, <code>pipx upgrade claude-multi-desktop</code>, or <code>/plugin marketplace update multi-desktop</code>. If you installed with npm before, the npm package stays at 0.1.2: run <code>npm uninstall -g claude-multi-desktop</code> and install with one of the methods in <a href="#install">Install</a>.</p>
+  <h2 id="commands">Commands</h2>
+  <p class="prose">The menu bar app runs these for you. In Terminal they work the same way:</p>
+  <table>
+    <tr><th>Command</th><th>What it does</th></tr>
+    <tr><td><code>add NAME</code></td><td>Make the launcher <em>Claude NAME</em> with its own sign-in</td></tr>
+    <tr><td><code>add NAME --default</code></td><td>Make a launcher for the account you already use</td></tr>
+    <tr><td><code>open NAME</code></td><td>Open that account's window</td></tr>
+    <tr><td><code>list</code></td><td>Show launchers and which accounts are open</td></tr>
+    <tr><td><code>status</code></td><td>Claude's version, a downloaded update, and each account's state and recorded usage</td></tr>
+    <tr><td><code>update</code></td><td>Install the update Claude has downloaded: quit every account, install it, reopen them</td></tr>
+    <tr><td><code>quit --all</code></td><td>Quit Claude in every account</td></tr>
+    <tr><td><code>peers</code></td><td>Show the Claude Code sessions running in every account; a session's name is its address</td></tr>
+    <tr><td><code>remove NAME</code></td><td>Delete a launcher and keep the account's sign-in and chats</td></tr>
+    <tr><td><code>bar</code></td><td>Open the menu bar app (<code>--install</code> downloads it to <code>~/Applications</code>)</td></tr>
+  </table>
+  <details>
+    <summary>All other commands and options</summary>
+    <table>
+      <tr><th>Command</th><th>What it does</th></tr>
+      <tr><td><code>add NAME --color HEX</code></td><td>Choose the icon colour, e.g. <code>--color 7A5AE0</code></td></tr>
+      <tr><td><code>add NAME --icon claude</code></td><td>Use your own Claude icon with a coloured letter badge, drawn on your Mac</td></tr>
+      <tr><td><code>add NAME --icon /path/to/picture</code></td><td>Use any PNG, JPEG, HEIC or ICNS picture as the icon</td></tr>
+      <tr><td><code>icon NAME --icon … --color HEX</code></td><td>Change the icon or colour of an existing launcher</td></tr>
+      <tr><td><code>rename NAME NEW</code></td><td>Rename a launcher and keep its sign-in and chats (the account folder keeps its name)</td></tr>
+      <tr><td><code>list --names</code></td><td>Print the launcher names only, one per line</td></tr>
+      <tr><td><code>quit NAME</code></td><td>Quit Claude in that account, as ⌘Q does</td></tr>
+      <tr><td><code>doctor [--fix]</code></td><td>Check every launcher; <code>--fix</code> repairs launchers after Claude.app has moved</td></tr>
+      <tr><td><code>remove NAME --delete-data</code></td><td>Also delete that account's folder (never your first account)</td></tr>
+    </table>
+  </details>
 
-  <h2 id="icons-and-names">Icons and names</h2>
-  <p>A launcher gets a coloured square with the first letter of its name. <code>--icon claude</code> draws your own Claude icon with a coloured letter badge, on your Mac, from the Claude.app you have installed (nothing from Anthropic is shipped), and <code>--icon /path/to/picture</code> takes any picture. Settings → Accounts in the menu bar app, or <code>icon NAME</code>, changes the look later, and <strong>Rename</strong> there, or <code>rename NAME NEW</code>, renames a launcher and keeps its sign-in and chats. The custom icon shows in Finder, Spotlight and Launchpad; once a window is open, the Dock shows the normal Claude icon, because this tool never modifies Claude.app.</p>
-
-  <h2 id="who-it-is-for">Who it is for</h2>
-  <p>claude-multi-desktop was designed for one person who has two Claude accounts of their own, a personal one and a work one, that cannot be opened in the same window. That happens in two cases:</p>
-  <ul>
-    <li><strong>Your personal and work accounts use different email addresses.</strong> Each email is its own sign-in, and Claude Desktop holds one sign-in at a time, so without this tool you sign out of one account to use the other.</li>
-    <li><strong>Your work account came before your personal one.</strong> For example, your employer set up a seat under your work email before you had a personal account, and the personal account you added later is a separate sign-in.</li>
-  </ul>
-  <p>In both cases the tool gives each account its own window, so both stay signed in, while Claude Code keeps one setup for you as a single user.</p>
-  <p><strong>Other uses.</strong> The launchers work for any account folder, so the tool can technically run other kinds of profiles too. That is not what it was built for. If you use it outside the two cases above, you do so at your own risk, and the authors accept no responsibility for the consequences.</p>
-  <p><strong>Usage quotas.</strong> Running several accounts to farm, pool or stretch usage limits is not supported. Issues and pull requests that ask for help with that will be closed.</p>
-
-  <h2 id="faq">FAQ</h2>
+  <h2 id="faq">Questions</h2>
   <details class="faq">
     <summary>How do I use two Claude accounts at the same time on a Mac?</summary>
     <p>Run <code>claude-multi-desktop add Work</code>, open <em>Claude Work</em> and log in with the second account's email address and the code Claude emails you. Your first account keeps working in its own window. The <a href="guides/two-claude-accounts-on-mac.html">step-by-step guide</a> has the details.</p>
@@ -250,7 +263,20 @@ cd claude-multi-desktop
     <p>No. Launchers only open the Claude.app you already have, with a public Electron flag.</p>
   </details>
 
+  <h2 id="who-it-is-for">Who it is for</h2>
+  <div class="prose">
+  <p>claude-multi-desktop was designed for one person who has two Claude accounts of their own, a personal one and a work one, that cannot be opened in the same window. That happens in two cases:</p>
+  <ul>
+    <li><strong>Your personal and work accounts use different email addresses.</strong> Each email is its own sign-in, and Claude Desktop holds one sign-in at a time, so without this tool you sign out of one account to use the other.</li>
+    <li><strong>Your work account came before your personal one.</strong> For example, your employer set up a seat under your work email before you had a personal account, and the personal account you added later is a separate sign-in.</li>
+  </ul>
+  <p>In both cases the tool gives each account its own window, so both stay signed in, while Claude Code keeps one setup for you as a single user.</p>
+  <p><strong>Other uses.</strong> The launchers work for any account folder, so the tool can technically run other kinds of profiles too. That is not what it was built for. If you use it outside the two cases above, you do so at your own risk, and the authors accept no responsibility for the consequences.</p>
+  <p><strong>Usage quotas.</strong> Running several accounts to farm, pool or stretch usage limits is not supported. Issues and pull requests that ask for help with that will be closed.</p>
+  </div>
+
   <h2 id="disclaimer">Disclaimer</h2>
+  <div class="prose">
   <p>claude-multi-desktop is an independent open-source project. It is not affiliated with, endorsed by or supported by Anthropic. “Claude” and “Claude Desktop” are trademarks of Anthropic.</p>
   <p><strong>Intended use.</strong> The tool is built for one person who keeps a personal and a work Claude account open side by side, as described in <a href="#who-it-is-for">Who it is for</a>. Any other use, such as running other kinds of profiles, is outside its intended use and entirely at your own risk.</p>
   <p><strong>Acceptable use.</strong> Use this tool only for legitimate purposes and only with Claude accounts you are entitled to use. Do not use it:</p>
@@ -260,10 +286,27 @@ cd claude-multi-desktop
     <li>for anything that Anthropic's Consumer Terms, Commercial Terms or Usage Policy, or your employer's rules, do not allow.</li>
   </ul>
   <p>You are responsible for how you use your accounts. Anthropic may restrict or close accounts that break its terms, and the authors of this project accept no responsibility for that or for any other consequence of using it. The software is provided “as is”, without warranty of any kind.</p>
+  </div>
+</div>
 </main>
-<footer>
-  claude-multi-desktop is an independent open-source project (MIT) and is not affiliated with or endorsed by Anthropic. “Claude” is a trademark of Anthropic. Built for one person with a personal and a work account. For legitimate use only; not for abusing usage quotas or sharing accounts.
-  · <a href="https://github.com/jackson-cmd/claude-multi-desktop">Source on GitHub</a>
+<!-- site-footer -->
+<footer class="site">
+  <div class="cols">
+    <div>
+      <p><strong>claude-multi-desktop</strong></p>
+      <p>Several Claude Desktop accounts side by side on one Mac. Free and open source under the MIT license.</p>
+    </div>
+    <div>
+      <p><strong>Learn</strong></p>
+      <p><a href="manual.html">Manual</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md">Full guide</a><br><a href="guides/two-claude-accounts-on-mac.html">Two accounts on a Mac</a><br><a href="guides/claude-code-sessions-across-accounts.html">Sessions across accounts</a></p>
+    </div>
+    <div>
+      <p><strong>Project</strong></p>
+      <p><a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest">Latest release</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANGELOG.md">Changelog</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop/issues">Report a problem</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop">Source code</a></p>
+    </div>
+  </div>
+  <p class="fine">An independent project, not affiliated with or endorsed by Anthropic. “Claude” is a trademark of Anthropic. Built for one person with a personal and a work account, for legitimate use only: not for getting around usage limits or sharing accounts (<a href="./#disclaimer">disclaimer</a>).</p>
 </footer>
+<!-- /site-footer -->
 </body>
 </html>

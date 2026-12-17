@@ -307,6 +307,23 @@ const OUT = [
 const PRE = 'Take over from ', NAME = 'blog redesign', POST = ': ask it where it stopped, then continue.';
 const ASK = PRE + NAME + POST;
 const END = 30.0;
+// The scenes are timed in scene seconds (0 – END). Played back, the demo runs a little slower than that and stops
+// on each step long enough to read it: at each HOLDS entry [scene second, seconds held] the picture stands still.
+const SLOW = 1.05;
+const HOLDS = [[2.6, 2.0], [4.0, 1.0], [6.6, 2.8], [10.1, 2.4], [12.45, 2.2], [13.75, 1.2], [16.1, 2.4],
+               [18.4, 2.4], [19.3, 1.4], [20.8, 1.0], [22.4, 1.2], [23.3, 2.4], [25.45, 3.6], [26.75, 1.2],
+               [27.25, 2.0], [28.6, 2.6]];
+const DURATION = END * SLOW + HOLDS.reduce((a, h) => a + h[1], 0);
+function sceneTime(r) {   // playback seconds → scene seconds
+  let held = 0;
+  for (const [h, d] of HOLDS) {
+    const at = h * SLOW + held;
+    if (r < at) return (r - held) / SLOW;
+    if (r < at + d) return h;
+    held += d;
+  }
+  return Math.min(END, (r - held) / SLOW);
+}
 
 function show(el, o, dy) {
   el.style.opacity = o;
@@ -328,7 +345,7 @@ function arrow(A, B, p, on) {
   $('ahead').style.opacity = p >= 1 ? 1 : 0;
 }
 
-function setTime(t) {
+function setScene(t) {
   // ---- terminal (0 – 4.8) ----
   show($('term'), fade(t, 0.0, 0.3, 4.4, 4.8));
   const p = '<span class="prompt">~ % </span>';
@@ -492,9 +509,11 @@ function setTime(t) {
   // ---- end card ----
   show($('end'), seg(t, 28.1, 28.45) * (1 - seg(t, END - 0.35, END)));
 }
-window.setTime = setTime;
-window.DURATION = END;
-setTime(new URLSearchParams(location.search).has('t') ? parseFloat(new URLSearchParams(location.search).get('t')) : 0);
+window.setScene = setScene;                       // draw scene second t (for stills)
+window.sceneTime = sceneTime;
+window.setTime = r => setScene(sceneTime(r));     // draw playback second r (for the video)
+window.DURATION = DURATION;
+setScene(new URLSearchParams(location.search).has('t') ? parseFloat(new URLSearchParams(location.search).get('t')) : 0);
 </script>
 </body>
 </html>

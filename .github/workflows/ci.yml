@@ -31,6 +31,8 @@ jobs:
         run: /bin/bash tests/test_menubar.sh
       - name: Every file states the same version
         run: bash tests/test_version.sh
+      - name: The website's manual and menus are up to date
+        run: python3 docs/build_site.py --check
 
   package:
     runs-on: macos-latest

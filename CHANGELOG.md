@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **A manual.** [How to use claude-multi-desktop](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/manual.md) goes from the install to adding an account, logging in, switching accounts, reading usage, handing work between sessions, usage limits, updates, removing an account and fixing common problems, one task at a time, with pictures. The website carries the same manual.
+- **A website that is easier to find your way around.** Every page has the same menu (Manual, Install, FAQ, Changelog, GitHub) and footer, and the home page shows what the app does with pictures of it.
+- **A slower demo.** The demo now stops on each step long enough to read it, and runs about a minute.
+
 ## 0.1.5 (2026-12-17)
 
 - **The menu bar app is the app.** The installer and the disk image now carry only Claude Multi Desktop Bar; the small window app "Claude Multi Desktop" is gone, because the menu bar app does everything it did. The installer removes the old app, starts the menu bar app and, the first time, opens its Settings window. With the command installed from Homebrew or PyPI, `claude-multi-desktop bar --install` downloads the same app from the release into `~/Applications` (no Gatekeeper prompt), and `claude-multi-desktop bar` opens it. `add` mentions `bar --install` while the menu bar app is not installed.
