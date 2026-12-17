@@ -1,7 +1,8 @@
 // Claude Multi Desktop Bar: a menu bar item for the claude-multi-desktop script bundled inside this app.
 // It shows each account's usage (live from claude.ai when turned on, see live.swift; otherwise what Claude Desktop last
-// recorded), switches between accounts, and installs a downloaded Claude update after quitting every account (then
-// reopens them).
+// recorded), switches between accounts, lists the Claude Code sessions of every account so that a session's name can be
+// copied and given to a session in another account, and installs a downloaded Claude update after quitting every
+// account (then reopens them).
 // Unofficial; not affiliated with Anthropic. https://github.com/jackson-cmd/claude-multi-desktop  ·  MIT License
 import AppKit
 
@@ -24,11 +25,31 @@ struct Account {
     var isFresh: Bool { recorded.map { Date().timeIntervalSince($0) < 3 * 3600 } ?? false }
 }
 
+/// A running Claude Code session. Its name is its address: another session messages it by that name.
+struct Peer {
+    let folder: String      // the account folder it belongs to, "" when no account recorded it
+    let account: String     // the script's label for that account: Work, default, terminal or ?
+    let status: String      // busy or idle
+    let name: String
+
+    /// What ⌥-click copies: a request that another session take over this one's work.
+    var takeOver: String { "Take over from \(name): ask it where it stopped, tell it to stop, then continue." }
+}
+
+func parsePeers(_ text: String) -> [Peer] {
+    text.split(separator: "\n", omittingEmptySubsequences: true).compactMap { line in
+        let f = line.components(separatedBy: "\t")
+        guard f.first == "session", f.count >= 5 else { return nil }
+        return Peer(folder: f[1], account: f[2], status: f[3], name: f[4])
+    }
+}
+
 struct Snapshot {
     var claudePath = ""
     var version = ""
     var update = ""         // version of an update Claude has downloaded, "" when none
     var accounts: [Account] = []
+    var peers: [Peer] = []
     var problem: String?
 }
 
@@ -133,11 +154,22 @@ enum BarShows: String, CaseIterable {
 }
 
 final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    /// The name macOS saves the item's place under. When the menu bar is full, macOS hides the items furthest left, and
+    /// a new item starts at the far left, so without a saved place this item was the first one hidden.
+    static let autosaveName = "ClaudeMultiDesktopBar"
+
+    /// Start at the right end, next to the system items, unless the user has already moved the item (⌘-drag).
+    static func placeAtRightEnd() {
+        let key = "NSStatusItem Preferred Position \(autosaveName)"
+        if UserDefaults.standard.object(forKey: key) == nil { UserDefaults.standard.set(1, forKey: key) }
+    }
+
     let tool = Tool()
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let menu = NSMenu()
     var snap = Snapshot()
     var busy: String?               // "Updating Claude…" while a long command runs
+    var flash: String?              // "Copied …" for a few seconds; unlike busy, it blocks nothing
     var timer: Timer?
     var liveTimer: Timer?
     let queue = DispatchQueue(label: "status")
@@ -160,6 +192,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationDidFinishLaunching(_ note: Notification) {
+        item.autosaveName = Controller.autosaveName   // restores the saved place, and keeps a ⌘-drag across restarts
         if let button = item.button {
             button.image = barIcon()
             button.imagePosition = .imageLeading
@@ -222,6 +255,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self = self else { return }
             let r = self.tool.run(["status", "--tsv"])
             var s = parseStatus(r.output)
+            s.peers = parsePeers(self.tool.run(["peers", "--tsv"]).output)
             var signed: [String: Bool] = [:]
             for a in s.accounts { signed[a.folder] = LiveUsage.isSignedIn(folder: a.folder) }
             if r.status != 0 || s.claudePath.isEmpty {
@@ -263,7 +297,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if dim { attrs[.foregroundColor] = NSColor.secondaryLabelColor }
             title.append(NSAttributedString(string: s, attributes: attrs))
         }
-        if let b = busy {
+        if let b = busy ?? flash {
             put(" " + b)
         } else {
             let open = snap.accounts.filter { $0.isOpen }
@@ -393,6 +427,9 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(.separator())
 
+        addSessions()
+        menu.addItem(.separator())
+
         let idle = busy == nil
         let closed = snap.accounts.filter { $0.state == "closed" }
         _ = add("Add Account…", #selector(addAccount), key: "n", enabled: idle && !snap.claudePath.isEmpty)
@@ -425,6 +462,87 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         _ = add("Refresh", #selector(refreshNow), key: "r")
         menu.addItem(.separator())
         _ = add("Quit Claude Multi Desktop Bar", #selector(quitBar), key: "q")
+    }
+
+    /// Claude Code Sessions ▸ the running sessions, grouped by account. Click copies a session's name, which is how a
+    /// session in another account addresses it; ⌥-click copies a request to take over its work.
+    func addSessions() {
+        let peers = snap.peers
+        let top = add(peers.isEmpty ? "Claude Code Sessions" : "Claude Code Sessions (\(peers.count))", nil)
+        let sub = NSMenu()
+        sub.autoenablesItems = false
+        top.submenu = sub
+        if peers.isEmpty {
+            _ = add("No Claude Code sessions are running", nil, enabled: false, to: sub)
+            return
+        }
+        var counts: [String: Int] = [:]
+        for p in peers { counts[p.name, default: 0] += 1 }
+        // Accounts in the order the menu lists them, then sessions no listed account claims.
+        var groups: [(String, [Peer])] = []
+        var taken = Set<Int>()
+        for a in snap.accounts {
+            let idx = peers.indices.filter { !taken.contains($0) && !peers[$0].folder.isEmpty && peers[$0].folder == a.folder }
+            if idx.isEmpty { continue }
+            idx.forEach { taken.insert($0) }
+            groups.append((a.title, idx.map { peers[$0] }))
+        }
+        let rest = peers.indices.filter { !taken.contains($0) }.map { peers[$0] }
+        for label in Array(Set(rest.map { $0.account })).sorted() {
+            let title = label == "terminal" ? "Started in a terminal" : label == "?" ? "Account not known yet" :
+                label == "default" ? "Claude" : "Claude \(label)"
+            groups.append((title, rest.filter { $0.account == label }))
+        }
+        let small: [NSAttributedString.Key: Any] = [
+            .font: NSFont.menuFont(ofSize: NSFont.smallSystemFontSize), .foregroundColor: NSColor.secondaryLabelColor]
+        for (gi, (title, list)) in groups.enumerated() {
+            if gi > 0 { sub.addItem(.separator()) }
+            _ = add(title, nil, enabled: false, to: sub)
+            for p in list {
+                let it = add(p.name, #selector(copySessionName(_:)), to: sub)
+                it.representedObject = p.name
+                it.indentationLevel = 1
+                let t = NSMutableAttributedString(string: p.name, attributes: [.font: NSFont.menuFont(ofSize: 0)])
+                var note = "  " + p.status
+                if (counts[p.name] ?? 0) > 1 { note += " · \(counts[p.name]!) sessions share this name, rename one" }
+                t.append(NSAttributedString(string: note, attributes: small))
+                it.attributedTitle = t
+                it.toolTip = "Copies \u{201C}\(p.name)\u{201D}. Paste it into a session in another account, for example: " +
+                    "Send \(p.name) the plan, or Take over from \(p.name)."
+                let alt = add("Copy \u{201C}Take over from \(p.name)\u{2026}\u{201D}", #selector(copyTakeOver(_:)), to: sub)
+                alt.representedObject = p.takeOver
+                alt.indentationLevel = 1
+                alt.isAlternate = true
+                alt.keyEquivalentModifierMask = [.option]
+            }
+        }
+        sub.addItem(.separator())
+        _ = add("Click copies a session\u{2019}s name.", nil, enabled: false, to: sub)
+        _ = add("\u{2325}-click copies a take-over request.", nil, enabled: false, to: sub)
+        _ = add("Paste it into a session in another account.", nil, enabled: false, to: sub)
+    }
+
+    @objc func copySessionName(_ sender: NSMenuItem) {
+        guard let name = sender.representedObject as? String else { return }
+        copy(name, shown: "Copied \u{201C}\(name)\u{201D}")
+    }
+
+    @objc func copyTakeOver(_ sender: NSMenuItem) {
+        guard let text = sender.representedObject as? String else { return }
+        copy(text, shown: "Copied the take-over request")
+    }
+
+    func copy(_ text: String, shown: String) {
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.setString(text, forType: .string)
+        flash = shown
+        drawBar()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+            guard let self = self, self.flash == shown else { return }
+            self.flash = nil
+            self.drawBar()
+        }
     }
 
     // MARK: actions
@@ -702,6 +820,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
 func printMenu(_ c: Controller) {
     let r = c.tool.run(["status", "--tsv"])
     c.snap = parseStatus(r.output)
+    c.snap.peers = parsePeers(c.tool.run(["peers", "--tsv"]).output)
     for a in c.snap.accounts { c.signedIn[a.folder] = LiveUsage.isSignedIn(folder: a.folder) }
     c.drawBar()
     c.buildMenu()
@@ -716,7 +835,7 @@ func printMenu(_ c: Controller) {
         for it in m.items {
             if it.isSeparatorItem { print(indent + "----"); continue }
             let title = (it.attributedTitle?.string ?? it.title).replacingOccurrences(of: "\n", with: "\n" + indent + "    ")
-            let mark = it.state == .on ? "✓ " : ""
+            let mark = (it.state == .on ? "✓ " : "") + (it.isAlternate ? "⌥ " : "")
             let key = it.keyEquivalent.isEmpty ? "" : "  ⌘" + it.keyEquivalent.uppercased()
             print(indent + mark + title + (it.isEnabled ? "" : "  (disabled)") + key)
             if let sub = it.submenu { dump(sub, indent + "    ") }
@@ -756,6 +875,7 @@ func pressMenuItem(pid: pid_t, titleStartingWith prefix: String) -> Bool {
 }
 
 let app = NSApplication.shared
+if !CommandLine.arguments.contains(where: { $0.hasPrefix("--print-") }) { Controller.placeAtRightEnd() }
 let controller = Controller()
 if CommandLine.arguments.contains("--print-usage") {
     printUsage(controller)

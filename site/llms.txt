@@ -17,7 +17,7 @@ Version 0.1.4. Every method needs macOS and Claude Desktop in /Applications.
 
 ## Commands
 
-`add NAME [--default] [--icon claude|/path/to/picture] [--color HEX]`, `icon NAME --icon ... --color HEX`, `rename NAME NEW`, `list [--names]`, `open NAME`, `quit NAME... | --all`, `status [--tsv]`, `update [--check]`, `doctor [--fix]`, `peers`, `remove NAME [--delete-data]`. With `--icon claude` the icon is drawn on the user's Mac from their own Claude.app with a coloured letter badge; nothing from Anthropic is shipped. Once a window is open, the Dock shows the normal Claude icon and name, because Claude.app decides that and the tool never modifies Claude.app.
+`add NAME [--default] [--icon claude|/path/to/picture] [--color HEX]`, `icon NAME --icon ... --color HEX`, `rename NAME NEW`, `list [--names]`, `open NAME`, `quit NAME... | --all`, `status [--tsv]`, `update [--check]`, `doctor [--fix]`, `peers [--tsv]`, `remove NAME [--delete-data]`. A Claude Code session's name (its title in the sidebar) is its address: copy it from the menu bar's Claude Code Sessions list or from `peers` and give it to a session in another account, which messages that session or takes over its work; replies come back by themselves. With `--icon claude` the icon is drawn on the user's Mac from their own Claude.app with a coloured letter badge; nothing from Anthropic is shipped. Once a window is open, the Dock shows the normal Claude icon and name, because Claude.app decides that and the tool never modifies Claude.app.
 
 ## Docs
 

@@ -42,7 +42,10 @@ Usage:
   claude-multi-desktop doctor [--fix]
                                     Check every launcher; --fix repairs launchers whose Claude.app
                                     has moved, and finds account folders that lost their launcher
-  claude-multi-desktop peers        Show Claude Code sessions running in every account
+  claude-multi-desktop peers [--tsv]
+                                    Show the Claude Code sessions running in every account. A
+                                    session's name is its address: give it to a session in another
+                                    account to send it a message or hand it work
   claude-multi-desktop remove NAME [--delete-data]
   claude-multi-desktop version | help
 
@@ -819,33 +822,42 @@ cmd_remove() {
   say "Deleted  $dir"
 }
 
-# Which account folder a Claude Code session started from (Claude Desktop records its sessions there).
-profile_of() {
-  local host="${1#local_}" d label
-  [ -n "$host" ] || { printf 'terminal'; return; }
+# The account folder a Claude Code session started from (Claude Desktop records its sessions there). Prints nothing for a
+# session started in a terminal or one no account has recorded.
+profile_dir_of() {
+  local host="${1#local_}" d
+  [ -n "$host" ] || return 0
   for d in "$SUPPORT/Claude" "$SUPPORT"/Claude-*; do
     [ -d "$d/claude-code-sessions" ] || continue
-    if grep -rqsF -- "$host" "$d/claude-code-sessions"; then
-      label="$(basename "$d")"; label="${label#Claude-}"; [ "$label" = "Claude" ] && label="default"
-      printf '%s' "$label"; return
-    fi
+    if grep -rqsF -- "$host" "$d/claude-code-sessions"; then printf '%s' "$d"; return; fi
   done
-  printf '?'
 }
 
+account_label() { # HOST-SESSION-ID FOLDER -> Work, default, terminal (no Desktop session) or ? (not recorded)
+  local label
+  if [ -z "${1#local_}" ]; then printf 'terminal'
+  elif [ -z "$2" ]; then printf '?'
+  else label="$(basename "$2")"; label="${label#Claude-}"; [ "$label" = "Claude" ] && label="default"; printf '%s' "$label"; fi
+}
+
+# The running Claude Code sessions of every account. A session's name is its address: another session sends it a message
+# by that name (ListAgents / SendMessage), so --tsv gives the menu bar app one record per session to copy it from:
+#   session  FOLDER ACCOUNT STATUS NAME
+# FOLDER is the account folder (empty when no account recorded the session), ACCOUNT its label as in the table.
 cmd_peers() {
-  local dir="$CLAUDE_HOME/sessions" files=() f pid
-  [ -d "$dir" ] || die "no Claude Code sessions folder at $dir"
+  local tsv=0 dir="$CLAUDE_HOME/sessions" files=() f pid
+  case "${1:-}" in --tsv) tsv=1 ;; "") ;; *) die "usage: claude-multi-desktop peers [--tsv]" ;; esac
+  if [ ! -d "$dir" ]; then [ "$tsv" = 1 ] && return 0; die "no Claude Code sessions folder at $dir"; fi
   for f in "$dir"/*.json; do
     [ -e "$f" ] || continue
     pid="$(basename "$f" .json)"
     [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null && files+=("$f")
   done
-  if [ ${#files[@]} -eq 0 ]; then say "No Claude Code sessions are running."; return 0; fi
-  printf '%-14s %-6s %s\n' "ACCOUNT" "STATUS" "SESSION"
-  local host status name
+  if [ ${#files[@]} -eq 0 ]; then [ "$tsv" = 1 ] || say "No Claude Code sessions are running."; return 0; fi
+  local host status name folder rows=""
   while IFS=$'\t' read -r host status name; do
-    printf '%-14s %-6s %s\n' "$(profile_of "$host")" "${status:--}" "${name:-(unnamed)}"
+    folder="$(profile_dir_of "$host")"
+    rows+="session"$'\t'"$folder"$'\t'"$(account_label "$host" "$folder")"$'\t'"${status:--}"$'\t'"${name:-(unnamed)}"$'\n'
   done < <(osascript -l JavaScript - "${files[@]}" 2>/dev/null <<'JXA'
 ObjC.import('Foundation');
 function run(argv) {
@@ -860,9 +872,16 @@ function run(argv) {
   return rows.join('\n');
 }
 JXA
-  ) | sort -s -k1,1
+  )
+  rows="$(sort -t $'\t' -s -k3,3 -k5,5 <<< "${rows%$'\n'}")"
+  if [ "$tsv" = 1 ]; then printf '%s\n' "$rows"; return 0; fi
+  printf '%-14s %-6s %s\n' "ACCOUNT" "STATUS" "SESSION"
+  while IFS=$'\t' read -r _ _ f status name; do
+    printf '%-14s %-6s %s\n' "$f" "$status" "$name"
+  done <<< "$rows"
   say ""
-  say "Sessions in different accounts can message each other: ask Claude to list the other sessions and send one a message."
+  say "A session's name is its address. To hand work to one of them, give its name to a session in another account,"
+  say "for example: Take over from trip planning: ask it where it stopped, tell it to stop, then continue."
 }
 
 main() {
@@ -878,7 +897,7 @@ main() {
     doctor) cmd_doctor "$@" ;;
     update) cmd_update "$@" ;;
     status) cmd_status "$@" ;;
-    peers) cmd_peers ;;
+    peers) cmd_peers "$@" ;;
     remove|rm) cmd_remove "$@" ;;
     version|--version|-v) say "claude-multi-desktop $VERSION" ;;
     help|--help|-h) usage ;;

@@ -270,6 +270,13 @@ out="$("$TOOL" peers)"
 check "peers maps a session to the default account" grep -Eq '^default +idle +paper review' <<< "$out"
 check "peers maps a session to the Personal account" grep -Eq '^Personal +busy +trip planning' <<< "$out"
 check "peers skips sessions whose process has ended" bash -c "! grep -q 'long gone' <<< \"\$1\"" _ "$out"
+check "peers says a session's name is its address" grep -q "A session's name is its address" <<< "$out"
+tsv="$("$TOOL" peers --tsv)"
+check "peers --tsv gives the account folder of each session" grep -qF "session	$HOME/Library/Application Support/Claude-Personal	Personal	busy	trip planning" <<< "$tsv"
+check "peers --tsv labels Claude's own folder default" grep -qF "	default	idle	paper review" <<< "$tsv"
+check "peers --tsv prints only records" bash -c '[ "$(grep -vc "^session	" <<< "$1")" = 0 ]' _ "$tsv"
+check "peers --tsv rejects other arguments" bash -c '! "$1" peers --json 2>/dev/null' _ "$TOOL"
+check "peers --tsv prints nothing when no session runs" bash -c '[ -z "$(CLAUDE_CONFIG_DIR="$2" "$1" peers --tsv)" ]' _ "$TOOL" "$T/empty-claude"
 
 echo
 echo "$pass passed, $fail failed"

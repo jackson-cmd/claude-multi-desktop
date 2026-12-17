@@ -12,7 +12,7 @@ One bash script · no dependencies · never modifies Claude.app · macOS
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/LICENSE)
 ![macOS](https://img.shields.io/badge/platform-macOS-lightgrey.svg)
 
-<p align="center"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/demo.gif" alt="A 20-second demo: claude-multi-desktop add Work makes a launcher; the Work and Personal accounts open in two windows, each with its own sign-in, sharing one ~/.claude; a Claude Code session in the Work account messages a session in the Personal account; the menu bar item shows each account's usage and offers a one-click Claude update. The accounts and figures are examples." width="860"></p>
+<p align="center"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/demo.gif" alt="A 24-second demo: claude-multi-desktop add Work makes a launcher; the Work and Personal accounts open in two windows, each with its own sign-in, sharing one ~/.claude; the name of a Claude Code session in the Work account is copied from the menu bar and pasted into a session in the Personal account, which asks it where it stopped and takes over its work; the menu bar item shows each account's usage and offers a one-click Claude update. The accounts and figures are examples." width="860"></p>
 
 ## Quick start
 
@@ -34,7 +34,7 @@ No Homebrew, or would you rather not use Terminal? [Install](https://github.com/
 Other tools keep every account fully separate, Claude Code setup included. This one keeps the sign-ins separate and lets the accounts share the rest.
 
 - **One Claude Code setup for every account.** Skills, `CLAUDE.md`, memory and MCP servers set up in one account work in all of them, because every account reads the same `~/.claude`. [What is shared →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#what-is-shared-and-what-is-not)
-- **Sessions talk across accounts.** A Claude Code session in one account sees the sessions in another and sends one a message with Claude Code's built-in `ListAgents` and `SendMessage` tools, so you can draft a plan in one account and hand it to a session in the other. [How →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#sessions-talk-across-accounts)
+- **Sessions talk across accounts.** A session's name is its address: copy the name of a Claude Code session in one account, give it to a session in another, and that session messages it with Claude Code's built-in `ListAgents` and `SendMessage` tools, for example to take over its work. [How →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#a-sessions-name-is-its-address)
 - **A free menu bar item.** Every account's 5-hour and weekly usage, live, with reset times; switching accounts; and one click that installs a downloaded Claude update for every account. No license key, trial or account. [Menu bar →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar)
 - **Claude.app stays as it ships.** Each launcher opens the Claude.app you already have with Electron's public `--user-data-dir` flag: it makes no copy of Claude.app, re-signs nothing and runs nothing in the background, and Claude's own updates reach every account. [How it works →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#how-it-works)
 
@@ -44,7 +44,7 @@ Other tools keep every account fully separate, Claude Code setup included. This 
 |---|---|---|
 | Open another account in its own window | `claude-multi-desktop add Work` | [commands](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
 | See every account's usage and switch accounts from the menu bar | Claude Multi Desktop Bar | [menu bar](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar) |
-| Hand work to a Claude Code session in another account | ask Claude Code; `claude-multi-desktop peers` | [sessions across accounts](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#sessions-talk-across-accounts) |
+| Hand work to a Claude Code session in another account | copy its name (menu bar or `claude-multi-desktop peers`), then ask Claude Code | [sessions across accounts](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#a-sessions-name-is-its-address) |
 | Install a Claude update while several accounts are open | `claude-multi-desktop update` | [updating Claude](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#updating-claude-desktop) |
 | See which accounts are open and their recorded usage | `claude-multi-desktop status` | [commands](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
 | Give each launcher its own icon and name | `claude-multi-desktop add Work --icon claude` | [icons and names](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#icons-and-names) |
@@ -92,7 +92,7 @@ Yes. Every account reads the same `~/.claude`, so they are all available everywh
 
 ### Can Claude Code sessions in different Claude accounts talk to each other?
 
-Yes. Ask a session to list the other sessions on this Mac and to send one of them a message; it uses Claude Code's `ListAgents` and `SendMessage` tools. See [Sessions talk across accounts](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#sessions-talk-across-accounts).
+Yes. A session's name is its address: copy the name of a session in one account (from the menu bar or `claude-multi-desktop peers`) and ask a session in another account to message it or take over its work. It uses Claude Code's `ListAgents` and `SendMessage` tools, and replies come back by themselves. See [Sessions talk across accounts](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#sessions-talk-across-accounts).
 
 ### Do I need Terminal?
 

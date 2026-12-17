@@ -46,7 +46,7 @@
     {"@type": "Question", "name": "Do my Claude Code skills, CLAUDE.md and MCP servers work in every account?",
      "acceptedAnswer": {"@type": "Answer", "text": "Yes. Every account reads the same ~/.claude, so skills, CLAUDE.md, memory, hooks and MCP servers are available everywhere."}},
     {"@type": "Question", "name": "Can Claude Code sessions in different Claude accounts talk to each other?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Yes. Ask a session to list the other sessions on this Mac and to send one of them a message; it uses Claude Code's ListAgents and SendMessage tools."}},
+     "acceptedAnswer": {"@type": "Answer", "text": "Yes. A session's name is its address: copy the name of a session in one account (from the menu bar or claude-multi-desktop peers) and ask a session in another account to message it or take over its work. It uses Claude Code's ListAgents and SendMessage tools, and replies come back by themselves."}},
     {"@type": "Question", "name": "Does this modify, copy or re-sign Claude.app?",
      "acceptedAnswer": {"@type": "Answer", "text": "No. Launchers only open the Claude.app you already have with Electron's public --user-data-dir flag, so Claude's own updates keep working for every account."}},
     {"@type": "Question", "name": "Do I need Terminal to set up a second Claude account?",
@@ -82,7 +82,7 @@
   <a class="button" href="https://github.com/jackson-cmd/claude-multi-desktop">Source on GitHub</a>
 </header>
 <main>
-  <video class="demo" src="assets/demo.mp4" poster="assets/demo-poster.png" width="860" height="520" autoplay muted loop playsinline preload="metadata" aria-label="A 20-second demo: claude-multi-desktop add Work makes a launcher; the Work and Personal accounts open in two windows, each with its own sign-in, sharing one ~/.claude; a Claude Code session in the Work account messages a session in the Personal account; the menu bar item shows each account's usage and offers a one-click Claude update. The accounts and figures are examples."></video>
+  <video class="demo" src="assets/demo.mp4" poster="assets/demo-poster.png" width="860" height="520" autoplay muted loop playsinline preload="metadata" aria-label="A 24-second demo: claude-multi-desktop add Work makes a launcher; the Work and Personal accounts open in two windows, each with its own sign-in, sharing one ~/.claude; the name of a Claude Code session in the Work account is copied from the menu bar and pasted into a session in the Personal account, which asks it where it stopped and takes over its work; the menu bar item shows each account's usage and offers a one-click Claude update. The accounts and figures are examples."></video>
   <script>if(matchMedia("(prefers-reduced-motion: reduce)").matches){var v=document.querySelector("video.demo");v.removeAttribute("autoplay");v.pause();v.controls=true}</script>
 
   <h2 id="quick-start">Quick start</h2>
@@ -99,7 +99,7 @@ claude-multi-desktop add Main --default  # launcher for the account you already 
     <tr><th>Problem</th><th>Without it</th><th>With claude-multi-desktop</th></tr>
     <tr><td>Only one account at a time</td><td>Opening Claude again brings the same window back, so you sign out and in to switch</td><td>Each account gets its own launcher and window, and all of them stay signed in</td></tr>
     <tr><td>Setup copied by hand</td><td>Skills, <code>CLAUDE.md</code>, memory and MCP servers set up in one account are missing in the other</td><td>Every account reads the same <code>~/.claude</code>, so you set things up once</td></tr>
-    <tr><td>Copy and paste between accounts</td><td>A session in one account cannot reach a session in another</td><td>Sessions see each other and message across accounts with Claude Code's <code>ListAgents</code> and <code>SendMessage</code> (<a href="guides/claude-code-sessions-across-accounts.html">how</a>)</td></tr>
+    <tr><td>Copy and paste between accounts</td><td>A session in one account cannot reach a session in another</td><td>Copy a session's name and give it to a session in another account, which messages it or takes over its work with Claude Code's <code>ListAgents</code> and <code>SendMessage</code> (<a href="guides/claude-code-sessions-across-accounts.html">how</a>)</td></tr>
     <tr><td>Claude does not update</td><td>Claude's installer gives up ("App Still Running") while another account's window is open</td><td><code>claude-multi-desktop update</code>, or one click in the menu bar, quits every account, installs the update and reopens them</td></tr>
     <tr><td>Usage you cannot see</td><td>Each account's limits are in its own settings window</td><td>The menu bar shows every account's 5-hour and weekly usage, live, with reset times</td></tr>
     <tr><td>Which window is which</td><td>Every window looks like the same Claude</td><td>Each launcher gets its own name, colour and icon</td></tr>
@@ -113,6 +113,8 @@ claude-multi-desktop add Main --default  # launcher for the account you already 
     <li><strong>Usage.</strong> Each open account's weekly or 5-hour usage, live from claude.ai with reset times once you turn that on (reading it spends none of your usage), or else as Claude Desktop last recorded it.</li>
     <li><strong>Switch and add.</strong> Click an account (or press ⌘1 to ⌘9) to bring its window forward or open it; <strong>Add Account…</strong> makes a launcher and opens it to log in.</li>
     <li><strong>Update.</strong> When Claude has downloaded an update, one menu item installs it for every account and reopens them.</li>
+    <li><strong>Sessions.</strong> <strong>Claude Code Sessions</strong> lists the running sessions of every account. Click one to copy its name, which is its address, and paste it into a session in another account; ⌥-click copies a request to take over its work.</li>
+    <li><strong>Stays in view.</strong> The item starts at the right end of the menu bar, so a full menu bar hides other items first.</li>
   </ul>
   <p>Live usage asks macOS once for keychain access, and Check for Claude Updates for Accessibility. The <a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#permissions-macos-asks-for">guide</a> says what each permission is for.</p>
 
@@ -137,7 +139,7 @@ claude-multi-desktop add Main --default  # launcher for the account you already 
     <tr><td><code>status</code></td><td>Claude's version, a downloaded update, and each account's state and recorded usage</td></tr>
     <tr><td><code>update</code></td><td>Install the update Claude has downloaded: quit every account, install it, reopen them</td></tr>
     <tr><td><code>quit --all</code></td><td>Quit Claude in every account</td></tr>
-    <tr><td><code>peers</code></td><td>Show the Claude Code sessions running in every account</td></tr>
+    <tr><td><code>peers</code></td><td>Show the Claude Code sessions running in every account; a session's name is its address</td></tr>
     <tr><td><code>remove NAME</code></td><td>Delete a launcher and keep the account's sign-in and chats</td></tr>
   </table>
   <details>
@@ -228,7 +230,7 @@ cd claude-multi-desktop
   </details>
   <details class="faq">
     <summary>Can Claude Code sessions in different accounts talk to each other?</summary>
-    <p>Yes. Ask a session to list the other sessions on this Mac and to message one of them. <a href="guides/claude-code-sessions-across-accounts.html">Read the guide</a>.</p>
+    <p>Yes. A session's name is its address: copy the name of a session in one account and ask a session in another account to message it or take over its work. Replies come back by themselves. <a href="guides/claude-code-sessions-across-accounts.html">Read the guide</a>.</p>
   </details>
   <details class="faq">
     <summary>Do I need Terminal?</summary>

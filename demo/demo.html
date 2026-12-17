@@ -72,7 +72,7 @@
   .cap .s { font-size: 13.5px; color: #5f6368; margin-top: 2px; }
 
   /* menu */
-  #menu { width: 384px; background: #f2f2f4; border: 1px solid rgba(0,0,0,0.16); border-radius: 9px; box-shadow: 0 12px 30px rgba(0,0,0,0.22); padding: 4px 0; z-index: 60; font-size: 13px; }
+  #menu, #submenu { width: 384px; background: #f2f2f4; border: 1px solid rgba(0,0,0,0.16); border-radius: 9px; box-shadow: 0 12px 30px rgba(0,0,0,0.22); padding: 4px 0; z-index: 60; font-size: 13px; }
   .mi { position: relative; margin: 0 4px; padding: 2px 10px 2px 22px; border-radius: 4px; display: flex; align-items: center; min-height: 21px; white-space: nowrap; }
   .mi .k { margin-left: auto; color: #8a8a90; padding-left: 12px; font-size: 12px; }
   .mi.dis { color: #9b9ba1; }
@@ -85,6 +85,11 @@
   .mi.hl { background: #2a6fdb; color: #fff; }
   .mi.hl .k, .mi.hl small { color: rgba(255,255,255,0.85); }
   .sep { height: 1px; background: #d3d3d8; margin: 4px 12px; }
+  #submenu { width: 300px; z-index: 61; }
+  #submenu .mi.ind { padding-left: 34px; }
+  #submenu .mi small { font-size: 11px; color: #8a8a90; margin-left: 8px; }
+  #submenu .mi.hl small { color: rgba(255,255,255,0.85); }
+  .paste { background: #dbe6fb; border-radius: 3px; }
 
   /* end card */
   #end { left: 0; top: 0; width: 860px; height: 520px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; z-index: 80; }
@@ -125,14 +130,14 @@
     <div class="side">
       <div class="row">New session</div>
       <div class="head">Sessions</div>
-      <div class="row sel">build fix</div>
+      <div class="row sel">blog redesign</div>
       <div class="row">release notes</div>
       <div class="who"><div class="av" style="background:#2E9D6A">W</div>Work account</div>
     </div>
     <div class="main">
       <div class="signed" id="s1"><div class="big">Signed in to the Work account</div><div class="small">Its chats, projects and plan stay in this window.</div></div>
       <div class="sess" id="c1">
-        <div class="sh">build fix <span>Code</span></div>
+        <div class="sh" id="h1">blog redesign <span>Code</span></div>
         <div class="msgs" id="m1"></div>
         <div class="input" id="in1"></div>
       </div>
@@ -145,16 +150,16 @@
     <div class="side">
       <div class="row">New session</div>
       <div class="head">Sessions</div>
-      <div class="row sel" id="tp">trip planning</div>
+      <div class="row sel">side project</div>
       <div class="row">reading list</div>
       <div class="who"><div class="av" style="background:#7A5AE0">P</div>Personal account</div>
     </div>
     <div class="main">
       <div class="signed" id="s2"><div class="big">Signed in to the Personal account</div><div class="small">A different sign-in, open at the same time.</div></div>
       <div class="sess" id="c2">
-        <div class="sh">trip planning <span>Code</span></div>
+        <div class="sh" id="h2">side project <span>Code</span></div>
         <div class="msgs" id="m2"></div>
-        <div class="input"><span class="ph">Reply…</span></div>
+        <div class="input" id="in2"></div>
       </div>
     </div>
   </div>
@@ -179,6 +184,8 @@
     <div class="mi two" data-r="main"><span class="dot" style="border:1.2px solid #2563c9"></span><div class="two-l">Claude Main<small>closed · week 9% (resets in 6d)</small></div><span class="k">⌘3</span></div>
     <div class="mi dis">Live usage from claude.ai, checked at 10:12 AM.</div>
     <div class="sep"></div>
+    <div class="mi" data-r="sessions">Claude Code Sessions (4)<span class="k">›</span></div>
+    <div class="sep"></div>
     <div class="mi">Add Account…<span class="k">⌘N</span></div>
     <div class="mi">Open All Accounts</div>
     <div class="mi">Quit<span class="k">›</span></div>
@@ -191,10 +198,27 @@
     <div class="mi">Quit Claude Multi Desktop Bar<span class="k">⌘Q</span></div>
   </div>
 
+  <!-- Claude Code Sessions submenu -->
+  <div id="submenu" class="abs">
+    <div class="mi dis">Claude Work</div>
+    <div class="mi ind" data-r="blog">blog redesign<small>busy</small></div>
+    <div class="mi ind">release notes<small>idle</small></div>
+    <div class="sep"></div>
+    <div class="mi dis">Claude Personal</div>
+    <div class="mi ind">side project<small>idle</small></div>
+    <div class="mi ind">reading list<small>idle</small></div>
+    <div class="sep"></div>
+    <div class="mi dis">Click copies a session’s name.</div>
+    <div class="mi dis">⌥-click copies a take-over request.</div>
+    <div class="mi dis">Paste it into a session in another account.</div>
+  </div>
+
   <!-- captions -->
   <div class="abs cap" id="capA"><div class="h">Add a launcher for each Claude account</div><div class="s">One bash script. It opens the Claude.app you already have and never modifies it.</div></div>
   <div class="abs cap" id="capB"><div class="h">Each account gets its own window and its own sign-in</div><div class="s">They stay open side by side, and Claude Code in every window reads the same setup.</div></div>
-  <div class="abs cap" id="capC"><div class="h">A session in one account can message a session in another</div><div class="s">Claude Code's own ListAgents and SendMessage tools, with no copy and paste.</div></div>
+  <div class="abs cap" id="capC"><div class="h">Copy a session's name from the menu bar</div><div class="s">Claude Code Sessions lists the running sessions of every account. A session's name is its address.</div></div>
+  <div class="abs cap" id="capC2"><div class="h">Paste it into a session in another account</div><div class="s">Claude Code sends the message with its own SendMessage tool.</div></div>
+  <div class="abs cap" id="capC3"><div class="h">It asks where the work stopped, and takes it over</div><div class="s">The reply comes back by itself, and the old session stops, so only one session edits the files.</div></div>
   <div class="abs cap" id="capD"><div class="h">The free menu bar item shows every account's usage, live</div><div class="s">Click an account to switch to it, or update Claude for all accounts in one step.</div></div>
 
   <div id="end" class="abs">
@@ -224,8 +248,9 @@ const OUT = [
   'Account  /Users/you/Library/Application Support/Claude-Work',
   'Next: claude-multi-desktop open "Work"   (or double-click it) and sign in with the other account.',
 ];
-const ASK = 'Ask the trip planning session in my Personal account to check the hotel list.';
-const END = 20.6;
+const PRE = 'Take over from ', NAME = 'blog redesign', POST = ': ask it where it stopped, then continue.';
+const ASK = PRE + NAME + POST;
+const END = 24.0;
 
 function show(el, o, dy) {
   el.style.opacity = o;
@@ -233,6 +258,19 @@ function show(el, o, dy) {
   el.style.transform = dy ? `translateY(${dy}px)` : '';
 }
 const caretOn = t => Math.floor(t * 2.2) % 2 === 0;
+const caret = '<span style="border-left:1.5px solid #1d1d1f;margin-left:1px"></span>';
+
+// A dashed arrow from point A to point B that draws itself over p (0..1); dir follows A → B.
+function arrow(A, B, p, on) {
+  const [x0, y0] = A, [x1, y1] = B, dir = x1 >= x0 ? 1 : -1;
+  $('apath').setAttribute('d', `M${x0} ${y0} C ${x0 + dir * 40} ${y0}, ${x1 - dir * 50} ${y1}, ${x1} ${y1}`);
+  $('ahead').setAttribute('d', `M${x1 - dir * 0.5} ${y1} L${x1} ${y1}`);
+  const lo = Math.min(x0, x1) - 2, w = Math.abs(x1 - x0) + 4;
+  $('revealRect').setAttribute('x', dir > 0 ? lo : lo + w * (1 - p));
+  $('revealRect').setAttribute('width', w * p);
+  $('arrow').style.opacity = on;
+  $('ahead').style.opacity = p >= 1 ? 1 : 0;
+}
 
 function setTime(t) {
   // ---- terminal (0 – 4.8) ----
@@ -252,8 +290,8 @@ function setTime(t) {
 
   // ---- Claude windows (from 4.7) ----
   const w1 = ease(seg(t, 4.7, 5.2)), w2 = ease(seg(t, 5.05, 5.55));
-  const dim = 1 - 0.35 * seg(t, 13.6, 14.0);
-  const out = 1 - seg(t, 18.3, 18.6);
+  const dim = 1 - 0.35 * seg(t, 17.0, 17.4);
+  const out = 1 - seg(t, 21.7, 22.0);
   show($('w1'), w1 * dim * out, (1 - w1) * 10);
   show($('w2'), w2 * dim * out, (1 - w2) * 10);
   const sh = ease(seg(t, 5.9, 6.3));
@@ -270,78 +308,101 @@ function setTime(t) {
   show($('s1'), 1 - sw); show($('s2'), 1 - sw);
   show($('c1'), sw); show($('c2'), sw);
 
-  // Work session: type, send, tool call
-  const sent = t >= 10.95;
-  const typing = typed(ASK, t, 9.0, 10.8);
-  $('in1').innerHTML = (!sent && typing) ? esc(typing) + (caretOn(t) ? '<span style="border-left:1.5px solid #1d1d1f;margin-left:1px"></span>' : '')
-                                         : '<span class="ph">Reply…</span>';
-  let m1 = '';
-  if (sent) m1 += `<div class="bubble">${esc(ASK)}</div>`;
-  if (t >= 11.25) m1 += `<div class="chip" id="chip"><span class="mono">SendMessage</span> to trip planning</div>`;
-  if (t >= 12.9) m1 += `<div class="say">Sent. It will reply here.</div>`;
+  // Work: blog redesign is at work; later it is asked where it stopped, answers and stops
+  let m1 = '<div class="say" style="color:#6b6b72">Header and nav are done. Starting on the footer…</div>';
+  if (t >= 13.6) m1 += '<div class="card"><div class="from">Message from side project (Personal account)</div>Where did you stop? Stop there; I am taking over.</div>';
+  if (t >= 14.15) m1 += '<div class="chip"><span class="mono">SendMessage</span> to side project</div>';
+  if (t >= 14.2) m1 += `<div class="say" id="r1">${esc(typed('Stopped. Handed over to side project.', t, 14.2, 14.7))}</div>`;
   $('m1').innerHTML = m1;
+  $('in1').innerHTML = '<span class="ph">Reply…</span>';
 
-  // the message crossing to the other account: from the tool call to the receiving session
-  const ar = seg(t, 11.45, 12.15);
-  const arrowOn = (t >= 11.45 && t < 13.5) ? 1 - seg(t, 13.2, 13.5) : 0;
-  if ($('chip')) {
-    const a = box($('chip')), b = box($('tp'));
-    const x0 = a.right + 4, y0 = a.top + a.height / 2, x1 = b.left + 2, y1 = b.top + b.height / 2;
-    $('apath').setAttribute('d', `M${x0} ${y0} C ${x0 + 40} ${y0}, ${x1 - 50} ${y1}, ${x1} ${y1}`);
-    $('ahead').setAttribute('d', `M${x1 - 0.5} ${y1} L${x1} ${y1}`);
-    $('revealRect').setAttribute('x', x0 - 2); $('revealRect').setAttribute('width', (x1 - x0 + 4) * ar);
+  // Personal: paste the copied name into the request, send it
+  const sent = t >= 12.55;
+  let inp = '<span class="ph">Reply…</span>';
+  if (!sent && t >= 10.9) {
+    const pasted = t >= 11.4;
+    inp = esc(typed(PRE, t, 10.9, 11.3));
+    if (pasted) inp += `<span class="${t < 11.95 ? 'paste' : ''}">${esc(NAME)}</span>` + esc(typed(POST, t, 11.5, 12.4));
+    if (caretOn(t) || (t > 10.9 && t < 12.4)) inp += caret;
   }
-  $('arrow').style.opacity = arrowOn * out;
-  $('ahead').style.opacity = ar >= 1 ? 1 : 0;
-
-  // Personal session receives it
-  $('tp').style.background = (t >= 12.1 && t < 13.0) ? '#dbe6fb' : '';
-  let m2 = '<div class="say" style="color:#6b6b72">4 hotels shortlisted so far.</div>';
-  if (t >= 12.2) m2 += `<div class="card"><div class="from">Message from build fix (Work account)</div>Check the hotel list.</div>`;
-  if (t >= 12.6) m2 += `<div class="say">${esc(typed('Checking the hotel list now.', t, 12.6, 13.1))}</div>`;
+  $('in2').innerHTML = inp;
+  let m2 = '';
+  if (sent) m2 += `<div class="bubble">${esc(ASK)}</div>`;
+  if (t >= 12.8) m2 += '<div class="chip" id="chip"><span class="mono">SendMessage</span> to blog redesign</div>';
+  if (t >= 14.95) m2 += '<div class="card"><div class="from">Reply from blog redesign (Work account)</div>Header and nav are done. Next: the footer in site/style.css.</div>';
+  if (t >= 15.4) m2 += `<div class="say">${esc(typed('Taking over. Starting on the footer.', t, 15.4, 16.0))}</div>`;
   $('m2').innerHTML = m2;
+
+  // the request crossing to the Work account, then the reply coming back
+  const toWork = seg(t, 12.95, 13.55), back = seg(t, 14.3, 14.9);
+  if (t >= 12.95 && t < 14.2 && $('chip')) {
+    const a = box($('chip')), b = box($('w1'));   // ends where the message shows up in the Work session
+    arrow([a.left - 4, a.top + a.height / 2], [b.right - 3, 188], toWork, 1 - seg(t, 13.95, 14.2));
+  } else if (t >= 14.3 && t < 15.65 && $('r1')) {
+    const a = box(document.querySelector('#m1 .chip')), b = box($('m2'));   // ends where the reply shows up
+    arrow([a.right + 4, a.top + a.height / 2], [b.left - 3, 227], back, 1 - seg(t, 15.4, 15.65));
+  } else $('arrow').style.opacity = 0;
 
   // ---- menu bar item ----
   let it = '';
   if (t >= 5.2) it = ' W 42%';
   if (t >= 5.55) it = ' W 42% · P 61% ↑';
-  if (t >= 18.6) it = '';
+  if (t >= 10.25 && t < 11.9) it = ' Copied “blog redesign”';
+  if (t >= 22.0) it = '';
   $('itemtext').textContent = it;
 
-  // ---- menu (from 14.55) ----
+  // ---- menu: once to copy a session's name (9.35 – 10.25), once for usage and updates (17.95 – 21.7) ----
   const item = box($('item'));
-  const menuOn = t >= 14.55 && t < 18.3;
+  const copyOn = t >= 9.35 && t < 10.25, usageOn = t >= 17.95 && t < 21.7;
+  const menuOn = copyOn || usageOn;
   $('item').classList.toggle('on', menuOn);
   const menu = $('menu');
   menu.style.left = Math.min(item.left - 5, 860 - 384 - 6) + 'px'; menu.style.top = '26px';
   show(menu, menuOn ? 1 : 0);
-  let hl = null;
-  if (t >= 15.55 && t < 16.75) hl = 'update';
-  if (t >= 17.2 && t < 18.3) hl = 'personal';
+  const sRow = box(document.querySelector('#menu .mi[data-r="sessions"]')), mb = box(menu);
+  const sub = $('submenu');
+  sub.style.left = (mb.left - 300 + 3) + 'px'; sub.style.top = (sRow.top - 5) + 'px';
+  show(sub, copyOn && t >= 9.7 ? 1 : 0);
+  let hl = null, shl = null;
+  if (copyOn && t >= 9.6) hl = 'sessions';
+  if (copyOn && t >= 10.05) shl = 'blog';
+  if (t >= 18.95 && t < 20.15) hl = 'update';
+  if (t >= 20.6 && t < 21.7) hl = 'personal';
   document.querySelectorAll('#menu .mi').forEach(el => el.classList.toggle('hl', !!hl && el.dataset.r === hl));
+  document.querySelectorAll('#submenu .mi').forEach(el => el.classList.toggle('hl', !!shl && el.dataset.r === shl));
 
   // ---- cursor ----
-  const rowAt = r => { const b = box(document.querySelector(`#menu .mi[data-r="${r}"]`)); return [b.left + 290, b.top + b.height / 2 - 2]; };
-  const P0 = [600, 240], P1 = [item.left + 24, item.top + 8];
+  const rowAt = (m, r, dx) => { const b = box(document.querySelector(`${m} .mi[data-r="${r}"]`)); return [b.left + dx, b.top + b.height / 2 - 2]; };
+  const P0 = [600, 240], P1 = [item.left + 24, item.top + 8], IN2 = [826, 302];
   const lerp = (A, B, e) => [A[0] + (B[0] - A[0]) * e, A[1] + (B[1] - A[1]) * e];
-  let cur = null;
-  if (t >= 13.7 && t < 18.3) {
-    if (t < 15.0) cur = lerp(P0, P1, ease(seg(t, 13.75, 14.45)));
-    else if (t < 16.75) cur = lerp(P1, rowAt('update'), ease(seg(t, 15.0, 15.5)));
-    else cur = lerp(rowAt('update'), rowAt('personal'), ease(seg(t, 16.75, 17.2)));
+  let cur = null, curOn = 0;
+  if (t >= 8.75 && t < 11.25) {
+    const S = rowAt('#menu', 'sessions', 200), B = rowAt('#submenu', 'blog', 150);
+    if (t < 9.35) cur = lerp(P0, P1, ease(seg(t, 8.8, 9.3)));
+    else if (t < 9.75) cur = lerp(P1, S, ease(seg(t, 9.35, 9.6)));
+    else if (t < 10.3) cur = lerp(S, B, ease(seg(t, 9.75, 10.05)));
+    else cur = lerp(B, IN2, ease(seg(t, 10.3, 10.85)));
+    curOn = seg(t, 8.75, 8.9) * (1 - seg(t, 11.0, 11.25));
+  } else if (t >= 17.1 && t < 21.7) {
+    if (t < 18.4) cur = lerp(P0, P1, ease(seg(t, 17.15, 17.85)));
+    else if (t < 20.15) cur = lerp(P1, rowAt('#menu', 'update', 290), ease(seg(t, 18.4, 18.9)));
+    else cur = lerp(rowAt('#menu', 'update', 290), rowAt('#menu', 'personal', 290), ease(seg(t, 20.15, 20.6)));
+    curOn = seg(t, 17.1, 17.25);
   }
   const c = $('cursor');
-  if (cur) { c.style.left = cur[0] + 'px'; c.style.top = cur[1] + 'px'; show(c, seg(t, 13.7, 13.85)); }
+  if (cur) { c.style.left = cur[0] + 'px'; c.style.top = cur[1] + 'px'; show(c, curOn); }
   else show(c, 0);
 
   // ---- captions ----
   show($('capA'), fade(t, 0.1, 0.4, 4.3, 4.6));
   show($('capB'), fade(t, 4.8, 5.1, 8.4, 8.7));
-  show($('capC'), fade(t, 8.7, 9.0, 13.3, 13.6));
-  show($('capD'), fade(t, 13.6, 13.9, 18.2, 18.5));
+  show($('capC'), fade(t, 8.7, 9.0, 10.6, 10.9));
+  show($('capC2'), fade(t, 10.9, 11.2, 13.0, 13.3));
+  show($('capC3'), fade(t, 13.3, 13.6, 16.8, 17.1));
+  show($('capD'), fade(t, 17.1, 17.4, 21.6, 21.9));
 
   // ---- end card ----
-  show($('end'), seg(t, 18.5, 18.85) * (1 - seg(t, END - 0.35, END)));
+  show($('end'), seg(t, 21.9, 22.25) * (1 - seg(t, END - 0.35, END)));
 }
 window.setTime = setTime;
 window.DURATION = END;

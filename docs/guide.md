@@ -28,7 +28,9 @@ It is one bash script you can read in five minutes. Each launcher opens the Clau
 - **Switch accounts.** Click an account (or press ⌘1 to ⌘9) to bring its window forward or open it. Accounts from launchers you made by hand show up too.
 - **Add an account.** **Add Account…** (⌘N) makes the launcher, opens the window and notices when you have logged in.
 - **Update in one click.** When Claude has downloaded an update, an arrow appears and the first menu item installs it for every account, as `update` does. **Check for Claude Updates** asks a running Claude to check.
+- **Copy a session's name.** **Claude Code Sessions** lists the running sessions of every account; click one to copy its name and paste it into a session in another account, or ⌥-click to copy a request to take over its work ([how names work](#a-sessions-name-is-its-address)).
 - **Quit** one account or all of them, **Open All Accounts**, **Open at Login**.
+- **Stays in view.** The item starts at the right end of the menu bar, next to the clock. When the menu bar is full, macOS hides the items furthest left first, so other items go before this one. ⌘-drag it elsewhere and it stays there.
 
 ### Permissions macOS asks for
 
@@ -48,23 +50,35 @@ If you build the item yourself, each new build counts as a new app to macOS, so 
 
 ## Sessions talk across accounts
 
-Every account records its running Claude Code sessions in the same place, so a session in one account can see the sessions in another and send one a message with Claude Code's built-in `ListAgents` and `SendMessage` tools. This works in the **Code** tab of Claude Desktop (tested with Claude Code 2.1). Open a session in any account and ask in plain words:
+Every account records its running Claude Code sessions in the same place, so a session in one account can see the sessions in another and send one a message with Claude Code's built-in `ListAgents` and `SendMessage` tools. This works in the **Code** tab of Claude Desktop (tested with Claude Code 2.1).
 
+### A session's name is its address
+
+A session is addressed by its name, the title shown in the Claude Desktop sidebar. Rename a session there to give it a short name. To hand work over, copy the name of the other session and give it to a session in this account in plain words:
+
+- *"Take over from blog redesign: ask it where it stopped, tell it to stop, then continue."* Claude asks the other session for its progress with `SendMessage`, gets the answer and carries on from there.
+- *"Send release notes the plan above and ask it to start on section 2."*
 - *"List the other Claude sessions running on this Mac."* Claude calls `ListAgents` and shows sessions from every account.
-- *"Send the session called build fix in my Work account this summary and ask it to run the tests."* Claude calls `SendMessage` and the Work session picks it up.
-- *"When it replies, tell me what it found."* Replies come back the same way.
 
-For example, you can draft a plan in your personal account and hand the implementation to a session in your work account, with the shared skills and `CLAUDE.md` on both sides. The [Claude Code plugin](#install) packages this hand-over as a skill. From the terminal, `peers` shows which session runs in which account:
+To copy a name, open **Claude Code Sessions** in the [menu bar](#menu-bar) and click the session; ⌥-click copies the whole take-over request. In Terminal, `peers` prints the same list with the account of each session:
 
 ```text
 $ claude-multi-desktop peers
 ACCOUNT        STATUS SESSION
-Personal       idle   trip planning
-Work           busy   build fix
-default        idle   paper review
+Personal       idle   side project
+Work           busy   blog redesign
+Work           idle   release notes
 ```
 
-`peers` reads Claude Code's local session list, so a future Claude release may change what it can show.
+- **The other session has to be running** in its account's window. Only running sessions are listed.
+- **Replies come back by themselves.** A message carries the name of the session that sent it, so the other session knows whom to answer, and the answer arrives in your session as a new message. There is nothing to check or refresh.
+- **Two sessions with one name.** `ListAgents` then shows a short code after each name, such as `release notes [3f9a21]`. Give the name with its code, or rename one of the two; the menu bar points such names out.
+- **After a rename,** use the new name.
+- **One writer at a time.** The take-over request asks the old session to stop, so two sessions never edit the same files.
+
+A side project started in the wrong account's window moves to the right account this way, and a plan drafted in your personal account can go to a session in your work account, with the shared skills and `CLAUDE.md` on both sides. The [Claude Code plugin](#install) packages the hand-over as a skill.
+
+`peers` reads Claude Code's local session list, so a future Claude release may change what it can show. The **Claude Code Sessions** menu comes with the next release; `peers` and the plain-words requests work now.
 
 ## What is shared and what is not
 
@@ -92,7 +106,7 @@ Claude Desktop keeps each account in its own folder under `~/Library/Application
 | `status` | Claude's version, a downloaded update, and each account's state and recorded usage (`--tsv` for scripts) |
 | `update` | Install the Claude update Claude has downloaded: quit every account, install it, reopen them (`--check` only reports; `--yes` skips the question) |
 | `quit --all` | Quit Claude in every account, including one opened the normal way or by a launcher made by hand |
-| `peers` | Show the Claude Code sessions running in every account |
+| `peers` | Show the Claude Code sessions running in every account; a session's name is its address (`--tsv` for scripts) |
 | `remove NAME` | Delete the launcher and keep the account's sign-in and chats |
 
 <details>

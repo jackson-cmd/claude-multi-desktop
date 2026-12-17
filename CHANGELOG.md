@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Copy a session's name from the menu bar.** A Claude Code session's name, its title in the sidebar, is its address. **Claude Code Sessions** in the menu bar lists the running sessions of every account, grouped by account; click one to copy its name and paste it into a session in another account, or ⌥-click to copy a request to take over its work ("Take over from blog redesign: ask it where it stopped, tell it to stop, then continue."). Two sessions with the same name are pointed out.
+- **The menu bar item stays in view.** It now starts at the right end of the menu bar, next to the clock, and remembers where you ⌘-drag it. Before, it started at the far left, which is where macOS hides items first when the menu bar is full, so on a busy menu bar it seemed to have quit.
+- **`peers --tsv`**, one record per running session with its account folder, for scripts and the menu bar. `peers` now says that a session's name is its address.
+- **Guide: [a session's name is its address](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#a-sessions-name-is-its-address).** How to hand work over or take it over by name, what happens with two sessions of one name or after a rename, and why the old session stops. The `handoff` skill of the Claude Code plugin does the take-over the same way.
+
 - **Shorter README.** The README keeps the quick start, what is different, what you can do, other tools and the FAQ; the rest moved word for word to the [full guide](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md).
 - **npm is no longer published.** The npm package stays at 0.1.2. If you installed with npm, run `npm uninstall -g claude-multi-desktop` and install with Homebrew, the installer, the disk image or PyPI. Each release is still on GitHub Packages as `@jackson-cmd/claude-multi-desktop`.
 

@@ -57,21 +57,30 @@ claude-multi-desktop add Main --default</code></pre>
   <p>Other ways to install are listed <a href="../#install">on the home page</a>.</p>
   <p>Open a session in the <strong>Code</strong> tab of each window. This was tested with Claude Code 2.1 inside Claude Desktop.</p>
 
-  <h2>See every session</h2>
+  <h2>A session's name is its address</h2>
+  <p>A session is addressed by its name, the title shown in the Claude Desktop sidebar. Rename a session there to give it a short name. To hand work over, copy the name of the other session and give it to a session in this account.</p>
+  <p>The menu bar item lists every running session under <strong>Claude Code Sessions</strong>: click one to copy its name, or ⌥-click to copy a request to take over its work. In Terminal, <code>peers</code> prints the same list with the account of each session:</p>
 <pre><code>$ claude-multi-desktop peers
 ACCOUNT        STATUS SESSION
-Personal       idle   trip planning
-default        busy   paper review</code></pre>
-  <p>The same list is what a session sees when it calls <code>ListAgents</code>.</p>
+Personal       idle   side project
+Work           busy   blog redesign
+Work           idle   release notes</code></pre>
+  <p>The same sessions are what a session sees when it calls <code>ListAgents</code>.</p>
 
-  <h2>Send work across accounts</h2>
-  <p>In any session, ask in plain words:</p>
+  <h2>Send work or take it over</h2>
+  <p>Paste the name into a session in the other account and ask in plain words:</p>
   <ul>
+    <li>“Take over from blog redesign: ask it where it stopped, tell it to stop, then continue.”</li>
+    <li>“Send release notes the plan above and ask it to start on section 2.”</li>
     <li>“List the other Claude sessions running on this Mac.”</li>
-    <li>“Send the trip planning session in my Personal account this list and ask it to pick three hotels.”</li>
-    <li>“When it replies, summarise what it chose.”</li>
   </ul>
-  <p>The message arrives in the other account's session as a new turn, and that session answers with its own account, its own chat history and the same shared skills. You can draft in one account and have another account review it, or hand a long task to a session that is not busy.</p>
+  <p>The message arrives in the other account's session as a new turn and carries the name of the session that sent it, so the answer comes back to your session by itself. A side project started in the wrong account's window moves to the right account this way, and a plan drafted in one account can go to a session in another for the work.</p>
+  <ul>
+    <li><strong>The other session has to be running</strong> in its account's window.</li>
+    <li><strong>Two sessions with one name:</strong> <code>ListAgents</code> shows a short code after each name, such as <code>release notes [3f9a21]</code>. Give the name with its code, or rename one; the menu bar points such names out.</li>
+    <li><strong>After a rename,</strong> use the new name.</li>
+    <li><strong>One writer at a time:</strong> the take-over request asks the old session to stop, so two sessions never edit the same files.</li>
+  </ul>
 
   <h2>Hand over with the Claude Code plugin</h2>
 <pre><code>/plugin marketplace add jackson-cmd/claude-multi-desktop

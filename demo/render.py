@@ -4,7 +4,7 @@ demo.html draws every frame from a time value, so the demo is rebuilt the same w
 recording. Its stage is 860 px wide, the width the README and the website show it at, and each frame is taken at
 twice that resolution so the text stays sharp on Retina screens. Edit the text or timing in demo.html, then:
 
-    python3 demo/render.py stills 4 8 12.4 16   # a few frames in demo/out/stills, to check the layout
+    python3 demo/render.py stills 4 8 10 12 13.3 15.2 19.5   # a few frames in demo/out/stills, to check the layout
     python3 demo/render.py                       # site/assets/demo.gif (README), demo.mp4 and demo-poster.png (website)
 
 Needs Python with Playwright (pip install playwright, then: playwright install chromium) and ffmpeg.
@@ -24,7 +24,7 @@ GIF, MP4, POSTER = ASSETS / "demo.gif", ASSETS / "demo.mp4", ASSETS / "demo-post
 W, H = 860, 520
 FPS = 30
 SCALE = 2  # frames are 1720x1040
-POSTER_AT = 12.7  # seconds: the moment the message reaches the other account
+POSTER_AT = 15.2  # seconds: the reply has come back and the Personal session takes over
 
 
 def open_page(p):
@@ -67,7 +67,7 @@ def video():
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *src, "-c:v", "libx264", "-pix_fmt", "yuv420p",
                         "-crf", "20", "-preset", "slow", "-movflags", "+faststart", str(MP4)], check=True)
         # Flat interface colours: no dithering, which would put grain on the text.
-        vf = ("fps=15,split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];"
+        vf = ("fps=12,split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];"
               "[b][p]paletteuse=dither=none:diff_mode=rectangle")
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *src, "-vf", vf, "-loop", "0", str(GIF)], check=True)
     for f in (GIF, MP4, POSTER):

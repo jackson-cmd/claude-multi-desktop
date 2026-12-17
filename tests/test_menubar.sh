@@ -64,6 +64,24 @@ has "quit submenu lists the open accounts" "Quit All Accounts"
 has "the display can be changed" "✓ Weekly usage"
 has "an account that has not logged in says so" "closed · not signed in, click to log in"
 has "accounts can be added from the menu" "Add Account…  ⌘N"
+has "with no session running the menu says so" "No Claude Code sessions are running  (disabled)"
+
+# Claude Code sessions: two in Work (one shares its name with a session in Old Team), one in Old Team.
+mkdir -p "$HOME/.claude/sessions" "$SUP/Claude-Work/claude-code-sessions" "$SUP/Claude-Old Team/claude-code-sessions"
+w="$(sed -n 1p "$T/pid")"; o="$(sed -n 2p "$T/pid")"
+printf '{"pid":%s,"hostSessionId":"local_w1","status":"busy","name":"blog redesign"}' "$w" > "$HOME/.claude/sessions/$w.json"
+printf '{"pid":%s,"hostSessionId":"local_w2","status":"idle","name":"release notes"}' "$$" > "$HOME/.claude/sessions/$$.json"
+printf '{"pid":%s,"hostSessionId":"local_o1","status":"idle","name":"release notes"}' "$o" > "$HOME/.claude/sessions/$o.json"
+printf '{"sessionId":"w1"}{"sessionId":"w2"}' > "$SUP/Claude-Work/claude-code-sessions/s.json"
+printf '{"sessionId":"o1"}' > "$SUP/Claude-Old Team/claude-code-sessions/s.json"
+menu="$("$T/bin/bar" --print-menu)"
+has "the sessions submenu counts the running sessions" "Claude Code Sessions (3)"
+has "sessions are grouped under their account" "    Claude Work  (disabled)"
+has "a session shows its name and whether it is busy" "    blog redesign  busy"
+has "option-click copies a take-over request" '⌥ Copy “Take over from blog redesign…”'
+has "two sessions with one name are pointed out" "release notes  idle · 2 sessions share this name, rename one"
+has "the submenu says what a click does" "Click copies a session’s name.  (disabled)"
+has "and what an option-click does" "⌥-click copies a take-over request.  (disabled)"
 
 STAGE="$HOME/Library/Caches/local.test.claude.ShipIt/update.Zz9/Claude.app"
 mkdir -p "$STAGE/Contents/MacOS"; cp "$CLAUDE_APP/Contents/MacOS/Claude" "$STAGE/Contents/MacOS/"; write_info "$STAGE" 1.10.0
