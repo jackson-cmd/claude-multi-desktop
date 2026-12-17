@@ -52,7 +52,7 @@
 
   <h2>Step 1: install it</h2>
 <pre><code>brew install jackson-cmd/tap/claude-multi-desktop</code></pre>
-  <p>It is one bash script with no dependencies, and you can read all of it before running it. No Homebrew, or would you rather not use Terminal? <a href="../#install">Other ways to install</a> include a Mac installer, a disk image with a double-click app, and PyPI.</p>
+  <p>It is one bash script with no dependencies, and you can read all of it before running it. No Homebrew, or would you rather not use Terminal? <a href="../#install">Other ways to install</a> include a Mac installer and a disk image with the menu bar app, whose Settings window adds, renames and removes accounts, and PyPI.</p>
 
   <h2>Step 2: add your second account</h2>
 <pre><code>claude-multi-desktop add Work</code></pre>
@@ -60,7 +60,7 @@
 
   <h2>Step 3: open it and sign in</h2>
 <pre><code>claude-multi-desktop open Work</code></pre>
-  <p>A second Claude window opens with no account. Sign in with your other account. If the browser sends the sign-in back to the wrong window, quit the other Claude windows, sign in, then reopen them from their launchers. You only sign in once per account.</p>
+  <p>A second Claude window opens with no account. Log in with your other account's email address, then type the code Claude emails you into that window. Avoid <strong>Continue with Google</strong>: it finishes in your browser, which can hand the sign-in back to another account's window (if that happens, quit the other Claude windows, sign in, then reopen them from their launchers). You only log in once per account. Signed in to the wrong account? Remove it with its sign-in and chats (Settings → Accounts in the menu bar app, or <code>claude-multi-desktop remove Work --delete-data</code>) and add it again.</p>
 
   <h2>Step 4: add a launcher for your first account</h2>
 <pre><code>claude-multi-desktop add Main --default</code></pre>

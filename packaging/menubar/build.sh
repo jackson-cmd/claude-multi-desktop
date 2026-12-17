@@ -16,7 +16,7 @@ APP="$OUT/$NAME.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 for arch in arm64 x86_64; do
-  swiftc -O -swift-version 5 -target "$arch-apple-macos12" packaging/menubar/main.swift packaging/menubar/live.swift -o "$W/$EXE-$arch"
+  swiftc -O -swift-version 5 -target "$arch-apple-macos12" packaging/menubar/main.swift packaging/menubar/live.swift packaging/menubar/settings.swift -o "$W/$EXE-$arch"
 done
 lipo -create -output "$APP/Contents/MacOS/$EXE" "$W/$EXE-arm64" "$W/$EXE-x86_64"
 install -m 755 claude-multi-desktop "$APP/Contents/Resources/claude-multi-desktop"

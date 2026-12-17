@@ -11,7 +11,7 @@ let package = Package(
             name: "ClaudeMultiDesktopBar",
             path: ".",
             exclude: ["build.sh"],
-            sources: ["main.swift", "live.swift"]
+            sources: ["main.swift", "live.swift", "settings.swift"]
         ),
     ]
 )

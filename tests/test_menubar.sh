@@ -15,7 +15,7 @@ has() { if grep -qF -- "$2" <<< "$menu"; then ok "$1"; else bad "$1"; fi; }
 
 echo "menu bar app tests"
 mkdir -p "$T/bin"
-swiftc -O -swift-version 5 "$ROOT"/packaging/menubar/main.swift "$ROOT"/packaging/menubar/live.swift -o "$T/bin/bar" 2> "$T/build.log" || { cat "$T/build.log"; exit 1; }
+swiftc -O -swift-version 5 "$ROOT"/packaging/menubar/main.swift "$ROOT"/packaging/menubar/live.swift "$ROOT"/packaging/menubar/settings.swift -o "$T/bin/bar" 2> "$T/build.log" || { cat "$T/build.log"; exit 1; }
 cp "$TOOL" "$T/bin/claude-multi-desktop"   # the app runs the script found beside it when it is not inside an app
 
 export HOME="$T/home" CMD_APPS_DIR="$T/apps" CLAUDE_APP="$T/Claude.app" CMD_SYSTEM_APPS="$T/none"
@@ -61,7 +61,8 @@ has "and offers to ask Claude to check" "Check for Claude Updates  ⌘U"
 has "an open account with its usage and a shortcut" "5-hour 31% · week 57% · recorded"
 has "an account opened another way is listed too" "Claude Old Team"
 has "quit submenu lists the open accounts" "Quit All Accounts"
-has "the display can be changed" "✓ Weekly usage"
+has "Settings open from the menu" "Settings…  ⌘,"
+has "holding option turns an account into Edit" "⌥ Edit Claude Work…"
 has "an account that has not logged in says so" "closed · not signed in, click to log in"
 has "accounts can be added from the menu" "Add Account…  ⌘N"
 has "with no session running the menu says so" "No Claude Code sessions are running  (disabled)"
@@ -82,6 +83,21 @@ has "option-click copies a take-over request" '⌥ Copy “Take over from blog r
 has "two sessions with one name are pointed out" "release notes  idle · 2 sessions share this name, rename one"
 has "the submenu says what a click does" "Click copies a session’s name.  (disabled)"
 has "and what an option-click does" "⌥-click copies a take-over request.  (disabled)"
+
+# The Settings window, printed pane by pane.
+settings="$("$T/bin/bar" --print-settings)"
+hs() { if grep -qF -- "$2" <<< "$settings"; then ok "$1"; else bad "$1"; fi; }
+hs "Settings lists every account with its state" "-- Claude Work  [list: Open · 57% this week]"
+hs "an account made here can be renamed" "{Work}"
+hs "and given another icon style" "*Letter* | Claude | Picture…"
+hs "and removed" "[Remove Account…]"
+hs "an account that has not logged in says how to log in" \
+  "log in with your email address and the code Claude emails you, not Continue with Google"
+hs "an account whose launcher was removed can get one again" "[Make a Launcher…]"
+hs "or have its sign-in and chats deleted" "[Delete Account Data…]"
+hs "General sets what the menu bar shows" "<Weekly usage>"
+hs "and checks the launchers" "[Check and Repair]"
+hs "About links to the guide" "[Guide]"
 
 STAGE="$HOME/Library/Caches/local.test.claude.ShipIt/update.Zz9/Claude.app"
 mkdir -p "$STAGE/Contents/MacOS"; cp "$CLAUDE_APP/Contents/MacOS/Claude" "$STAGE/Contents/MacOS/"; write_info "$STAGE" 1.10.0

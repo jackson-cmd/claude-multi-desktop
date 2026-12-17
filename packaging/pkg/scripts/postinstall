@@ -1,0 +1,14 @@
+#!/bin/sh
+# Runs as root once the files are in place. Earlier releases also installed "Claude Multi Desktop.app", a small
+# window app; the menu bar app does everything it did, so that one goes. Then the menu bar app (re)starts for the
+# person at the screen, so an update runs the new version and a first install shows its Settings window.
+old="/Applications/Claude Multi Desktop.app"
+id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$old/Contents/Info.plist" 2>/dev/null || true)"
+if [ "$id" = "io.github.jackson-cmd.claude-multi-desktop.app" ]; then rm -rf "$old"; fi
+
+user="$(stat -f%Su /dev/console 2>/dev/null || true)"
+if [ -n "$user" ] && [ "$user" != root ] && [ "$user" != loginwindow ]; then
+  pkill -x ClaudeMultiDesktopBar 2>/dev/null && sleep 1
+  launchctl asuser "$(id -u "$user")" sudo -u "$user" open -a "/Applications/Claude Multi Desktop Bar.app" || true
+fi
+exit 0

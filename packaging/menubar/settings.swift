@@ -1,0 +1,1019 @@
+// The Settings window of Claude Multi Desktop Bar: every account with its name, icon, sign-in and folder, where an
+// account is renamed, restyled or removed; the app's own preferences; and where the project lives. Everything it
+// changes goes through the bundled claude-multi-desktop script, as the command line would.
+// Unofficial; not affiliated with Anthropic. https://github.com/jackson-cmd/claude-multi-desktop  ·  MIT License
+import AppKit
+import UniformTypeIdentifiers
+
+/// Marks the checkboxes, so that printSettings can show them as boxes.
+let checkboxID = NSUserInterfaceItemIdentifier("checkbox")
+
+func checkbox(_ title: String) -> NSButton {
+    let b = NSButton(checkboxWithTitle: title, target: nil, action: nil)
+    b.identifier = checkboxID
+    return b
+}
+
+/// The colours the script picks from for a new launcher, in its order.
+let launcherPalette = ["3B6FD8", "2E9D6A", "7A5AE0", "1F9AA8", "D2504B", "C98A12", "C8508A", "5C6470"]
+
+let signInTip = "Log in with your email address and the code Claude emails you, not Continue with Google: Google " +
+    "finishes in your browser, and its answer can land in another account's window. You log in once; after that " +
+    "the account stays signed in."
+
+func hex(of c: NSColor) -> String? {
+    guard let s = c.usingColorSpace(.sRGB) else { return nil }
+    func byte(_ v: CGFloat) -> Int { max(0, min(255, Int((v * 255).rounded()))) }
+    return String(format: "%02X%02X%02X", byte(s.redComponent), byte(s.greenComponent), byte(s.blueComponent))
+}
+
+func label(_ text: String, size: CGFloat = NSFont.systemFontSize, weight: NSFont.Weight = .regular,
+           secondary: Bool = false, wraps: Bool = false) -> NSTextField {
+    let l = wraps ? NSTextField(wrappingLabelWithString: text) : NSTextField(labelWithString: text)
+    l.font = NSFont.systemFont(ofSize: size, weight: weight)
+    if secondary { l.textColor = .secondaryLabelColor }
+    l.isSelectable = wraps
+    return l
+}
+
+func small(_ text: String) -> NSTextField {
+    label(text, size: NSFont.smallSystemFontSize, secondary: true, wraps: true)
+}
+
+func hstack(_ views: [NSView], spacing: CGFloat = 8) -> NSStackView {
+    let s = NSStackView(views: views)
+    s.orientation = .horizontal
+    s.alignment = .centerY
+    s.spacing = spacing
+    return s
+}
+
+func button(_ title: String, _ target: AnyObject, _ action: Selector) -> NSButton {
+    let b = NSButton(title: title, target: target, action: action)
+    b.bezelStyle = .rounded
+    return b
+}
+
+/// A round colour button; the launcher's current colour has a ring.
+final class Swatch: NSButton {
+    var hex = ""
+    var chosen = false
+
+    convenience init(hex: String, target: AnyObject, action: Selector) {
+        self.init(frame: NSRect(x: 0, y: 0, width: 22, height: 22))
+        self.hex = hex
+        self.target = target
+        self.action = action
+        isBordered = false
+        title = ""
+        toolTip = "#" + hex
+        setButtonType(.momentaryChange)
+        widthAnchor.constraint(equalToConstant: 22).isActive = true
+        heightAnchor.constraint(equalToConstant: 22).isActive = true
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let dot = bounds.insetBy(dx: 4, dy: 4)
+        claudeColor(fromHex: hex).withAlphaComponent(isEnabled ? 1 : 0.35).setFill()
+        NSBezierPath(ovalIn: dot).fill()
+        if chosen {
+            NSColor.labelColor.setStroke()
+            let ring = NSBezierPath(ovalIn: bounds.insetBy(dx: 1, dy: 1))
+            ring.lineWidth = 1.5
+            ring.stroke()
+        }
+    }
+}
+
+/// The fields of Add Account…: a name, an icon style, how to log in, and (when other accounts are open) whether to
+/// close them while logging in.
+struct AddAccountForm {
+    let view = NSStackView()
+    let field = NSTextField()
+    let icon = NSPopUpButton()
+    let closeOthers = checkbox("Close the other accounts while I log in")
+
+    init(othersOpen: Bool) {
+        let width: CGFloat = 340
+        view.orientation = .vertical
+        view.alignment = .leading
+        view.spacing = 8
+        field.placeholderString = "Work"
+        icon.addItems(withTitles: ["Coloured letter", "Claude icon with a letter badge"])
+        let tip = small(signInTip)
+        view.addArrangedSubview(field)
+        view.addArrangedSubview(hstack([label("Icon:"), icon]))
+        view.addArrangedSubview(tip)
+        closeOthers.state = .off
+        var last: NSView = tip
+        if othersOpen {
+            let hint = small("If the login still lands in another account's window, use this. They quit as with ⌘Q " +
+                             "and open again once you are logged in.")
+            view.addArrangedSubview(closeOthers)
+            view.addArrangedSubview(hint)
+            last = hint
+        }
+        for v in [field, tip, last] { v.widthAnchor.constraint(equalToConstant: width).isActive = true }
+        view.layoutSubtreeIfNeeded()
+        view.frame = NSRect(origin: .zero, size: view.fittingSize)
+    }
+}
+
+// MARK: - The window
+
+final class SettingsWindow: NSWindowController, NSWindowDelegate {
+    unowned let bar: Controller
+    let tabs = NSTabViewController()
+    let accounts: AccountsPane
+    let general: GeneralPane
+    let about = AboutPane()
+
+    init(bar: Controller) {
+        self.bar = bar
+        accounts = AccountsPane(bar: bar)
+        general = GeneralPane(bar: bar)
+        tabs.tabStyle = .toolbar
+        let panes: [(NSViewController, String, String)] = [
+            (accounts, "Accounts", "person.2"), (general, "General", "gearshape"), (about, "About", "info.circle"),
+        ]
+        for (vc, title, symbol) in panes {
+            let item = NSTabViewItem(viewController: vc)
+            item.label = title
+            item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
+            tabs.addTabViewItem(item)
+        }
+        let window = NSWindow(contentViewController: tabs)
+        window.styleMask = [.titled, .closable, .miniaturizable]
+        window.toolbarStyle = .preference
+        window.isReleasedWhenClosed = false
+        super.init(window: window)
+        window.delegate = self
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    /// Show the window, on the Accounts pane with that account selected when a folder is given.
+    func show(select folder: String? = nil) {
+        installEditMenu()
+        if let f = folder {
+            tabs.selectedTabViewItemIndex = 0
+            accounts.selected = f
+        }
+        reload()
+        if window?.isVisible != true { window?.center() }
+        NSApp.activate(ignoringOtherApps: true)
+        window?.makeKeyAndOrderFront(nil)
+    }
+
+    func reload() {
+        accounts.reload()
+        general.reload()
+    }
+
+    /// The app has no menu bar of its own, so ⌘C, ⌘V, ⌘A and ⌘W would do nothing in this window without these.
+    func installEditMenu() {
+        guard NSApp.mainMenu == nil else { return }
+        let main = NSMenu()
+        let appItem = NSMenuItem(); main.addItem(appItem)
+        let appMenu = NSMenu(); appItem.submenu = appMenu
+        appMenu.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let editItem = NSMenuItem(); main.addItem(editItem)
+        let edit = NSMenu(title: "Edit"); editItem.submenu = edit
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        NSApp.mainMenu = main
+    }
+}
+
+// MARK: - Accounts
+
+final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDelegate, NSTextFieldDelegate {
+    unowned let bar: Controller
+    let table = NSTableView()
+    let detail = NSStackView()
+    let addRemove = NSSegmentedControl()
+    var selected: String?           // the selected account's folder, which a rename does not change
+    var working: String?            // "Renaming…" while a command runs for the selected account
+    var shownSignature = ""         // what the detail shows, so a refresh rebuilds it only when something changed
+    var nameField: NSTextField?
+    var renameButton: NSButton?
+    var colorTimer: Timer?
+
+    init(bar: Controller) {
+        self.bar = bar
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    var rows: [Account] { bar.snap.accounts }
+    var current: Account? { rows.first { $0.folder == selected } }
+    var defaultFolder: String { NSHomeDirectory() + "/Library/Application Support/Claude" }
+
+    override func loadView() {
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: 740, height: 500))
+        preferredContentSize = root.frame.size
+
+        let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("account"))
+        column.width = 216
+        table.addTableColumn(column)
+        table.headerView = nil
+        table.rowHeight = 46
+        table.style = .inset
+        table.dataSource = self
+        table.delegate = self
+        let scroll = NSScrollView()
+        scroll.documentView = table
+        scroll.hasVerticalScroller = true
+        scroll.borderType = .bezelBorder
+
+        addRemove.segmentCount = 2
+        addRemove.setImage(NSImage(named: NSImage.addTemplateName), forSegment: 0)
+        addRemove.setImage(NSImage(named: NSImage.removeTemplateName), forSegment: 1)
+        addRemove.setToolTip("Add an account", forSegment: 0)
+        addRemove.setToolTip("Remove the selected account", forSegment: 1)
+        addRemove.trackingMode = .momentary
+        addRemove.segmentStyle = .smallSquare
+        addRemove.target = self
+        addRemove.action = #selector(addOrRemove(_:))
+
+        detail.orientation = .vertical
+        detail.alignment = .leading
+        detail.spacing = 10
+
+        for v in [scroll, addRemove, detail] as [NSView] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            root.addSubview(v)
+        }
+        NSLayoutConstraint.activate([
+            scroll.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 20),
+            scroll.topAnchor.constraint(equalTo: root.topAnchor, constant: 20),
+            scroll.widthAnchor.constraint(equalToConstant: 230),
+            scroll.bottomAnchor.constraint(equalTo: addRemove.topAnchor, constant: -1),
+            addRemove.leadingAnchor.constraint(equalTo: scroll.leadingAnchor),
+            addRemove.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -20),
+            detail.leadingAnchor.constraint(equalTo: scroll.trailingAnchor, constant: 24),
+            detail.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -24),
+            detail.topAnchor.constraint(equalTo: root.topAnchor, constant: 20),
+            detail.bottomAnchor.constraint(lessThanOrEqualTo: root.bottomAnchor, constant: -20),
+        ])
+        view = root
+    }
+
+    // MARK: list
+
+    func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
+
+    func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
+        let a = rows[row]
+        let cell = NSTableCellView()
+        let image = NSImageView(image: icon(of: a))
+        image.imageScaling = .scaleProportionallyUpOrDown
+        let name = label(a.title, weight: .medium)
+        let sub = label(subtitle(a), size: NSFont.smallSystemFontSize, secondary: true)
+        name.lineBreakMode = .byTruncatingTail
+        sub.lineBreakMode = .byTruncatingTail
+        let texts = NSStackView(views: [name, sub])
+        texts.orientation = .vertical
+        texts.alignment = .leading
+        texts.spacing = 1
+        let row = hstack([image, texts])
+        row.translatesAutoresizingMaskIntoConstraints = false
+        cell.addSubview(row)
+        cell.textField = name
+        cell.imageView = image
+        NSLayoutConstraint.activate([
+            image.widthAnchor.constraint(equalToConstant: 30), image.heightAnchor.constraint(equalToConstant: 30),
+            row.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2),
+            row.trailingAnchor.constraint(lessThanOrEqualTo: cell.trailingAnchor, constant: -2),
+            row.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+        ])
+        return cell
+    }
+
+    func tableViewSelectionDidChange(_ notification: Notification) {
+        let r = table.selectedRow
+        guard r >= 0, r < rows.count else { return }
+        if selected != rows[r].folder {
+            selected = rows[r].folder
+            shownSignature = ""
+            showDetail()
+        }
+    }
+
+    func subtitle(_ a: Account) -> String {
+        if a.state == "broken" { return "Launcher broken" }
+        if bar.signedIn[a.folder] == false { return "Not signed in" }
+        var parts = [a.isOpen ? "Open" : "Closed"]
+        let u = bar.shown(a)
+        if let w = u.week { parts.append("\(w)% this week") } else if let f = u.fiveHour { parts.append("\(f)% of 5 hours") }
+        return parts.joined(separator: " · ")
+    }
+
+    /// The launcher's own icon file, read fresh so that a new icon shows at once; Claude's icon when no launcher.
+    func icon(of a: Account) -> NSImage {
+        if !a.launcher.isEmpty {
+            if let img = NSImage(contentsOfFile: a.launcher + "/Contents/Resources/icon.icns") { return img }
+            return NSWorkspace.shared.icon(forFile: a.launcher)
+        }
+        if !bar.snap.claudePath.isEmpty { return NSWorkspace.shared.icon(forFile: bar.snap.claudePath) }
+        return NSImage(named: NSImage.applicationIconName) ?? NSImage()
+    }
+
+    func reload() {
+        guard isViewLoaded else { return }
+        if selected == nil || current == nil { selected = rows.first?.folder; shownSignature = "" }
+        table.reloadData()
+        if let i = rows.firstIndex(where: { $0.folder == selected }) {
+            table.selectRowIndexes(IndexSet(integer: i), byExtendingSelection: false)
+        }
+        addRemove.setEnabled(working == nil && !bar.snap.claudePath.isEmpty, forSegment: 0)
+        addRemove.setEnabled(working == nil && current.map(canRemove) == true, forSegment: 1)
+        showDetail()
+    }
+
+    // MARK: detail
+
+    func signature(_ a: Account?) -> String {
+        guard let a = a else { return "none \(working ?? "")" }
+        return [a.name, a.state, a.launcher, a.icon, a.colorHex, "\(a.ours)", subtitle(a),
+                "\(bar.signedIn[a.folder] ?? true)", working ?? ""].joined(separator: "|")
+    }
+
+    func showDetail() {
+        let sig = signature(current)
+        if sig == shownSignature { return }
+        // Do not pull the name out from under someone who is typing a new one.
+        if let f = nameField, let editor = f.currentEditor(), view.window?.firstResponder === editor,
+           f.stringValue != current?.name, working == nil { return }
+        shownSignature = sig
+        for v in detail.arrangedSubviews { detail.removeArrangedSubview(v); v.removeFromSuperview() }
+        nameField = nil
+        renameButton = nil
+        guard let a = current else {
+            detail.addArrangedSubview(label("No accounts yet", size: 17, weight: .semibold))
+            detail.addArrangedSubview(small("Click + to add one. A launcher “Claude NAME” is made in ~/Applications, " +
+                                            "and its window opens for you to log in."))
+            return
+        }
+        let idle = working == nil
+
+        // Header: icon, name, state, and what can be done right away.
+        let big = NSImageView(image: icon(of: a))
+        big.imageScaling = .scaleProportionallyUpOrDown
+        big.widthAnchor.constraint(equalToConstant: 56).isActive = true
+        big.heightAnchor.constraint(equalToConstant: 56).isActive = true
+        let title = label(a.title, size: 18, weight: .semibold)
+        let state = label(headerState(a), secondary: true)
+        let heads = NSStackView(views: [title, state])
+        heads.orientation = .vertical
+        heads.alignment = .leading
+        heads.spacing = 2
+        let open = button(a.isOpen ? "Bring to Front" : "Open", self, #selector(openAccount))
+        open.isEnabled = idle && a.state != "broken"
+        let quit = button("Quit", self, #selector(quitAccount))
+        quit.isEnabled = idle && a.isOpen
+        detail.addArrangedSubview(hstack([big, heads], spacing: 12))
+        detail.addArrangedSubview(hstack([open, quit]))
+        if let w = working {
+            let spin = NSProgressIndicator()
+            spin.style = .spinning
+            spin.controlSize = .small
+            spin.startAnimation(nil)
+            detail.addArrangedSubview(hstack([spin, label(w, secondary: true)]))
+        }
+
+        if bar.signedIn[a.folder] == false {
+            detail.addArrangedSubview(signInBox(a))
+        }
+        if a.state == "broken" {
+            detail.addArrangedSubview(small("Its launcher opens a Claude.app that is no longer there. Choose Check " +
+                                            "and Repair in General to fix it."))
+        }
+
+        if a.ours {
+            addNameSection(a, idle: idle)
+            addIconSection(a, idle: idle)
+        } else if !a.launcher.isEmpty {
+            detail.addArrangedSubview(sectionTitle("Name and icon"))
+            detail.addArrangedSubview(small("\(a.launcher.replacingOccurrences(of: NSHomeDirectory(), with: "~")) was " +
+                "not made by this app. Replace it with one made here to rename it and change its icon; the account " +
+                "and its sign-in stay as they are."))
+            let replace = button("Replace with an Editable Launcher…", self, #selector(replaceHandMade))
+            replace.isEnabled = idle && (a.folder == defaultFolder || a.folder.hasPrefix(defaultFolder + "-"))
+            detail.addArrangedSubview(replace)
+        } else {
+            detail.addArrangedSubview(sectionTitle("Launcher"))
+            detail.addArrangedSubview(small(a.folder == defaultFolder ?
+                "This is the account Claude opens the normal way. Make a launcher to give it a name and an icon and to " +
+                "open it while other accounts are open." :
+                "No launcher opens this account: its launcher was removed, and its sign-in and chats were kept. Make " +
+                "one to use it again."))
+            let make = button("Make a Launcher…", self, #selector(makeLauncher))
+            make.isEnabled = idle
+            detail.addArrangedSubview(make)
+        }
+
+        detail.addArrangedSubview(sectionTitle("Sign-in and chats"))
+        let path = label(a.folder.replacingOccurrences(of: NSHomeDirectory(), with: "~"), secondary: true)
+        path.isSelectable = true
+        path.lineBreakMode = .byTruncatingMiddle
+        path.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let reveal = button("Show in Finder", self, #selector(showFolder))
+        reveal.controlSize = .small
+        reveal.isEnabled = FileManager.default.fileExists(atPath: a.folder)
+        detail.addArrangedSubview(hstack([path, reveal]))
+
+        if a.ours || a.launcher.isEmpty {
+            let remove = button(a.ours ? "Remove Account…" : "Delete Account Data…", self, #selector(removeAccount))
+            remove.isEnabled = idle && canRemove(a)
+            let spacer = NSView()
+            spacer.heightAnchor.constraint(equalToConstant: 4).isActive = true
+            detail.addArrangedSubview(spacer)
+            detail.addArrangedSubview(remove)
+            if !canRemove(a) {
+                detail.addArrangedSubview(small(a.folder == defaultFolder ?
+                    "Claude's own account is never deleted here." :
+                    "Only launchers made by this app are removed here."))
+            }
+        }
+        for v in detail.arrangedSubviews where v is NSTextField {
+            v.widthAnchor.constraint(lessThanOrEqualTo: detail.widthAnchor).isActive = true
+        }
+    }
+
+    func headerState(_ a: Account) -> String {
+        var parts = [a.state == "broken" ? "Launcher broken" : a.isOpen ? "Open" : "Closed"]
+        parts.append(bar.signedIn[a.folder] == false ? "not signed in" : "signed in")
+        let u = bar.shown(a)
+        if let f = u.fiveHour { parts.append("5-hour \(f)%") }
+        if let w = u.week { parts.append("week \(w)%") }
+        return parts.joined(separator: " · ")
+    }
+
+    func sectionTitle(_ text: String) -> NSTextField {
+        let l = label(text, size: NSFont.smallSystemFontSize, weight: .semibold, secondary: true)
+        let spaced = NSMutableAttributedString(string: text.uppercased(), attributes: [
+            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize - 1, weight: .semibold),
+            .foregroundColor: NSColor.secondaryLabelColor, .kern: 0.6,
+        ])
+        l.attributedStringValue = spaced
+        return l
+    }
+
+    func signInBox(_ a: Account) -> NSView {
+        let box = NSBox()
+        box.boxType = .custom
+        box.cornerRadius = 8
+        box.borderColor = NSColor.separatorColor
+        box.fillColor = NSColor.controlAccentColor.withAlphaComponent(0.08)
+        box.contentViewMargins = NSSize(width: 10, height: 8)
+        let envelope = NSImageView(image: NSImage(systemSymbolName: "envelope", accessibilityDescription: "Email") ??
+                                   NSImage())
+        envelope.contentTintColor = .controlAccentColor
+        let text = label("Not signed in yet. Click Open, then " + signInTip.prefix(1).lowercased() +
+                         signInTip.dropFirst(), size: NSFont.smallSystemFontSize, wraps: true)
+        let row = NSStackView(views: [envelope, text])
+        row.orientation = .horizontal
+        row.alignment = .top
+        row.spacing = 8
+        box.contentView = row
+        return box
+    }
+
+    func addNameSection(_ a: Account, idle: Bool) {
+        detail.addArrangedSubview(sectionTitle("Name"))
+        let field = NSTextField(string: a.name)
+        field.delegate = self
+        field.target = self
+        field.action = #selector(rename)
+        field.isEnabled = idle
+        field.widthAnchor.constraint(equalToConstant: 200).isActive = true
+        let go = button("Rename", self, #selector(rename))
+        go.isEnabled = false
+        nameField = field
+        renameButton = go
+        detail.addArrangedSubview(hstack([label("Claude", secondary: true), field, go]))
+        detail.addArrangedSubview(small("The launcher in ~/Applications is renamed; its sign-in and chats stay."))
+    }
+
+    func controlTextDidChange(_ obj: Notification) {
+        guard let f = nameField, let a = current else { return }
+        let new = f.stringValue.trimmingCharacters(in: .whitespaces)
+        renameButton?.isEnabled = working == nil && !new.isEmpty && new != a.name
+    }
+
+    func addIconSection(_ a: Account, idle: Bool) {
+        detail.addArrangedSubview(sectionTitle("Icon"))
+        let style = NSSegmentedControl(labels: ["Letter", "Claude", "Picture…"], trackingMode: .selectOne,
+                                       target: self, action: #selector(pickStyle(_:)))
+        style.selectedSegment = ["letter": 0, "claude": 1, "image": 2][a.icon] ?? 0
+        style.isEnabled = idle
+        detail.addArrangedSubview(style)
+        var swatches: [NSView] = []
+        let colorsOn = idle && a.icon != "image"
+        for h in launcherPalette {
+            let s = Swatch(hex: h, target: self, action: #selector(pickSwatch(_:)))
+            s.chosen = h == a.colorHex.uppercased()
+            s.isEnabled = colorsOn
+            swatches.append(s)
+        }
+        let well = NSColorWell()
+        well.color = a.color
+        well.target = self
+        well.action = #selector(pickWell(_:))
+        well.isEnabled = colorsOn
+        well.toolTip = "Any colour"
+        well.widthAnchor.constraint(equalToConstant: 38).isActive = true
+        well.heightAnchor.constraint(equalToConstant: 22).isActive = true
+        detail.addArrangedSubview(hstack(swatches + [well], spacing: 2))
+        let colours = ["letter": "The colour is the square's.", "claude": "The colour is the letter badge's.",
+                       "image": "A picture keeps its own colours."][a.icon] ?? ""
+        detail.addArrangedSubview(small(colours + " If the Dock still shows the old icon, remove the launcher from " +
+                                        "the Dock and drag it back."))
+    }
+
+    // MARK: actions
+
+    func canRemove(_ a: Account) -> Bool {
+        if a.ours { return true }
+        return a.launcher.isEmpty && a.folder != defaultFolder
+    }
+
+    /// Run the script for the selected account in the background, then refresh; a failure is shown in a sheet.
+    func run(_ doing: String, _ args: [String], then: ((Bool) -> Void)? = nil) {
+        working = doing
+        shownSignature = ""
+        reload()
+        DispatchQueue.global().async { [weak self] in
+            guard let self = self else { return }
+            let r = self.bar.tool.run(args)
+            DispatchQueue.main.async {
+                self.working = nil
+                self.shownSignature = ""
+                if r.status != 0 {
+                    let lines = r.output.components(separatedBy: "\n").filter { !$0.isEmpty }.suffix(4)
+                    self.sheet("That did not work", lines.joined(separator: "\n")
+                        .replacingOccurrences(of: "claude-multi-desktop: ", with: ""))
+                }
+                then?(r.status == 0)
+                self.reload()
+                self.bar.refresh()
+            }
+        }
+    }
+
+    func sheet(_ title: String, _ text: String) {
+        let a = NSAlert()
+        a.messageText = title
+        a.informativeText = text
+        if let w = view.window, w.isVisible { a.beginSheetModal(for: w) } else { a.runModal() }
+    }
+
+    @objc func openAccount() { if let a = current { bar.openOrFront(a) } }
+
+    @objc func quitAccount() { if let a = current { bar.quit(a) } }
+
+    @objc func showFolder() {
+        guard let a = current else { return }
+        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: a.folder)])
+    }
+
+    @objc func rename() {
+        guard let a = current, a.ours, working == nil, let f = nameField else { return }
+        let new = f.stringValue.trimmingCharacters(in: .whitespaces)
+        guard !new.isEmpty, new != a.name else { return }
+        run("Renaming to Claude \(new)…", ["rename", a.name, new])
+    }
+
+    @objc func pickStyle(_ sender: NSSegmentedControl) {
+        guard let a = current, a.ours, working == nil else { return }
+        switch sender.selectedSegment {
+        case 0 where a.icon != "letter": run("Drawing the icon…", ["icon", a.name, "--icon", "letter"])
+        case 1 where a.icon != "claude": run("Drawing the icon…", ["icon", a.name, "--icon", "claude"])
+        case 2:
+            let panel = NSOpenPanel()
+            panel.allowedContentTypes = [.image]
+            panel.message = "Choose a picture for Claude \(a.name)"
+            panel.prompt = "Use Picture"
+            let done: (NSApplication.ModalResponse) -> Void = { [weak self] r in
+                guard let self = self else { return }
+                if r == .OK, let url = panel.url {
+                    self.run("Drawing the icon…", ["icon", a.name, "--icon", url.path])
+                } else {
+                    self.shownSignature = ""
+                    self.showDetail()   // back to the style it has
+                }
+            }
+            if let w = view.window { panel.beginSheetModal(for: w, completionHandler: done) } else { done(panel.runModal()) }
+        default: break
+        }
+    }
+
+    @objc func pickSwatch(_ sender: Swatch) {
+        guard let a = current, a.ours, working == nil, sender.hex != a.colorHex.uppercased() else { return }
+        run("Drawing the icon…", ["icon", a.name, "--color", sender.hex])
+    }
+
+    /// The colour panel sends a change for every step of a drag, so wait until it rests before drawing the icon.
+    @objc func pickWell(_ sender: NSColorWell) {
+        colorTimer?.invalidate()
+        colorTimer = Timer.scheduledTimer(withTimeInterval: 0.8, repeats: false) { [weak self] _ in
+            guard let self = self, let a = self.current, a.ours, self.working == nil,
+                  let h = hex(of: sender.color), h != a.colorHex.uppercased() else { return }
+            self.run("Drawing the icon…", ["icon", a.name, "--color", h])
+        }
+    }
+
+    @objc func addOrRemove(_ sender: NSSegmentedControl) {
+        if sender.selectedSegment == 1 { removeAccount(); return }
+        let menu = NSMenu()
+        let new = NSMenuItem(title: "New Account…", action: #selector(newAccount), keyEquivalent: "")
+        new.target = self
+        menu.addItem(new)
+        let def = NSMenuItem(title: "Launcher for the Account You Already Use…", action: #selector(makeDefaultLauncher),
+                             keyEquivalent: "")
+        def.target = self
+        def.isEnabled = rows.contains { $0.folder == defaultFolder && $0.launcher.isEmpty }
+        def.toolTip = "Claude opened the normal way uses this account. A launcher gives it a name and an icon, and " +
+            "opens it while other accounts are open."
+        menu.autoenablesItems = false
+        menu.addItem(def)
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.height + 2), in: sender)
+    }
+
+    @objc func newAccount() { bar.addAccount() }
+
+    /// Make a launcher of ours for an account opened by a launcher made by hand, and move that one to the Trash.
+    @objc func replaceHandMade() {
+        guard let a = current, !a.ours, !a.launcher.isEmpty else { return }
+        let isDefault = a.folder == defaultFolder
+        let name = isDefault ? a.name : String(a.folder.dropFirst(defaultFolder.count + 1))
+        let ask = NSAlert()
+        ask.messageText = "Replace the launcher of \(a.title)?"
+        ask.informativeText = "A launcher “Claude \(name)” made by this app opens the same account, so its name and " +
+            "icon can be changed here. \(a.launcher.replacingOccurrences(of: NSHomeDirectory(), with: "~")) goes to " +
+            "the Trash. The account's sign-in and chats stay as they are."
+        ask.addButton(withTitle: "Replace")
+        ask.addButton(withTitle: "Cancel")
+        let old = URL(fileURLWithPath: a.launcher)
+        let go: (NSApplication.ModalResponse) -> Void = { [weak self] r in
+            guard r == .alertFirstButtonReturn else { return }
+            self?.run("Making Claude \(name)…", ["add", name] + (isDefault ? ["--default"] : [])) { ok in
+                guard ok else { return }
+                NSWorkspace.shared.recycle([old]) { _, error in
+                    if let e = error {
+                        self?.sheet("The old launcher is still there", "Move \(old.path) to the Trash yourself: " +
+                                    e.localizedDescription)
+                    }
+                }
+            }
+        }
+        if let w = view.window { ask.beginSheetModal(for: w, completionHandler: go) } else { go(ask.runModal()) }
+    }
+
+    @objc func makeDefaultLauncher() {
+        selected = defaultFolder
+        makeLauncher()
+    }
+
+    /// A launcher for an account that has none: the account Claude opens the normal way, or one whose launcher was
+    /// removed with its data kept.
+    @objc func makeLauncher() {
+        guard let a = current, a.launcher.isEmpty else { return }
+        let isDefault = a.folder == defaultFolder
+        if !isDefault {
+            run("Making Claude \(a.name)…", ["add", a.name])
+            return
+        }
+        let ask = NSAlert()
+        ask.messageText = "Name the account you already use"
+        ask.informativeText = "A launcher “Claude NAME” is made in ~/Applications for the account Claude opens the " +
+            "normal way. Its sign-in and chats stay as they are."
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        field.placeholderString = "Personal"
+        ask.accessoryView = field
+        ask.addButton(withTitle: "Make Launcher")
+        ask.addButton(withTitle: "Cancel")
+        ask.window.initialFirstResponder = field
+        let go: (NSApplication.ModalResponse) -> Void = { [weak self] r in
+            let name = field.stringValue.trimmingCharacters(in: .whitespaces)
+            guard r == .alertFirstButtonReturn, !name.isEmpty else { return }
+            self?.run("Making Claude \(name)…", ["add", name, "--default"])
+        }
+        if let w = view.window { ask.beginSheetModal(for: w, completionHandler: go) } else { go(ask.runModal()) }
+    }
+
+    /// Remove an account: its launcher, and with the box ticked its sign-in and chats too. An open account quits first.
+    @objc func removeAccount() {
+        guard let a = current, canRemove(a), working == nil else { return }
+        let hasLauncher = a.ours
+        let mayDelete = a.folder != defaultFolder
+        let ask = NSAlert()
+        ask.alertStyle = .warning
+        ask.messageText = hasLauncher ? "Remove \(a.title)?" : "Delete the sign-in and chats of \(a.title)?"
+        var text = hasLauncher ? "Its launcher is removed from ~/Applications." :
+            "No launcher opens this account any more. This deletes its folder from this Mac."
+        if a.isOpen { text += " It is open now, so it quits first, as with ⌘Q." }
+        text += " Claude Code sessions stay: every account shares ~/.claude."
+        ask.informativeText = text
+        let delete = checkbox("Also delete its sign-in and chats on this Mac")
+        delete.state = .off
+        if hasLauncher && mayDelete {
+            let box = NSStackView(views: [delete, small("Leave this off to keep them: the account stays listed here, " +
+                                                         "and a new launcher brings it back.")])
+            box.orientation = .vertical
+            box.alignment = .leading
+            box.spacing = 4
+            box.arrangedSubviews.last?.widthAnchor.constraint(equalToConstant: 300).isActive = true
+            box.layoutSubtreeIfNeeded()
+            box.frame = NSRect(origin: .zero, size: box.fittingSize)
+            ask.accessoryView = box
+        }
+        ask.addButton(withTitle: hasLauncher ? "Remove" : "Delete")
+        ask.addButton(withTitle: "Cancel")
+        ask.buttons[0].hasDestructiveAction = true
+        let go: (NSApplication.ModalResponse) -> Void = { [weak self] r in
+            guard let self = self, r == .alertFirstButtonReturn else { return }
+            let wipe = !hasLauncher || delete.state == .on
+            var args = ["remove", a.name]
+            if wipe { args += ["--delete-data", "--yes"] }
+            self.working = a.isOpen ? "Quitting \(a.title)…" : "Removing \(a.title)…"
+            self.shownSignature = ""
+            self.reload()
+            DispatchQueue.global().async {
+                let closed = quitAndWait(a.pids, seconds: 20)
+                DispatchQueue.main.async {
+                    self.working = nil
+                    guard closed else {
+                        self.shownSignature = ""
+                        self.reload()
+                        self.sheet("\(a.title) did not quit", "Close its window (answer it if it asks about unsaved " +
+                                   "work), then remove it again.")
+                        return
+                    }
+                    self.run(wipe ? "Deleting \(a.title)…" : "Removing \(a.title)…", args) { ok in
+                        if ok { self.selected = nil }
+                    }
+                }
+            }
+        }
+        if let w = view.window { ask.beginSheetModal(for: w, completionHandler: go) } else { go(ask.runModal()) }
+    }
+}
+
+/// Ask these processes to quit, as ⌘Q does, and wait until they have. True when none is left.
+func quitAndWait(_ pids: [pid_t], seconds: Double) -> Bool {
+    for pid in pids { kill(pid, SIGTERM) }
+    let until = Date().addingTimeInterval(seconds)
+    while Date() < until {
+        if pids.allSatisfy({ kill($0, 0) != 0 }) { return true }
+        Thread.sleep(forTimeInterval: 0.25)
+    }
+    return pids.allSatisfy { kill($0, 0) != 0 }
+}
+
+// MARK: - General
+
+final class GeneralPane: NSViewController {
+    unowned let bar: Controller
+    let shows = NSPopUpButton()
+    let live = checkbox("Ask claude.ai for live usage")
+    let login = checkbox("Open Claude Multi Desktop Bar at login")
+    let claude = label("", secondary: true)
+    let update = NSButton(title: "Check for Claude Updates", target: nil, action: nil)
+    let repair = NSButton(title: "Check and Repair", target: nil, action: nil)
+    let repairNote = small("")
+
+    init(bar: Controller) {
+        self.bar = bar
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    override func loadView() {
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: 740, height: 500))
+        preferredContentSize = root.frame.size
+        shows.addItems(withTitles: BarShows.allCases.map { $0.label })
+        shows.target = self
+        shows.action = #selector(pickShows)
+        for (b, sel) in [(live, #selector(toggleLive)), (login, #selector(toggleLogin)),
+                         (update, #selector(claudeUpdate)), (repair, #selector(runRepair))] {
+            b.target = self
+            b.action = sel
+        }
+        update.bezelStyle = .rounded
+        repair.bezelStyle = .rounded
+        claude.isSelectable = true
+        claude.lineBreakMode = .byTruncatingMiddle
+        let width: CGFloat = 400
+        let liveNote = small("Reads the sign-in Claude Desktop saved for each account (macOS asks once; click Always " +
+            "Allow) and asks claude.ai for its usage every five minutes. The sign-in never leaves this Mac except " +
+            "for that request. When off, the menu shows what Claude last recorded.")
+        let loginNote = small("Starts with your Mac, so usage and sessions are always one click away.")
+        repairNote.stringValue = "Finds launchers whose Claude.app has moved and fixes them, and lists account " +
+            "folders that lost their launcher."
+        for v in [liveNote, loginNote, repairNote, claude] {
+            v.widthAnchor.constraint(equalToConstant: width).isActive = true
+        }
+        let grid = NSGridView(views: [
+            [label("Menu bar shows:"), shows],
+            [NSGridCell.emptyContentView, NSGridCell.emptyContentView],
+            [label("Usage:"), live],
+            [NSGridCell.emptyContentView, liveNote],
+            [label("Startup:"), login],
+            [NSGridCell.emptyContentView, loginNote],
+            [NSGridCell.emptyContentView, NSGridCell.emptyContentView],
+            [label("Claude:"), claude],
+            [NSGridCell.emptyContentView, update],
+            [label("Launchers:"), repair],
+            [NSGridCell.emptyContentView, repairNote],
+        ])
+        grid.column(at: 0).xPlacement = .trailing
+        grid.rowAlignment = .firstBaseline
+        grid.rowSpacing = 8
+        grid.columnSpacing = 10
+        for r in [1, 6] { grid.row(at: r).height = 8 }
+        grid.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(grid)
+        NSLayoutConstraint.activate([
+            grid.topAnchor.constraint(equalTo: root.topAnchor, constant: 28),
+            grid.centerXAnchor.constraint(equalTo: root.centerXAnchor, constant: -30),
+        ])
+        view = root
+        reload()
+    }
+
+    func reload() {
+        guard isViewLoaded else { return }
+        shows.selectItem(at: BarShows.allCases.firstIndex(of: bar.barShows) ?? 0)
+        live.state = bar.liveOn ? .on : .off
+        login.state = LoginItem.isOn ? .on : .off
+        let snap = bar.snap
+        claude.stringValue = snap.claudePath.isEmpty ? "Claude.app not found" :
+            "Claude \(snap.version) at \(snap.claudePath.replacingOccurrences(of: NSHomeDirectory(), with: "~"))"
+        update.title = snap.update.isEmpty ? "Check for Claude Updates" : "Update Claude to \(snap.update)…"
+        update.isEnabled = bar.busy == nil && !snap.claudePath.isEmpty
+        repair.isEnabled = bar.busy == nil
+    }
+
+    @objc func pickShows() {
+        bar.barShows = BarShows.allCases[max(0, shows.indexOfSelectedItem)]
+    }
+
+    @objc func toggleLive() {
+        bar.liveOn = live.state == .on
+        bar.drawBar(); bar.buildMenu()
+        if bar.liveOn { bar.refreshLive() }
+    }
+
+    @objc func toggleLogin() {
+        LoginItem.set(login.state == .on)
+        bar.buildMenu()
+    }
+
+    @objc func claudeUpdate() {
+        if bar.snap.update.isEmpty { bar.checkForUpdates() } else { bar.updateClaude() }
+    }
+
+    @objc func runRepair() {
+        repair.isEnabled = false
+        repairNote.stringValue = "Checking…"
+        DispatchQueue.global().async { [weak self] in
+            guard let self = self else { return }
+            let r = self.bar.tool.run(["doctor", "--fix"])
+            DispatchQueue.main.async {
+                self.repairNote.stringValue = r.output.trimmingCharacters(in: .whitespacesAndNewlines)
+                    .replacingOccurrences(of: NSHomeDirectory(), with: "~")
+                self.repair.isEnabled = true
+                self.bar.refresh()
+            }
+        }
+    }
+}
+
+// MARK: - About
+
+final class AboutPane: NSViewController {
+    let site = "https://jackson-cmd.github.io/claude-multi-desktop/"
+    let repo = "https://github.com/jackson-cmd/claude-multi-desktop"
+
+    override func loadView() {
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: 740, height: 500))
+        preferredContentSize = root.frame.size
+        let icon = NSImageView(image: NSApp.applicationIconImage ?? NSImage())
+        icon.widthAnchor.constraint(equalToConstant: 72).isActive = true
+        icon.heightAnchor.constraint(equalToConstant: 72).isActive = true
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        let what = label("Run several Claude Desktop accounts side by side on one Mac. Every account shares one " +
+                         "Claude Code setup, so sessions in different accounts can message each other.", wraps: true)
+        what.alignment = .center
+        what.widthAnchor.constraint(equalToConstant: 420).isActive = true
+        let links = hstack([button("Guide", self, #selector(openGuide)), button("GitHub", self, #selector(openRepo)),
+                            button("Report a Problem", self, #selector(openIssue))])
+        let fine = small("Unofficial; not affiliated with Anthropic. MIT License. For accounts you are entitled to " +
+                         "use; not a way around usage limits.")
+        fine.alignment = .center
+        fine.widthAnchor.constraint(equalToConstant: 420).isActive = true
+        let stack = NSStackView(views: [icon, label("Claude Multi Desktop Bar", size: 18, weight: .semibold),
+                                        label(version.map { "Version \($0)" } ?? "Development build", secondary: true),
+                                        what, links, fine])
+        stack.orientation = .vertical
+        stack.alignment = .centerX
+        stack.spacing = 10
+        stack.setCustomSpacing(18, after: what)
+        stack.setCustomSpacing(18, after: links)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.centerXAnchor.constraint(equalTo: root.centerXAnchor),
+            stack.topAnchor.constraint(equalTo: root.topAnchor, constant: 36),
+        ])
+        view = root
+    }
+
+    @objc func openGuide() { NSWorkspace.shared.open(URL(string: site)!) }
+    @objc func openRepo() { NSWorkspace.shared.open(URL(string: repo)!) }
+    @objc func openIssue() { NSWorkspace.shared.open(URL(string: repo + "/issues/new/choose")!) }
+}
+
+// MARK: - For tests: print or draw the window without showing it
+
+/// Prints what each pane shows, one account at a time, then returns: for tests, and for a look without a screen.
+func printSettings(_ c: Controller) {
+    let w = SettingsWindow(bar: c)
+    func dump(_ v: NSView, _ indent: String) {
+        if v.isHidden { return }
+        var line: String?
+        switch v {
+        case let s as Swatch: line = (s.chosen ? "(●" : "(") + s.hex + ")" + (s.isEnabled ? "" : " (disabled)")
+        case let p as NSPopUpButton: line = "<\(p.titleOfSelectedItem ?? "")>"
+        case let b as NSButton:
+            let isBox = b.identifier == checkboxID
+            line = (isBox ? (b.state == .on ? "[x] " : "[ ] ") + b.title : "[\(b.title)]") +
+                (b.isEnabled ? "" : " (disabled)")
+        case let s as NSSegmentedControl:
+            line = (0..<s.segmentCount).map { i -> String in
+                let t = s.label(forSegment: i) ?? (i == 0 ? "+" : "-")
+                return s.selectedSegment == i && s.trackingMode == .selectOne ? "*\(t)*" : t
+            }.joined(separator: " | ") + (s.isEnabled ? "" : " (disabled)")
+        case let t as NSTextField where !t.stringValue.isEmpty:
+            line = t.isEditable ? "{\(t.stringValue)}" : t.stringValue
+        case is NSColorWell: line = "(colour well)"
+        default: break
+        }
+        if let l = line { print(indent + l.replacingOccurrences(of: "\n", with: "\n" + indent)) }
+        if v is NSControl && !(v is NSTextField) { return }
+        for s in v.subviews { dump(s, indent) }
+    }
+    _ = w.general.view
+    _ = w.about.view
+    _ = w.accounts.view
+    print("== Accounts")
+    for a in c.snap.accounts {
+        w.accounts.selected = a.folder
+        w.accounts.shownSignature = ""
+        w.accounts.reload()
+        print("-- \(a.title)  [list: \(w.accounts.subtitle(a))]")
+        dump(w.accounts.detail, "  ")
+    }
+    print("-- + / -")
+    dump(w.accounts.addRemove, "  ")
+    print("== General")
+    dump(w.general.view, "  ")
+    print("== About")
+    dump(w.about.view, "  ")
+}
+
+/// Draws each pane (each account on its own) to PNG files in a folder: for a look at the window without a screen.
+func renderSettings(_ c: Controller, into folder: String) {
+    NSApp.appearance = NSAppearance(named: .aqua)
+    let w = SettingsWindow(bar: c)
+    try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+    func draw(_ v: NSView, _ name: String) {
+        let holder = NSWindow(contentRect: v.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        holder.contentView = v
+        v.layoutSubtreeIfNeeded()
+        guard let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { return }
+        v.cacheDisplay(in: v.bounds, to: rep)
+        try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: folder + "/" + name))
+        print(folder + "/" + name)
+    }
+    for (i, a) in c.snap.accounts.enumerated() {
+        w.accounts.selected = a.folder
+        w.accounts.shownSignature = ""
+        _ = w.accounts.view
+        w.accounts.reload()
+        draw(w.accounts.view, "accounts-\(i + 1).png")
+    }
+    w.general.reload()
+    draw(w.general.view, "general.png")
+    let form = AddAccountForm(othersOpen: true)
+    form.view.frame.size.width += 40
+    draw(form.view, "add-account.png")
+    draw(w.about.view, "about.png")
+}
