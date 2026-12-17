@@ -14,7 +14,6 @@ brew install jackson-cmd/tap/claude-multi-desktop
 
 - **Mac installer:** \`claude-multi-desktop-$v.pkg\` below installs the command, the Claude Multi Desktop app and the Claude Multi Desktop Bar menu bar item.
 - **Disk image:** \`claude-multi-desktop-$v.dmg\` below; drag Claude Multi Desktop and Claude Multi Desktop Bar to Applications and double-click them.
-- **npm:** \`npx claude-multi-desktop add Work\`
 - **PyPI:** \`uvx claude-multi-desktop add Work\` or \`pipx install claude-multi-desktop\`
 - **Claude Code plugin:** \`/plugin marketplace add jackson-cmd/claude-multi-desktop\`, then \`/plugin install account-handoff@multi-desktop\`
 

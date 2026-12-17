@@ -27,7 +27,7 @@ claude-multi-desktop add Main --default  # a launcher for the account you alread
 
 You now have **Claude Work** and **Claude Main** in `~/Applications`, where Spotlight, Launchpad and the Dock find them. Click whichever account you want; both stay open side by side. While another account is open, the normal Claude icon only brings that window forward, so use **Claude Main** to open your first account. Each account signs in once, in its own window, and stays signed in after that.
 
-No Homebrew, or would you rather not use Terminal? [Install](#install) lists a Mac installer, a disk image with a double-click app, npm, PyPI and a Claude Code plugin.
+No Homebrew, or would you rather not use Terminal? [Install](#install) lists a Mac installer, a disk image with a double-click app, PyPI and a Claude Code plugin.
 
 ## What it does
 
@@ -47,7 +47,7 @@ It is one bash script you can read in five minutes. Each launcher opens the Clau
 
 ## Menu bar
 
-**Claude Multi Desktop Bar** puts a small item in the menu bar, such as `W 42% · P 61%`. It is free and open source under the same MIT license, with no license key, trial or account. It comes with the installer and the disk image: the installer puts it in `/Applications`, and from the disk image you drag it there. If you installed with Homebrew, npm or PyPI, take it from the disk image, or build it from a clone with `packaging/menubar/build.sh ~/Applications` (needs Xcode or the Command Line Tools).
+**Claude Multi Desktop Bar** puts a small item in the menu bar, such as `W 42% · P 61%`. It is free and open source under the same MIT license, with no license key, trial or account. It comes with the installer and the disk image: the installer puts it in `/Applications`, and from the disk image you drag it there. If you installed with Homebrew or PyPI, take it from the disk image, or build it from a clone with `packaging/menubar/build.sh ~/Applications` (needs Xcode or the Command Line Tools).
 
 - **Usage at a glance.** Each open account's weekly or 5-hour usage. With **Live Usage from claude.ai** on, the figures are current, show when each limit resets and cost none of your usage; otherwise they are what Claude Desktop last recorded, dimmed when older than three hours.
 - **Switch accounts.** Click an account (or press ⌘1 to ⌘9) to bring its window forward or open it. Accounts from launchers you made by hand show up too.
@@ -147,7 +147,6 @@ Launchers go to `~/Applications`; set `CMD_APPS_DIR` to put them elsewhere. If C
 | **Homebrew** (shortest) | `brew install jackson-cmd/tap/claude-multi-desktop` |
 | **Mac installer (.pkg)** | Download the `.pkg` from the [latest release](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest) and open it. It installs the command to `/usr/local/bin` and the double-click app **Claude Multi Desktop** to `/Applications`. |
 | **Disk image (.dmg)** | Download the `.dmg` from the same release page and drag **Claude Multi Desktop** to Applications. You never need Terminal: the app asks for an account name, an icon style and a colour, makes the launcher and opens it, and can also open, quit, rename or remove launchers, install a Claude update and repair launchers. The menu bar item comes on the same disk image. |
-| **npm** | `npx claude-multi-desktop add Work` runs it without installing; `npm install -g claude-multi-desktop` installs the command |
 | **PyPI** | `uvx claude-multi-desktop add Work` runs it without installing; `pipx install claude-multi-desktop` (or `uv tool install`) installs the command |
 | **Claude Code plugin** | `/plugin marketplace add jackson-cmd/claude-multi-desktop`, then `/plugin install account-handoff@multi-desktop`. It adds the hand-over skill only, not the command. |
 
@@ -185,7 +184,7 @@ sudo pkgutil --forget io.github.jackson-cmd.claude-multi-desktop
 
 **The Claude Code plugin** adds one skill, `handoff` (also `/account-handoff:handoff`). It hands a task to a Claude Code session in another account using `ListAgents`, `SendMessage` and `claude-multi-desktop peers`, and relays the reply. It refuses to move work to another account because an account has hit a usage limit. Install the `claude-multi-desktop` command with one of the other methods.
 
-**GitHub Packages:** the npm package is also on [GitHub Packages](https://github.com/jackson-cmd/claude-multi-desktop/pkgs/npm/claude-multi-desktop) as `@jackson-cmd/claude-multi-desktop`. Installing from there needs a GitHub token, so the npm lines above are simpler.
+**GitHub Packages:** each release is also on [GitHub Packages](https://github.com/jackson-cmd/claude-multi-desktop/pkgs/npm/claude-multi-desktop) as the package `@jackson-cmd/claude-multi-desktop`. Installing from there needs Node.js and a GitHub token, so the methods above are simpler.
 
 **curl, without Homebrew:**
 
@@ -233,7 +232,7 @@ It checks that the update is signed by the same developer as your Claude.app, qu
 
 ### Updating claude-multi-desktop
 
-Run the same tool you installed with: `brew upgrade claude-multi-desktop`, a newer `.pkg` or `.dmg` from the [latest release](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest), `npm install -g claude-multi-desktop@latest`, `pipx upgrade claude-multi-desktop` (`uvx` always runs the latest), the same curl line, `git pull`, or `/plugin marketplace update multi-desktop` for the plugin. Launchers you already made keep working, because they only open Claude.app.
+Run the same tool you installed with: `brew upgrade claude-multi-desktop`, a newer `.pkg` or `.dmg` from the [latest release](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest), `pipx upgrade claude-multi-desktop` (`uvx` always runs the latest), the same curl line, `git pull`, or `/plugin marketplace update multi-desktop` for the plugin. Launchers you already made keep working, because they only open Claude.app. If you installed with npm before, the npm package stays at 0.1.2: run `npm uninstall -g claude-multi-desktop` and install with one of the methods in [Install](#install).
 
 ## Icons and names
 
