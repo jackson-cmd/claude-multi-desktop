@@ -47,7 +47,7 @@ It is one bash script you can read in five minutes. Each launcher opens the Clau
 
 ## Menu bar
 
-**Claude Multi Desktop Bar** puts a small item in the menu bar, such as `W 42% · P 61%`. It is free and open source under the same MIT license, with no license key, trial or account. It comes with the installer and the disk image from the next release on; until then, build it from a clone with `packaging/menubar/build.sh ~/Applications` (needs Xcode or the Command Line Tools).
+**Claude Multi Desktop Bar** puts a small item in the menu bar, such as `W 42% · P 61%`. It is free and open source under the same MIT license, with no license key, trial or account. It comes with the installer and the disk image: the installer puts it in `/Applications`, and from the disk image you drag it there. If you installed with Homebrew, npm or PyPI, take it from the disk image, or build it from a clone with `packaging/menubar/build.sh ~/Applications` (needs Xcode or the Command Line Tools).
 
 - **Usage at a glance.** Each open account's weekly or 5-hour usage. With **Live Usage from claude.ai** on, the figures are current, show when each limit resets and cost none of your usage; otherwise they are what Claude Desktop last recorded, dimmed when older than three hours.
 - **Switch accounts.** Click an account (or press ⌘1 to ⌘9) to bring its window forward or open it. Accounts from launchers you made by hand show up too.
@@ -155,7 +155,7 @@ The installer and the app are not signed with an Apple Developer ID, so macOS bl
 
 ### If macOS blocks the app or installer
 
-If macOS says *"Apple could not verify 'Claude Multi Desktop' is free of malware"*, allow it once: on macOS 15 and later, click **Done**, then **Open Anyway** in System Settings → Privacy & Security; on macOS 14 and earlier, right-click the app and choose **Open**. The code is open source.
+If macOS says *"Apple could not verify 'Claude Multi Desktop' is free of malware"* (or the same about Claude Multi Desktop Bar), allow it once: on macOS 15 and later, click **Done**, then **Open Anyway** in System Settings → Privacy & Security; on macOS 14 and earlier, right-click the app and choose **Open**. The code is open source.
 
 <details>
 <summary>Step by step</summary>

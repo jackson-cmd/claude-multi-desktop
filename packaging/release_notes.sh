@@ -12,15 +12,15 @@ cat <<NOTES
 brew install jackson-cmd/tap/claude-multi-desktop
 \`\`\`
 
-- **Mac installer:** \`claude-multi-desktop-$v.pkg\` below installs the command and the Claude Multi Desktop app.
-- **Disk image:** \`claude-multi-desktop-$v.dmg\` below; drag Claude Multi Desktop to Applications and double-click it.
+- **Mac installer:** \`claude-multi-desktop-$v.pkg\` below installs the command, the Claude Multi Desktop app and the Claude Multi Desktop Bar menu bar item.
+- **Disk image:** \`claude-multi-desktop-$v.dmg\` below; drag Claude Multi Desktop and Claude Multi Desktop Bar to Applications and double-click them.
 - **npm:** \`npx claude-multi-desktop add Work\`
 - **PyPI:** \`uvx claude-multi-desktop add Work\` or \`pipx install claude-multi-desktop\`
 - **Claude Code plugin:** \`/plugin marketplace add jackson-cmd/claude-multi-desktop\`, then \`/plugin install account-handoff@multi-desktop\`
 
 ### If macOS blocks the app or installer
 
-If macOS says *"Apple could not verify 'Claude Multi Desktop' is free of malware"*: the app and the installer are not signed with an Apple Developer ID, so macOS blocks them the first time you open them. The code is open source, and you only need to allow it once.
+If macOS says *"Apple could not verify 'Claude Multi Desktop' is free of malware"*: the apps and the installer are not signed with an Apple Developer ID, so macOS blocks each of them the first time you open it. The code is open source, and you only need to allow it once.
 
 **macOS 15 (Sequoia) and later**
 
