@@ -13,7 +13,7 @@ Version 0.1.4. Every method needs macOS and Claude Desktop in /Applications.
 - PyPI: `uvx claude-multi-desktop add Work` or `pipx install claude-multi-desktop` (also `uv tool install claude-multi-desktop`)
 - Claude Code plugin: `/plugin marketplace add jackson-cmd/claude-multi-desktop`, then `/plugin install account-handoff@multi-desktop`. Its skill `handoff` hands a task to a Claude Code session in another account with ListAgents, SendMessage and `claude-multi-desktop peers`, and refuses to move work because an account hit a usage limit. It does not install the command itself.
 - Updates: Claude installs a downloaded update only when no Claude window is open; `claude-multi-desktop update` (or one click in the menu bar item) quits every account, installs it and reopens them (one update covers all accounts; launchers keep working). Update the tool with `brew upgrade claude-multi-desktop` or `pipx upgrade claude-multi-desktop`. The npm package is no longer published and stays at 0.1.2.
-- curl or git clone: see the README at https://github.com/jackson-cmd/claude-multi-desktop
+- curl or git clone: see the guide at https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install
 
 ## Commands
 
