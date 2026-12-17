@@ -177,6 +177,38 @@ if [ "$(version_of "$T/Bar.app")" = 9.9.9 ]; then ok "and replaces the app"; els
 if [ ! -e "$T/.claude-multi-desktop-bar-update" ]; then ok "leaving nothing behind"; else bad "leaving nothing behind"; fi
 unset CMD_BAR_RELEASES_URL
 
+echo "usage helper"
+H="$ROOT/packaging/menubar/usage-helper"
+if [ "$(head -1 "$H/BUILT_FROM")" = "$(shasum -a 256 "$H/main.swift" | cut -d' ' -f1)" ]; then
+  ok "the usage helper kept in the repository is built from its main.swift"
+else
+  bad "the usage helper kept in the repository is built from its main.swift (run packaging/menubar/usage-helper/build.sh)"
+fi
+sig="$(codesign -dvvv "$H/usage-helper" 2>&1)"
+if grep -q 'Identifier=io.github.jackson-cmd.claude-multi-desktop.usage' <<< "$sig" && grep -q 'runtime' <<< "$sig"; then
+  ok "it has its own identity and the hardened runtime"
+else
+  bad "it has its own identity and the hardened runtime"
+fi
+mkdir -p "$T/nosignin"
+out="$("$H/usage-helper" 0.1.5 "$T/nosignin")"
+lim "an account without a sign-in is answered without the keychain" '"problem":"not signed in"'
+resets=$(( $(date +%s) + 7200 ))
+cat > "$T/helper" <<EOF2
+#!/bin/sh
+shift
+for f in "\$@"; do
+  case "\$f" in
+    *Work) printf '{"folder":"%s","limits":[{"key":"five_hour","percent":18,"resets":$resets},{"key":"seven_day","percent":42}]}\n' "\$f" ;;
+    *) printf '{"folder":"%s","problem":"Keychain access was not allowed","keychain":true}\n' "\$f" ;;
+  esac
+done
+EOF2
+chmod +x "$T/helper"
+out="$(CMD_BAR_USAGE_HELPER="$T/helper" "$T/bin/bar" --print-usage)"
+lim "the app shows the usage the helper reports" "Claude Work: five_hour 18%, seven_day 42%"
+lim "and the problem it reports" "Keychain access was not allowed"
+
 STAGE="$HOME/Library/Caches/local.test.claude.ShipIt/update.Zz9/Claude.app"
 mkdir -p "$STAGE/Contents/MacOS"; cp "$CLAUDE_APP/Contents/MacOS/Claude" "$STAGE/Contents/MacOS/"; write_info "$STAGE" 1.10.0
 menu="$("$T/bin/bar" --print-menu)"

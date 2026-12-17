@@ -97,6 +97,31 @@
   #end .cmd { font-size: 14.5px; background: #f1f1f4; border-radius: 7px; padding: 8px 14px; }
   #end .note { font-size: 12.5px; color: #6b6b72; }
   #cursor { z-index: 90; width: 17px; height: 22px; }
+
+  /* Settings window, usage limits alert, shortcut keys */
+  #set { left: 100px; top: 104px; width: 660px; height: 214px; z-index: 62; }
+  #set .tabs { display: flex; gap: 22px; justify-content: center; padding: 6px 0 5px; border-bottom: 1px solid #e2e2e6; background: #f6f6f7; font-size: 11.5px; color: #55555c; }
+  #set .tabs .on { color: #2a6fdb; font-weight: 600; }
+  #set .cols { position: absolute; left: 0; right: 0; top: 57px; bottom: 0; display: flex; }
+  #set .list { width: 160px; background: #f8f8f9; border-right: 1px solid #ececef; padding: 8px 6px; }
+  #set .list .row { padding: 5px 8px; border-radius: 5px; font-size: 12.5px; white-space: nowrap; }
+  #set .list .row.sel { background: #2a6fdb; color: #fff; }
+  #set .detail { flex: 1; padding: 12px 18px; }
+  #set .sec { font-size: 10.5px; letter-spacing: 0.07em; color: #6b6b72; font-weight: 600; margin-bottom: 10px; }
+  .cb { display: flex; align-items: center; gap: 7px; font-size: 12.5px; margin-bottom: 10px; white-space: nowrap; }
+  .cb .box { width: 14px; height: 14px; border-radius: 4px; border: 1px solid #b9b9c0; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 10px; line-height: 1; color: #fff; flex: none; }
+  .cb .box.on { background: #2a6fdb; border-color: #2a6fdb; }
+  .cb .pop { border: 1px solid #d0d0d6; border-radius: 5px; padding: 1px 7px; background: #fff; font-size: 12px; }
+  .cb .pop.off { color: #a8a8ae; }
+  #set .note2 { font-size: 11.5px; color: #6b6b72; margin-top: 2px; }
+  #alert { left: 290px; top: 74px; width: 280px; background: #ececee; border-radius: 12px; border: 1px solid rgba(0,0,0,0.18); box-shadow: 0 16px 40px rgba(0,0,0,0.28); padding: 16px 16px 14px; text-align: center; z-index: 63; }
+  #alert .t { font-weight: 700; font-size: 13px; margin: 8px 0 5px; }
+  #alert .x { font-size: 11.5px; color: #333; line-height: 1.38; margin-bottom: 4px; }
+  #alert .btn { margin-top: 7px; height: 24px; border-radius: 6px; background: #fff; border: 1px solid #cfcfd4; font-size: 12.5px; display: flex; align-items: center; justify-content: center; }
+  #alert .btn.def { background: #2a6fdb; color: #fff; border-color: #2a6fdb; }
+  #alert .btn.down { filter: brightness(0.82); }
+  #keys { left: 0; width: 860px; top: 236px; display: flex; justify-content: center; gap: 8px; z-index: 64; }
+  .kc { min-width: 50px; height: 50px; padding: 0 12px; border-radius: 10px; background: #fff; border: 1px solid #c9c9cf; box-shadow: 0 3px 0 #c4c4ca, 0 8px 18px rgba(0,0,0,0.15); font-size: 22px; display: flex; align-items: center; justify-content: center; }
 </style>
 </head>
 <body>
@@ -176,10 +201,11 @@
 
   <!-- menu -->
   <div id="menu" class="abs">
+    <div class="mi bold" data-r="resume">Resume Claude Work’s Paused Sessions (2)</div>
     <div class="mi bold" data-r="update">Update Claude to 2.4.0 and reopen accounts…<span class="k">⌘U</span></div>
-    <div class="mi dis">Claude 2.3.9 is installed</div>
+    <div class="mi dis" data-r="installed">Claude 2.3.9 is installed</div>
     <div class="sep"></div>
-    <div class="mi two" data-r="work"><span class="dot" style="background:#2E9D6A"></span><div class="two-l">Claude Work<small>5-hour 18% (resets in 2h) · week 42% (resets in 3d)</small></div><span class="k">⌘1</span></div>
+    <div class="mi two" data-r="work"><span class="dot" style="background:#2E9D6A"></span><div class="two-l">Claude Work<small id="workUse">5-hour 18% (resets in 2h) · week 42% (resets in 3d)</small></div><span class="k">⌘1</span></div>
     <div class="mi two" data-r="personal"><span class="dot" style="background:#7A5AE0"></span><div class="two-l">Claude Personal<small>week 61% (resets in 5d)</small></div><span class="k">⌘2</span></div>
     <div class="mi two" data-r="main"><span class="dot" style="border:1.2px solid #2563c9"></span><div class="two-l">Claude Main<small>closed · week 9% (resets in 6d)</small></div><span class="k">⌘3</span></div>
     <div class="mi dis">Live usage from claude.ai, checked at 10:12 AM.</div>
@@ -219,7 +245,37 @@
   <div class="abs cap" id="capC"><div class="h">Copy a session's name from the menu bar</div><div class="s">Claude Code Sessions lists the running sessions of every account. A session's name is its address.</div></div>
   <div class="abs cap" id="capC2"><div class="h">Paste it into a session in another account</div><div class="s">Claude Code sends the message with its own SendMessage tool.</div></div>
   <div class="abs cap" id="capC3"><div class="h">It asks where the work stopped, and takes it over</div><div class="s">The reply comes back by itself, and the old session stops, so only one session edits the files.</div></div>
+  <div class="abs cap" id="capE"><div class="h">Set a warning or a hard limit for each account</div><div class="s">Both are off until you turn them on, in Settings → Accounts.</div></div>
+  <div class="abs cap" id="capF"><div class="h">At the hard limit, that account's Claude Code sessions pause</div><div class="s">You are told at once. Claude Desktop and its chats keep running.</div></div>
+  <div class="abs cap" id="capG"><div class="h">Resume them from the menu, opened from any app with your shortcut</div><div class="s">Or let them resume by themselves once usage is below the limit again.</div></div>
   <div class="abs cap" id="capD"><div class="h">The free menu bar item shows every account's usage, live</div><div class="s">Click an account to switch to it, or update Claude for all accounts in one step.</div></div>
+
+  <!-- Settings → Accounts: usage limits -->
+  <div id="set" class="abs win">
+    <div class="bar"><div class="lights"><i></i><i></i><i></i></div><div class="title">Accounts</div></div>
+    <div class="tabs"><span class="on">Accounts</span><span>General</span><span>About</span></div>
+    <div class="cols">
+      <div class="list"><div class="row sel">Claude Work</div><div class="row">Claude Personal</div><div class="row">Claude Main</div></div>
+      <div class="detail">
+        <div class="sec">USAGE LIMITS</div>
+        <div class="cb"><span class="box on">✓</span>Warn me at<span class="pop">80% ⌄</span>of its 5-hour or weekly limit</div>
+        <div class="cb"><span class="box" id="hardbox"></span>Hard limit at<span class="pop off" id="hardpop">95% ⌄</span>warn me and pause its Claude Code sessions</div>
+        <div class="note2">Off until you turn them on.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- the hard limit is reached -->
+  <div id="alert" class="abs">
+    <svg width="44" height="40" viewBox="0 0 18 16"><rect x="5.5" y="1.5" width="11" height="9" rx="2" fill="none" stroke="#1d1d1f" stroke-width="1.2"/><rect x="1" y="5" width="12" height="10" rx="2.2" fill="#1d1d1f"/></svg>
+    <div class="t">Claude Work reached 95% of its weekly limit</div>
+    <div class="x">Its 2 Claude Code sessions are paused, so they send no more requests (a command already started finishes first). It resets in 3 days.</div>
+    <div class="btn def" id="keep">Keep Paused</div>
+    <div class="btn">Resume Now</div>
+    <div class="btn">Settings…</div>
+  </div>
+
+  <div id="keys" class="abs"><div class="kc">⌃</div><div class="kc">⌥</div><div class="kc">C</div></div>
 
   <div id="end" class="abs">
     <svg width="54" height="48" viewBox="0 0 18 16"><rect x="5.5" y="1.5" width="11" height="9" rx="2" fill="none" stroke="#1d1d1f" stroke-width="1.2"/><rect x="1" y="5" width="12" height="10" rx="2.2" fill="#1d1d1f"/></svg>
@@ -250,7 +306,7 @@ const OUT = [
 ];
 const PRE = 'Take over from ', NAME = 'blog redesign', POST = ': ask it where it stopped, then continue.';
 const ASK = PRE + NAME + POST;
-const END = 24.0;
+const END = 30.0;
 
 function show(el, o, dy) {
   el.style.opacity = o;
@@ -291,7 +347,7 @@ function setTime(t) {
   // ---- Claude windows (from 4.7) ----
   const w1 = ease(seg(t, 4.7, 5.2)), w2 = ease(seg(t, 5.05, 5.55));
   const dim = 1 - 0.35 * seg(t, 17.0, 17.4);
-  const out = 1 - seg(t, 21.7, 22.0);
+  const out = 1 - seg(t, 27.9, 28.2);
   show($('w1'), w1 * dim * out, (1 - w1) * 10);
   show($('w2'), w2 * dim * out, (1 - w2) * 10);
   const sh = ease(seg(t, 5.9, 6.3));
@@ -348,13 +404,19 @@ function setTime(t) {
   if (t >= 5.2) it = ' W 42%';
   if (t >= 5.55) it = ' W 42% · P 61% ↑';
   if (t >= 10.25 && t < 11.9) it = ' Copied “blog redesign”';
-  if (t >= 22.0) it = '';
+  if (t >= 24.95) it = ' W 95% · P 61% ↑ ⏸';
+  if (t >= 27.6) it = ' W 95% · P 61% ↑';
+  if (t >= 28.2) it = '';
   $('itemtext').textContent = it;
 
   // ---- menu: once to copy a session's name (9.35 – 10.25), once for usage and updates (17.95 – 21.7) ----
   const item = box($('item'));
-  const copyOn = t >= 9.35 && t < 10.25, usageOn = t >= 17.95 && t < 21.7;
-  const menuOn = copyOn || usageOn;
+  const copyOn = t >= 9.35 && t < 10.25, usageOn = t >= 17.95 && t < 21.7, limitsOn = t >= 26.85 && t < 27.7;
+  const menuOn = copyOn || usageOn || limitsOn;
+  const shown = (r, on) => { document.querySelector(`#menu .mi[data-r="${r}"]`).style.display = on ? '' : 'none'; };
+  shown('resume', limitsOn); shown('update', !limitsOn); shown('installed', !limitsOn);
+  $('workUse').textContent = t >= 24.95 ? 'week 95% (resets in 3d) · 2 sessions paused'
+                                        : '5-hour 18% (resets in 2h) · week 42% (resets in 3d)';
   $('item').classList.toggle('on', menuOn);
   const menu = $('menu');
   menu.style.left = Math.min(item.left - 5, 860 - 384 - 6) + 'px'; menu.style.top = '26px';
@@ -368,6 +430,7 @@ function setTime(t) {
   if (copyOn && t >= 10.05) shl = 'blog';
   if (t >= 18.95 && t < 20.15) hl = 'update';
   if (t >= 20.6 && t < 21.7) hl = 'personal';
+  if (t >= 27.15 && t < 27.7) hl = 'resume';
   document.querySelectorAll('#menu .mi').forEach(el => el.classList.toggle('hl', !!hl && el.dataset.r === hl));
   document.querySelectorAll('#submenu .mi').forEach(el => el.classList.toggle('hl', !!shl && el.dataset.r === shl));
 
@@ -388,6 +451,17 @@ function setTime(t) {
     else if (t < 20.15) cur = lerp(P1, rowAt('#menu', 'update', 290), ease(seg(t, 18.4, 18.9)));
     else cur = lerp(rowAt('#menu', 'update', 290), rowAt('#menu', 'personal', 290), ease(seg(t, 20.15, 20.6)));
     curOn = seg(t, 17.1, 17.25);
+  } else if (t >= 22.3 && t < 23.9) {   // tick the hard limit in Settings
+    const b = box($('hardbox')), B = [b.left + 6, b.top + 5];
+    cur = lerp(P0, B, ease(seg(t, 22.35, 22.95)));
+    curOn = seg(t, 22.3, 22.45) * (1 - seg(t, 23.6, 23.9));
+  } else if (t >= 25.5 && t < 26.45) {  // answer the alert
+    const b = box($('keep')), K = [b.left + b.width / 2, b.top + b.height / 2 - 2];
+    cur = lerp([430, 330], K, ease(seg(t, 25.55, 25.95)));
+    curOn = seg(t, 25.5, 25.65) * (1 - seg(t, 26.25, 26.45));
+  } else if (t >= 26.95 && t < 27.75) { // resume from the menu
+    cur = lerp([430, 300], rowAt('#menu', 'resume', 220), ease(seg(t, 27.0, 27.35)));
+    curOn = seg(t, 26.95, 27.1) * (1 - seg(t, 27.6, 27.75));
   }
   const c = $('cursor');
   if (cur) { c.style.left = cur[0] + 'px'; c.style.top = cur[1] + 'px'; show(c, curOn); }
@@ -400,9 +474,23 @@ function setTime(t) {
   show($('capC2'), fade(t, 10.9, 11.2, 13.0, 13.3));
   show($('capC3'), fade(t, 13.3, 13.6, 16.8, 17.1));
   show($('capD'), fade(t, 17.1, 17.4, 21.6, 21.9));
+  show($('capE'), fade(t, 21.9, 22.2, 24.65, 24.95));
+  show($('capF'), fade(t, 24.95, 25.25, 26.2, 26.5));
+  show($('capG'), fade(t, 26.5, 26.8, 27.85, 28.15));
+
+  // ---- usage limits: Settings, the alert, the shortcut ----
+  const st = ease(seg(t, 21.95, 22.3));
+  show($('set'), fade(t, 21.95, 22.3, 24.6, 24.9), (1 - st) * 8);
+  const hard = t >= 23.15;
+  $('hardbox').classList.toggle('on', hard); $('hardbox').textContent = hard ? '✓' : '';
+  $('hardpop').classList.toggle('off', !hard);
+  const al = ease(seg(t, 25.1, 25.4));
+  show($('alert'), fade(t, 25.1, 25.4, 26.25, 26.45), (1 - al) * 8);
+  $('keep').classList.toggle('down', t >= 26.05 && t < 26.25);
+  show($('keys'), fade(t, 26.5, 26.65, 27.0, 27.2));
 
   // ---- end card ----
-  show($('end'), seg(t, 21.9, 22.25) * (1 - seg(t, END - 0.35, END)));
+  show($('end'), seg(t, 28.1, 28.45) * (1 - seg(t, END - 0.35, END)));
 }
 window.setTime = setTime;
 window.DURATION = END;
