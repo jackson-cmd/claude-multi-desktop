@@ -126,12 +126,13 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     let tabs = NSTabViewController()
     let accounts: AccountsPane
     let general: GeneralPane
-    let about = AboutPane()
+    let about: AboutPane
 
     init(bar: Controller) {
         self.bar = bar
         accounts = AccountsPane(bar: bar)
         general = GeneralPane(bar: bar)
+        about = AboutPane(bar: bar)
         tabs.tabStyle = .toolbar
         let panes: [(NSViewController, String, String)] = [
             (accounts, "Accounts", "person.2"), (general, "General", "gearshape"), (about, "About", "info.circle"),
@@ -202,6 +203,11 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
     var nameField: NSTextField?
     var renameButton: NSButton?
     var colorTimer: Timer?
+    let warnBox = checkbox("Warn me at")
+    let warnPick = NSPopUpButton()
+    let pauseBox = checkbox("Hard limit at")
+    let pausePick = NSPopUpButton()
+    let resumeBox = checkbox("Resume them when usage is below the limit again")
 
     init(bar: Controller) {
         self.bar = bar
@@ -215,8 +221,15 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
     var defaultFolder: String { NSHomeDirectory() + "/Library/Application Support/Claude" }
 
     override func loadView() {
-        let root = NSView(frame: NSRect(x: 0, y: 0, width: 740, height: 500))
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: 760, height: 640))
         preferredContentSize = root.frame.size
+        for (pick, choices) in [(warnPick, AccountLimits.warnChoices), (pausePick, AccountLimits.pauseChoices)] {
+            for c in choices { pick.addItem(withTitle: "\(c)%"); pick.lastItem?.tag = c }
+        }
+        for c in [warnBox, warnPick, pauseBox, pausePick, resumeBox] as [NSControl] {
+            c.target = self
+            c.action = #selector(limitsChanged)
+        }
 
         let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("account"))
         column.width = 216
@@ -340,8 +353,10 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
 
     func signature(_ a: Account?) -> String {
         guard let a = a else { return "none \(working ?? "")" }
+        let l = bar.usageGuard.limits(a.folder)
         return [a.name, a.state, a.launcher, a.icon, a.colorHex, "\(a.ours)", subtitle(a),
-                "\(bar.signedIn[a.folder] ?? true)", working ?? ""].joined(separator: "|")
+                "\(bar.signedIn[a.folder] ?? true)", working ?? "", "\(l.warnAt) \(l.pauseAt) \(l.resumeOnReset)",
+                "\(bar.usageGuard.pausedCount(a.folder)) \(bar.liveOn)"].joined(separator: "|")
     }
 
     func showDetail() {
@@ -418,6 +433,8 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
             detail.addArrangedSubview(make)
         }
 
+        addLimitsSection(a)
+
         detail.addArrangedSubview(sectionTitle("Sign-in and chats"))
         let path = label(a.folder.replacingOccurrences(of: NSHomeDirectory(), with: "~"), secondary: true)
         path.isSelectable = true
@@ -444,6 +461,66 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         for v in detail.arrangedSubviews where v is NSTextField {
             v.widthAnchor.constraint(lessThanOrEqualTo: detail.widthAnchor).isActive = true
         }
+    }
+
+    /// A warning at a share of the 5-hour or weekly limit, and a hard limit that pauses the account's Claude Code
+    /// sessions. Both are off until turned on.
+    func addLimitsSection(_ a: Account) {
+        detail.addArrangedSubview(sectionTitle("Usage limits"))
+        let l = bar.usageGuard.limits(a.folder)
+        warnBox.state = l.warnAt > 0 ? .on : .off
+        warnPick.selectItem(withTag: l.warnAt > 0 ? l.warnAt : AccountLimits.defaultWarn)
+        warnPick.isEnabled = l.warnAt > 0
+        pauseBox.state = l.pauseAt > 0 ? .on : .off
+        pausePick.selectItem(withTag: l.pauseAt > 0 ? l.pauseAt : AccountLimits.defaultPause)
+        pausePick.isEnabled = l.pauseAt > 0
+        resumeBox.state = l.resumeOnReset ? .on : .off
+        resumeBox.isEnabled = l.pauseAt > 0
+        let indent = NSView()
+        indent.widthAnchor.constraint(equalToConstant: 18).isActive = true
+        detail.addArrangedSubview(hstack([warnBox, warnPick, label("of its 5-hour or weekly limit")], spacing: 6))
+        detail.addArrangedSubview(hstack([pauseBox, pausePick, label("warn me and pause its Claude Code sessions")],
+                                         spacing: 6))
+        detail.addArrangedSubview(hstack([indent, resumeBox], spacing: 0))
+        var note = "Off until you turn them on. A paused session sends no more requests until you resume it from the " +
+            "menu; one that starts while usage is over the limit is paused too."
+        if !bar.liveOn {
+            note += " Live usage is off, so these go by what Claude last recorded, which can be hours old."
+        }
+        detail.addArrangedSubview(small(note))
+        if !bar.liveOn && (l.warnAt > 0 || l.pauseAt > 0) {
+            let on = button("Turn On Live Usage", self, #selector(turnOnLive))
+            on.controlSize = .small
+            detail.addArrangedSubview(on)
+        }
+        let n = bar.usageGuard.pausedCount(a.folder)
+        if n > 0 {
+            let resume = button("Resume Now", self, #selector(resumeNow))
+            resume.controlSize = .small
+            detail.addArrangedSubview(hstack([label(bar.usageGuard.sessions(n) + (n == 1 ? " is" : " are") +
+                                                    " paused.", weight: .medium), resume]))
+        }
+    }
+
+    @objc func limitsChanged() {
+        guard let a = current else { return }
+        let l = AccountLimits(warnAt: warnBox.state == .on ? warnPick.selectedTag() : 0,
+                              pauseAt: pauseBox.state == .on ? pausePick.selectedTag() : 0,
+                              resumeOnReset: pauseBox.state == .on && resumeBox.state == .on)
+        bar.usageGuard.set(l, for: a.folder)
+        bar.redraw()
+    }
+
+    @objc func turnOnLive() {
+        bar.liveOn = true
+        bar.live.retryKeychain()
+        bar.refreshLive()
+        bar.redraw()
+    }
+
+    @objc func resumeNow() {
+        guard let a = current else { return }
+        bar.usageGuard.resumeByUser(a)
     }
 
     func headerState(_ a: Account) -> String {
@@ -782,8 +859,14 @@ func quitAndWait(_ pids: [pid_t], seconds: Double) -> Bool {
 final class GeneralPane: NSViewController {
     unowned let bar: Controller
     let shows = NSPopUpButton()
+    let shortcut = ShortcutRecorder(shortcut: Shortcut.load())
+    let shortcutNote = small("Opens this menu from any app. Click, then press keys such as ⌃⌥C; Delete clears it.")
     let live = checkbox("Ask claude.ai for live usage")
     let login = checkbox("Open Claude Multi Desktop Bar at login")
+    let autoCheck = checkbox("Check for updates automatically")
+    let autoInstall = checkbox("Download and install updates automatically")
+    let checkNow = NSButton(title: "Check Now", target: nil, action: nil)
+    let updateNote = small("")
     let claude = label("", secondary: true)
     let update = NSButton(title: "Check for Claude Updates", target: nil, action: nil)
     let repair = NSButton(title: "Check and Repair", target: nil, action: nil)
@@ -797,52 +880,69 @@ final class GeneralPane: NSViewController {
     required init?(coder: NSCoder) { fatalError("not used") }
 
     override func loadView() {
-        let root = NSView(frame: NSRect(x: 0, y: 0, width: 740, height: 500))
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: 760, height: 640))
         preferredContentSize = root.frame.size
         shows.addItems(withTitles: BarShows.allCases.map { $0.label })
         shows.target = self
         shows.action = #selector(pickShows)
         for (b, sel) in [(live, #selector(toggleLive)), (login, #selector(toggleLogin)),
+                         (autoCheck, #selector(toggleAutoCheck)), (autoInstall, #selector(toggleAutoInstall)),
+                         (checkNow, #selector(checkForAppUpdate)),
                          (update, #selector(claudeUpdate)), (repair, #selector(runRepair))] {
             b.target = self
             b.action = sel
         }
-        update.bezelStyle = .rounded
-        repair.bezelStyle = .rounded
+        for b in [update, repair, checkNow] { b.bezelStyle = .rounded }
+        shortcut.onChange = { [weak self] s in
+            Shortcut.save(s)
+            if !HotKey.register(s) {
+                self?.shortcutNote.stringValue = "\(s?.display ?? "That shortcut") is taken by another app; try another."
+            } else {
+                self?.shortcutNote.stringValue = s == nil ? "Opens this menu from any app. Click, then press keys " +
+                    "such as ⌃⌥C; Delete clears it." : "Press \(s!.display) in any app to open this menu."
+            }
+        }
         claude.isSelectable = true
         claude.lineBreakMode = .byTruncatingMiddle
-        let width: CGFloat = 400
+        let width: CGFloat = 420
         let liveNote = small("Reads the sign-in Claude Desktop saved for each account (macOS asks once; click Always " +
-            "Allow) and asks claude.ai for its usage every five minutes. The sign-in never leaves this Mac except " +
-            "for that request. When off, the menu shows what Claude last recorded.")
-        let loginNote = small("Starts with your Mac, so usage and sessions are always one click away.")
+            "Allow) and asks claude.ai for its usage every five minutes, every minute near a usage limit you set. " +
+            "When off, the menu shows what Claude last recorded.")
+        let updateInfo = small("Asks GitHub once a day for the newest version of this app; nothing about you or your " +
+            "accounts is sent. An update must match the checksum GitHub lists for it before it replaces this app.")
         repairNote.stringValue = "Finds launchers whose Claude.app has moved and fixes them, and lists account " +
             "folders that lost their launcher."
-        for v in [liveNote, loginNote, repairNote, claude] {
+        for v in [liveNote, shortcutNote, updateInfo, updateNote, repairNote, claude] {
             v.widthAnchor.constraint(equalToConstant: width).isActive = true
         }
         let grid = NSGridView(views: [
             [label("Menu bar shows:"), shows],
-            [NSGridCell.emptyContentView, NSGridCell.emptyContentView],
+            [label("Shortcut:"), shortcut],
+            [NSGridCell.emptyContentView, shortcutNote],
             [label("Usage:"), live],
             [NSGridCell.emptyContentView, liveNote],
             [label("Startup:"), login],
-            [NSGridCell.emptyContentView, loginNote],
-            [NSGridCell.emptyContentView, NSGridCell.emptyContentView],
+            [label("Updates:"), autoCheck],
+            [NSGridCell.emptyContentView, autoInstall],
+            [NSGridCell.emptyContentView, hstack([checkNow, updateNote])],
+            [NSGridCell.emptyContentView, updateInfo],
             [label("Claude:"), claude],
             [NSGridCell.emptyContentView, update],
             [label("Launchers:"), repair],
             [NSGridCell.emptyContentView, repairNote],
+            [label("Settings:"), hstack([button("Restore Defaults…", self, #selector(restoreDefaults)),
+                                         button("Uninstall…", self, #selector(uninstall))])],
         ])
+        updateNote.widthAnchor.constraint(equalToConstant: width - 110).isActive = true
         grid.column(at: 0).xPlacement = .trailing
         grid.rowAlignment = .firstBaseline
         grid.rowSpacing = 8
         grid.columnSpacing = 10
-        for r in [1, 6] { grid.row(at: r).height = 8 }
+        for r in [3, 5, 6, 10, 12, 14] { grid.row(at: r).topPadding = 10 }
         grid.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(grid)
         NSLayoutConstraint.activate([
-            grid.topAnchor.constraint(equalTo: root.topAnchor, constant: 28),
+            grid.topAnchor.constraint(equalTo: root.topAnchor, constant: 24),
             grid.centerXAnchor.constraint(equalTo: root.centerXAnchor, constant: -30),
         ])
         view = root
@@ -854,6 +954,25 @@ final class GeneralPane: NSViewController {
         shows.selectItem(at: BarShows.allCases.firstIndex(of: bar.barShows) ?? 0)
         live.state = bar.liveOn ? .on : .off
         login.state = LoginItem.isOn ? .on : .off
+        let u = bar.updater
+        autoCheck.state = u.autoCheck ? .on : .off
+        autoInstall.state = u.autoInstall ? .on : .off
+        checkNow.isEnabled = !u.checking && !u.working
+        if u.checking {
+            updateNote.stringValue = "Checking…"
+        } else if u.staged != nil {
+            updateNote.stringValue = "Version \(u.stagedVersion) is ready; it goes in when this app restarts."
+        } else if let r = u.available {
+            updateNote.stringValue = "Version \(r.version) is available (you have \(u.current))."
+        } else if let e = u.lastError {
+            updateNote.stringValue = "The last check failed: \(e)"
+        } else if let d = u.lastCheck {
+            let f = RelativeDateTimeFormatter()
+            f.unitsStyle = .full
+            updateNote.stringValue = "Version \(u.current), up to date; checked \(f.localizedString(for: d, relativeTo: Date()))."
+        } else {
+            updateNote.stringValue = "Version \(u.current)."
+        }
         let snap = bar.snap
         claude.stringValue = snap.claudePath.isEmpty ? "Claude.app not found" :
             "Claude \(snap.version) at \(snap.claudePath.replacingOccurrences(of: NSHomeDirectory(), with: "~"))"
@@ -868,14 +987,23 @@ final class GeneralPane: NSViewController {
 
     @objc func toggleLive() {
         bar.liveOn = live.state == .on
-        bar.drawBar(); bar.buildMenu()
-        if bar.liveOn { bar.refreshLive() }
+        if bar.liveOn { bar.live.retryKeychain(); bar.refreshLive() }
+        bar.redraw()
     }
 
     @objc func toggleLogin() {
         LoginItem.set(login.state == .on)
         bar.buildMenu()
     }
+
+    @objc func toggleAutoCheck() {
+        bar.updater.autoCheck = autoCheck.state == .on
+        if bar.updater.autoCheck { bar.updater.checkIfDue() }
+    }
+
+    @objc func toggleAutoInstall() { bar.updater.autoInstall = autoInstall.state == .on }
+
+    @objc func checkForAppUpdate() { bar.updater.check(userInitiated: true) }
 
     @objc func claudeUpdate() {
         if bar.snap.update.isEmpty { bar.checkForUpdates() } else { bar.updateClaude() }
@@ -895,16 +1023,73 @@ final class GeneralPane: NSViewController {
             }
         }
     }
+
+    func confirm(_ title: String, _ text: String, _ ok: String, then: @escaping () -> Void) {
+        let a = NSAlert()
+        a.messageText = title
+        a.informativeText = text
+        a.addButton(withTitle: ok)
+        a.addButton(withTitle: "Cancel")
+        guard let w = view.window else { return }
+        a.beginSheetModal(for: w) { if $0 == .alertFirstButtonReturn { then() } }
+    }
+
+    @objc func restoreDefaults() {
+        confirm("Restore the default settings?",
+                "What the menu bar shows, live usage, the keyboard shortcut and the update settings go back to how " +
+                "they were at first. Accounts, their usage limits and Open at Login stay as they are.", "Restore") {
+            [weak self] in
+            guard let self = self else { return }
+            for k in ["barShows", "liveUsage", "shortcut", "updateAutoCheck", "updateAutoInstall", "updateSkipped",
+                      "updateRemindAfter"] { prefs.removeObject(forKey: k) }
+            HotKey.register(nil)
+            self.shortcut.shortcut = nil
+            self.bar.redraw()
+        }
+    }
+
+    @objc func uninstall() {
+        confirm("Uninstall Claude Multi Desktop Bar?",
+                "The app moves to the Trash, and its settings and Open at Login are removed. Your accounts, their " +
+                "launchers, sign-ins and chats stay, and so does the claude-multi-desktop command. To remove an " +
+                "account too, choose Remove Account… in Accounts first.", "Uninstall") { [weak self] in
+            guard let self = self else { return }
+            self.bar.usageGuard.resumeAll()
+            LoginItem.set(false)
+            HotKey.register(nil)
+            let app = URL(fileURLWithPath: Bundle.main.bundlePath)
+            NSWorkspace.shared.recycle([app]) { _, error in
+                if error != nil {
+                    NSWorkspace.shared.activateFileViewerSelecting([app])
+                    self.bar.alert("Move the app to the Trash yourself",
+                                   "macOS did not let this app move itself. Drag it from the Finder window to the Trash.")
+                }
+                if let id = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: id) }
+                if prefs !== UserDefaults.standard, let suite = ProcessInfo.processInfo.environment["CMD_BAR_PREFS"] {
+                    UserDefaults.standard.removePersistentDomain(forName: suite)
+                }
+                exit(0)
+            }
+        }
+    }
 }
 
 // MARK: - About
 
 final class AboutPane: NSViewController {
+    unowned let bar: Controller
     let site = "https://jackson-cmd.github.io/claude-multi-desktop/"
     let repo = "https://github.com/jackson-cmd/claude-multi-desktop"
 
+    init(bar: Controller) {
+        self.bar = bar
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
     override func loadView() {
-        let root = NSView(frame: NSRect(x: 0, y: 0, width: 740, height: 500))
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: 760, height: 560))
         preferredContentSize = root.frame.size
         let icon = NSImageView(image: NSApp.applicationIconImage ?? NSImage())
         icon.widthAnchor.constraint(equalToConstant: 72).isActive = true
@@ -913,33 +1098,65 @@ final class AboutPane: NSViewController {
         let what = label("Run several Claude Desktop accounts side by side on one Mac. Every account shares one " +
                          "Claude Code setup, so sessions in different accounts can message each other.", wraps: true)
         what.alignment = .center
-        what.widthAnchor.constraint(equalToConstant: 420).isActive = true
+        what.widthAnchor.constraint(equalToConstant: 460).isActive = true
+        let features = label([
+            "•  Each account's 5-hour and weekly usage in the menu bar, live from claude.ai if you like",
+            "•  Usage limits per account: a warning at a share you choose, or a hard limit that pauses its Claude Code sessions",
+            "•  Switch accounts with ⌘1–⌘9, or open the menu from any app with a shortcut you set",
+            "•  Copy a Claude Code session's name to hand its work to a session in another account",
+            "•  Update Claude in every account at once, and this app by itself",
+            "•  Add, rename, restyle and remove accounts here in Settings",
+        ].joined(separator: "\n"), size: NSFont.smallSystemFontSize + 1, wraps: true)
+        let hang = NSMutableParagraphStyle()
+        hang.headIndent = 14
+        hang.paragraphSpacing = 3
+        hang.tabStops = [NSTextTab(textAlignment: .left, location: 14)]
+        features.attributedStringValue = NSAttributedString(
+            string: features.stringValue.replacingOccurrences(of: "•  ", with: "•\t"),
+            attributes: [.font: features.font!, .paragraphStyle: hang])
+        features.widthAnchor.constraint(equalToConstant: 460).isActive = true
+        let actions = hstack([button("Check for Updates…", self, #selector(checkUpdates)),
+                              button("Copy Diagnostic Info", self, #selector(copyDiagnostics))])
         let links = hstack([button("Guide", self, #selector(openGuide)), button("GitHub", self, #selector(openRepo)),
                             button("Report a Problem", self, #selector(openIssue))])
         let fine = small("Unofficial; not affiliated with Anthropic. MIT License. For accounts you are entitled to " +
                          "use; not a way around usage limits.")
         fine.alignment = .center
-        fine.widthAnchor.constraint(equalToConstant: 420).isActive = true
+        fine.widthAnchor.constraint(equalToConstant: 460).isActive = true
         let stack = NSStackView(views: [icon, label("Claude Multi Desktop Bar", size: 18, weight: .semibold),
                                         label(version.map { "Version \($0)" } ?? "Development build", secondary: true),
-                                        what, links, fine])
+                                        what, features, actions, links, fine])
         stack.orientation = .vertical
         stack.alignment = .centerX
         stack.spacing = 10
-        stack.setCustomSpacing(18, after: what)
+        stack.setCustomSpacing(14, after: what)
+        stack.setCustomSpacing(18, after: features)
         stack.setCustomSpacing(18, after: links)
         stack.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(stack)
         NSLayoutConstraint.activate([
             stack.centerXAnchor.constraint(equalTo: root.centerXAnchor),
-            stack.topAnchor.constraint(equalTo: root.topAnchor, constant: 36),
+            stack.topAnchor.constraint(equalTo: root.topAnchor, constant: 30),
         ])
         view = root
     }
 
+    @objc func checkUpdates() { bar.updater.check(userInitiated: true) }
+
+    @objc func copyDiagnostics() {
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.setString(bar.diagnostics(), forType: .string)
+        bar.showFlash("Diagnostic info copied")
+    }
+
     @objc func openGuide() { NSWorkspace.shared.open(URL(string: site)!) }
     @objc func openRepo() { NSWorkspace.shared.open(URL(string: repo)!) }
-    @objc func openIssue() { NSWorkspace.shared.open(URL(string: repo + "/issues/new/choose")!) }
+    @objc func openIssue() {
+        copyDiagnostics()
+        bar.showFlash("Diagnostic info copied: paste it into the report", seconds: 8)
+        NSWorkspace.shared.open(URL(string: repo + "/issues/new/choose")!)
+    }
 }
 
 // MARK: - For tests: print or draw the window without showing it

@@ -6,7 +6,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TOOL="$ROOT/claude-multi-desktop"
 T="$(mktemp -d)"
-trap '[ ! -f "$T/pid" ] || kill "$(cat "$T/pid")" 2>/dev/null || true; rm -rf "$T"' EXIT
+PREFS="cmd-bar-test-$$"   # the app's settings go to this throwaway domain, removed at the end
+PREFS_FILE="$HOME/Library/Preferences/$PREFS.plist"
+trap '[ ! -f "$T/pid" ] || kill -CONT $(cat "$T/pid") 2>/dev/null; [ ! -f "$T/pid" ] || kill $(cat "$T/pid") 2>/dev/null; defaults delete "$PREFS" >/dev/null 2>&1; rm -f "$PREFS_FILE"; rm -rf "$T"' EXIT
 
 pass=0; fail=0
 ok()  { pass=$((pass + 1)); printf '  ok    %s\n' "$1"; }
@@ -15,10 +17,10 @@ has() { if grep -qF -- "$2" <<< "$menu"; then ok "$1"; else bad "$1"; fi; }
 
 echo "menu bar app tests"
 mkdir -p "$T/bin"
-swiftc -O -swift-version 5 "$ROOT"/packaging/menubar/main.swift "$ROOT"/packaging/menubar/live.swift "$ROOT"/packaging/menubar/settings.swift -o "$T/bin/bar" 2> "$T/build.log" || { cat "$T/build.log"; exit 1; }
+swiftc -O -swift-version 5 "$ROOT"/packaging/menubar/main.swift "$ROOT"/packaging/menubar/live.swift "$ROOT"/packaging/menubar/settings.swift "$ROOT"/packaging/menubar/limits.swift "$ROOT"/packaging/menubar/updater.swift "$ROOT"/packaging/menubar/hotkey.swift -o "$T/bin/bar" 2> "$T/build.log" || { cat "$T/build.log"; exit 1; }
 cp "$TOOL" "$T/bin/claude-multi-desktop"   # the app runs the script found beside it when it is not inside an app
 
-export HOME="$T/home" CMD_APPS_DIR="$T/apps" CLAUDE_APP="$T/Claude.app" CMD_SYSTEM_APPS="$T/none"
+export HOME="$T/home" CMD_APPS_DIR="$T/apps" CLAUDE_APP="$T/Claude.app" CMD_SYSTEM_APPS="$T/none" CMD_BAR_PREFS="$PREFS"
 SUP="$HOME/Library/Application Support"
 mkdir -p "$SUP/Claude-Work" "$SUP/Claude-Old Team" "$CLAUDE_APP/Contents/MacOS"
 printf '#!/bin/sh\ntrap "exit 0" TERM\nwhile :; do sleep 0.1; done\n' > "$CLAUDE_APP/Contents/MacOS/Claude"
@@ -99,6 +101,81 @@ hs "or have its sign-in and chats deleted" "[Delete Account Data…]"
 hs "General sets what the menu bar shows" "<Weekly usage>"
 hs "and checks the launchers" "[Check and Repair]"
 hs "About links to the guide" "[Guide]"
+hs "every account can get usage limits, off at first" "[ ] Warn me at"
+hs "a hard limit pauses its sessions" "[ ] Hard limit at"
+hs "resuming at the reset waits for a hard limit" "[ ] Resume them when usage is below the limit again (disabled)"
+hs "General records a shortcut that opens the menu" "[Record Shortcut]"
+hs "updates are checked by default" "[x] Check for updates automatically"
+hs "but installed by themselves only when asked" "[ ] Download and install updates automatically"
+hs "settings can be reset" "[Restore Defaults…]"
+hs "and the app uninstalled" "[Uninstall…]"
+hs "About checks for updates" "[Check for Updates…]"
+hs "and copies what a bug report needs" "[Copy Diagnostic Info]"
+hs "About lists what the app does" "Usage limits per account"
+
+# Usage limits. Work used 57% of its week; a warning at 50% is shown once.
+limits() { # WARN PAUSE
+  defaults write "$PREFS" usageLimits "<dict><key>$SUP/Claude-Work</key><dict><key>warn</key><integer>$1</integer><key>pause</key><integer>$2</integer></dict></dict>"
+}
+lim() { if grep -qF -- "$2" <<< "$out"; then ok "$1"; else bad "$1"; fi; }
+limits 50 0
+out="$("$T/bin/bar" --check-limits)"
+lim "a warning shows at the share set" "alert: Claude Work has used 57% of its weekly limit."
+out="$("$T/bin/bar" --check-limits)"
+if ! grep -q "^alert:" <<< "$out"; then ok "and only once"; else bad "and only once"; fi
+# A hard limit pauses the account's Claude Code sessions, never Claude itself or other processes.
+mkdir -p "$T/cc"; printf '#include <unistd.h>\nint main(void){for(;;)pause();}\n' | cc -x c - -o "$T/cc/claude"
+( "$T/cc/claude" >/dev/null 2>&1 & echo $! > "$T/cc/pid" ); c="$(cat "$T/cc/pid")"; echo "$c" >> "$T/pid"
+printf '{"pid":%s,"hostSessionId":"local_w3","status":"busy","name":"long refactor"}' "$c" > "$HOME/.claude/sessions/$c.json"
+printf '{"sessionId":"w1"}{"sessionId":"w2"}{"sessionId":"w3"}' > "$SUP/Claude-Work/claude-code-sessions/s.json"
+limits 50 55
+out="$("$T/bin/bar" --check-limits)"
+lim "a hard limit says what it did" "alert: Claude Work reached 57% of its weekly limit. Its 1 Claude Code session is paused"
+lim "the session is stopped" "paused: long refactor in Claude-Work, stopped"
+if [ "$(grep -c '^paused:' <<< "$out")" = 1 ]; then ok "only Claude Code sessions are paused"; else bad "only Claude Code sessions are paused"; fi
+lim "the menu offers to resume them" "Resume Claude Work’s Paused Sessions (1)"
+lim "the menu bar shows a pause sign" "⏸]"
+lim "the account says its sessions are paused" "1 session paused"
+lim "resuming lets it run again" "after resume: running"
+
+# Updates of the app itself, from a release described as GitHub does, with a disk image on this Mac.
+make_bar() { # APP VERSION
+  mkdir -p "$1/Contents/MacOS" "$1/Contents/Resources"
+  cp "$T/bin/bar" "$1/Contents/MacOS/ClaudeMultiDesktopBar"
+  cp "$TOOL" "$1/Contents/Resources/claude-multi-desktop"
+  printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
+    '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
+    '<plist version="1.0"><dict>' \
+    '<key>CFBundleIdentifier</key><string>io.github.jackson-cmd.claude-multi-desktop.bar</string>' \
+    '<key>CFBundleExecutable</key><string>ClaudeMultiDesktopBar</string>' \
+    '<key>CFBundlePackageType</key><string>APPL</string>' \
+    "<key>CFBundleShortVersionString</key><string>$2</string>" \
+    '</dict></plist>' > "$1/Contents/Info.plist"
+  codesign --force --sign - "$1" >/dev/null 2>&1
+}
+make_bar "$T/Bar.app" 0.0.1
+mkdir -p "$T/dmgsrc"; make_bar "$T/dmgsrc/Claude Multi Desktop Bar.app" 9.9.9
+hdiutil create -quiet -fs HFS+ -srcfolder "$T/dmgsrc" -volname Update -format UDRO "$T/u.dmg"
+sum="$(shasum -a 256 "$T/u.dmg" | cut -d' ' -f1)"; size="$(stat -f%z "$T/u.dmg")"
+release() { # DIGEST
+  printf '{"tag_name":"v9.9.9","draft":false,"prerelease":false,"html_url":"https://example.invalid/r","body":"### New\\n- **Faster** updates\\n\\n### Install\\nbrew install","assets":[{"name":"claude-multi-desktop-9.9.9.dmg","browser_download_url":"file://%s/u.dmg","size":%s,"digest":"sha256:%s"}]}' "$T" "$size" "$1" > "$T/release.json"
+}
+version_of() { /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$1/Contents/Info.plist"; }
+release 0000
+export CMD_BAR_RELEASES_URL="file://$T/release.json"
+out="$("$T/Bar.app/Contents/MacOS/ClaudeMultiDesktopBar" --check-update)"
+lim "the newest release is found and compared" "current 0.0.1, latest 9.9.9, newer"
+lim "its checksum is read" "checksum listed"
+lim "its notes stop before the install steps" "notes: ### New | - **Faster** updates"
+out="$("$T/Bar.app/Contents/MacOS/ClaudeMultiDesktopBar" --install-update || true)"
+lim "a download that does not match its checksum is refused" "not installed: The download does not match the checksum"
+if [ "$(version_of "$T/Bar.app")" = 0.0.1 ]; then ok "and the app stays as it was"; else bad "and the app stays as it was"; fi
+release "$sum"
+out="$("$T/Bar.app/Contents/MacOS/ClaudeMultiDesktopBar" --install-update || true)"
+lim "a checked update is installed" "installed 9.9.9"
+if [ "$(version_of "$T/Bar.app")" = 9.9.9 ]; then ok "and replaces the app"; else bad "and replaces the app"; fi
+if [ ! -e "$T/.claude-multi-desktop-bar-update" ]; then ok "leaving nothing behind"; else bad "leaving nothing behind"; fi
+unset CMD_BAR_RELEASES_URL
 
 STAGE="$HOME/Library/Caches/local.test.claude.ShipIt/update.Zz9/Claude.app"
 mkdir -p "$STAGE/Contents/MacOS"; cp "$CLAUDE_APP/Contents/MacOS/Claude" "$STAGE/Contents/MacOS/"; write_info "$STAGE" 1.10.0

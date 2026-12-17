@@ -35,6 +35,7 @@ struct Peer {
     let account: String     // the script's label for that account: Work, default, terminal or ?
     let status: String      // busy or idle
     let name: String
+    var pid: pid_t = 0      // the session's process, which a hard usage limit pauses (limits.swift)
 
     /// What ⌥-click copies: a request that another session take over this one's work.
     var takeOver: String { "Take over from \(name): ask it where it stopped, tell it to stop, then continue." }
@@ -44,7 +45,9 @@ func parsePeers(_ text: String) -> [Peer] {
     text.split(separator: "\n", omittingEmptySubsequences: true).compactMap { line in
         let f = line.components(separatedBy: "\t")
         guard f.first == "session", f.count >= 5 else { return nil }
-        return Peer(folder: f[1], account: f[2], status: f[3], name: f[4])
+        var p = Peer(folder: f[1], account: f[2], status: f[3], name: f[4])
+        if f.count >= 6, let pid = Int32(f[5]) { p.pid = pid }
+        return p
     }
 }
 
@@ -188,15 +191,17 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     var signedIn: [String: Bool] = [:]     // by account folder
     var signInWatch: Timer?
+    lazy var usageGuard = UsageGuard(bar: self)     // usage limits per account (limits.swift)
+    lazy var updater = Updater(bar: self)           // updates of this app (updater.swift)
 
     var liveOn: Bool {
-        get { UserDefaults.standard.bool(forKey: "liveUsage") }
-        set { UserDefaults.standard.set(newValue, forKey: "liveUsage") }
+        get { prefs.bool(forKey: "liveUsage") }
+        set { prefs.set(newValue, forKey: "liveUsage") }
     }
 
     var barShows: BarShows {
-        get { BarShows(rawValue: UserDefaults.standard.string(forKey: "barShows") ?? "") ?? .week }
-        set { UserDefaults.standard.set(newValue.rawValue, forKey: "barShows"); drawBar() }
+        get { BarShows(rawValue: prefs.string(forKey: "barShows") ?? "") ?? .week }
+        set { prefs.set(newValue.rawValue, forKey: "barShows"); drawBar() }
     }
 
     func applicationDidFinishLaunching(_ note: Notification) {
@@ -205,19 +210,40 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             button.image = barIcon()
             button.imagePosition = .imageLeading
             button.toolTip = "Claude accounts"
+            button.setAccessibilityLabel("Claude Multi Desktop Bar")
         }
         menu.delegate = self
         menu.autoenablesItems = false
         item.menu = menu
         if LoginItem.isOn { LoginItem.set(true) }   // keep the login item pointing at where this app is now
         refresh()
-        if !UserDefaults.standard.bool(forKey: "settingsShown") {
+        if !prefs.bool(forKey: "settingsShown") {
             // The first time, open the window too: a new user who double-clicked the app sees where things are.
-            UserDefaults.standard.set(true, forKey: "settingsShown")
+            prefs.set(true, forKey: "settingsShown")
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.openSettings() }
         }
         timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in self?.refresh() }
-        liveTimer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in self?.refreshLive() }
+        // Live usage every five minutes; every minute while an account is near a usage limit it has set.
+        liveTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            guard let self = self else { return }
+            self.refreshLive(ifOlderThan: self.usageGuard.nearALimit ? 55 : 295)
+        }
+        HotKey.action = { [weak self] in self?.item.button?.performClick(nil) }
+        HotKey.register(Shortcut.load())
+        _ = usageGuard
+        updater.start()
+    }
+
+    /// Nothing stays paused once this app is gone, and an update downloaded by itself goes in now.
+    func applicationWillTerminate(_ note: Notification) {
+        usageGuard.resumeAll()
+        updater.installOnQuit()
+    }
+
+    func redraw() {
+        drawBar()
+        buildMenu()
+        settings?.reload()
     }
 
     /// Opening the app again (double-click in Finder, Spotlight, `claude-multi-desktop bar`) opens Settings.
@@ -238,6 +264,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 self.liveRunning = false
+                self.usageGuard.check()
                 self.drawBar(); self.buildMenu()
                 self.settings?.reload()
             }
@@ -286,6 +313,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.snap = s
                 self.signedIn = signed
                 self.refreshing = false
+                self.usageGuard.check()
                 self.drawBar()
                 self.buildMenu()
                 self.settings?.reload()
@@ -339,6 +367,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 break
             }
             if !snap.update.isEmpty { put(" ↑") }
+            if !usageGuard.paused.isEmpty { put(" ⏸") }
         }
         button.attributedTitle = title
     }
@@ -394,6 +423,8 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             if liveOn, let p = live.result(a.folder)?.problem { parts.append("live: \(p)") }
         }
+        let n = usageGuard.pausedCount(a.folder)
+        if n > 0 { parts.append(n == 1 ? "1 session paused" : "\(n) sessions paused") }
         switch a.state {
         case "open": break
         case "broken": parts.insert("launcher broken", at: 0)
@@ -404,6 +435,27 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func buildMenu() {
         menu.removeAllItems()
+        func bold(_ it: NSMenuItem) {
+            it.attributedTitle = NSAttributedString(string: it.title,
+                attributes: [.font: NSFont.boldSystemFont(ofSize: NSFont.systemFontSize)])
+        }
+        var top = false
+        for (i, a) in snap.accounts.enumerated() where usageGuard.pausedCount(a.folder) > 0 {
+            let n = usageGuard.pausedCount(a.folder)
+            let it = add("Resume \(a.title)’s Paused Sessions (\(n))", #selector(resumeSessions(_:)))
+            it.representedObject = i
+            it.toolTip = "They were paused at the hard usage limit set for this account in Settings."
+            bold(it)
+            top = true
+        }
+        if updater.staged != nil {
+            bold(add("Restart to Update to \(updater.stagedVersion)", #selector(installAppUpdate)))
+            top = true
+        } else if let r = updater.offered {
+            bold(add("Claude Multi Desktop Bar \(r.version) Is Available…", #selector(showAppUpdate)))
+            top = true
+        }
+        if top { menu.addItem(.separator()) }
         if let p = snap.problem, snap.claudePath.isEmpty {
             _ = add(p, nil, enabled: false)
         } else if let b = busy {
@@ -563,6 +615,53 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc func openSettingsFromMenu() { openSettings() }
+
+    @objc func resumeSessions(_ sender: NSMenuItem) {
+        guard let a = account(sender) else { return }
+        usageGuard.resumeByUser(a)
+    }
+
+    @objc func showAppUpdate() { updater.showWindow() }
+
+    @objc func installAppUpdate() {
+        do { try updater.install(relaunch: true) } catch {
+            alert("The update was not installed", error.localizedDescription)
+        }
+    }
+
+    /// What a bug report needs, without names, e-mail addresses or anything from the accounts' sign-ins.
+    func diagnostics() -> String {
+        let os = ProcessInfo.processInfo.operatingSystemVersion
+        var arch = "x86_64"
+        #if arch(arm64)
+        arch = "arm64"
+        #endif
+        let accounts = snap.accounts
+        let home = NSHomeDirectory()
+        var lines = [
+            "Claude Multi Desktop Bar \(updater.current) at \(Bundle.main.bundlePath.replacingOccurrences(of: home, with: "~"))",
+            tool.run(["version"]).output.trimmingCharacters(in: .whitespacesAndNewlines),
+            "macOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion) (\(arch))",
+            snap.claudePath.isEmpty ? "Claude.app not found" :
+                "Claude \(snap.version) at \(snap.claudePath.replacingOccurrences(of: home, with: "~"))" +
+                (snap.update.isEmpty ? "" : ", update \(snap.update) downloaded"),
+            "Accounts: \(accounts.count) (\(accounts.filter { $0.isOpen }.count) open, " +
+                "\(accounts.filter { $0.ours }.count) with a launcher made here, " +
+                "\(accounts.filter { !$0.ours && !$0.launcher.isEmpty }.count) with a hand-made launcher, " +
+                "\(accounts.filter { $0.launcher.isEmpty }.count) without one, " +
+                "\(accounts.filter { $0.state == "broken" }.count) broken, " +
+                "\(accounts.filter { signedIn[$0.folder] == false }.count) not signed in)",
+            "Claude Code sessions: \(snap.peers.count)",
+            "Live usage: " + (liveOn ? "on" + (live.keyProblem.map { " (\($0))" } ?? "") : "off"),
+            "Usage limits set: \(accounts.filter { usageGuard.limits($0.folder) != AccountLimits() }.count) account(s); " +
+                "paused sessions: \(usageGuard.paused.values.map { $0.count }.reduce(0, +))",
+            "Open at login: \(LoginItem.isOn ? "on" : "off"); shortcut: \(Shortcut.load()?.display ?? "none"); " +
+                "update checks: \(updater.autoCheck ? "on" : "off")" + (updater.autoInstall ? ", installed by themselves" : ""),
+        ]
+        if let e = updater.lastError { lines.append("Last update check failed: \(e)") }
+        if let p = snap.problem { lines.append("Problem: \(p)") }
+        return lines.joined(separator: "\n")
+    }
 
     @objc func editAccount(_ sender: NSMenuItem) {
         guard let a = account(sender) else { return }
@@ -909,7 +1008,8 @@ func pressMenuItem(pid: pid_t, titleStartingWith prefix: String) -> Bool {
 
 let app = NSApplication.shared
 let args = CommandLine.arguments
-if !args.contains(where: { $0.hasPrefix("--print-") || $0.hasPrefix("--render-") }) { Controller.placeAtRightEnd() }
+let testRun = args.contains { ["--print-", "--render-", "--check-", "--install-"].contains(where: $0.hasPrefix) }
+if !testRun { Controller.placeAtRightEnd() }
 let controller = Controller()
 if args.contains("--print-settings") {
     loadNow(controller)
@@ -927,6 +1027,57 @@ if args.contains("--print-usage") {
 }
 if args.contains("--print-menu") {
     printMenu(controller)
+    exit(0)
+}
+/// Waits on the main run loop, which delivers the answers of the updater, until done says so.
+func wait(until done: () -> Bool) {
+    while !done() { RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.05)) }
+}
+if args.contains("--check-limits") {
+    // Compare usage with the limits set, print what would be shown, the menu, and which sessions were paused; then
+    // resume them and say whether they run again.
+    loadNow(controller)
+    controller.usageGuard.printOnly = true
+    controller.usageGuard.check()
+    let pids = controller.usageGuard.paused.values.flatMap { $0.keys }
+    for (folder, ps) in controller.usageGuard.paused {
+        for (pid, name) in ps {
+            print("paused: \(name) in \((folder as NSString).lastPathComponent), " +
+                  (UsageGuard.isStopped(pid) ? "stopped" : "running"))
+        }
+    }
+    printMenu(controller)
+    controller.usageGuard.resumeAll()
+    for pid in pids { print("after resume: " + (UsageGuard.isStopped(pid) ? "stopped" : "running")) }
+    exit(0)
+}
+if args.contains("--check-update") || args.contains("--install-update") {
+    let u = controller.updater
+    var answer: Result<Release?, Error>?
+    u.fetch { answer = $0 }
+    wait { answer != nil }
+    guard case .success(let found) = answer!, let r = found else {
+        if case .failure(let e) = answer! { print("check failed: \(e.localizedDescription)") } else { print("no release") }
+        exit(1)
+    }
+    let newer = versionIsNewer(r.version, than: u.current)
+    print("current \(u.current), latest \(r.version), " + (newer ? "newer" : "not newer"))
+    print("disk image: \(r.dmg?.lastPathComponent ?? "none"), checksum " + (r.digest == nil ? "not listed" : "listed"))
+    print("notes: " + r.notes.replacingOccurrences(of: "\n", with: " | "))
+    if args.contains("--install-update") {
+        guard newer else { exit(1) }
+        var staged: Result<URL, Error>?
+        u.prepare(r, progress: { _ in }) { staged = $0 }
+        wait { staged != nil }
+        do {
+            _ = try staged!.get()
+            try u.install(relaunch: false)
+            print("installed \(r.version)")
+        } catch {
+            print("not installed: \(error.localizedDescription)")
+            exit(1)
+        }
+    }
     exit(0)
 }
 app.delegate = controller

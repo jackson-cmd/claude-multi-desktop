@@ -27,10 +27,13 @@ It is one bash script you can read in five minutes. Each launcher opens the Clau
 - **Usage at a glance.** Each open account's weekly or 5-hour usage. With live usage on (Settings → General), the figures are current, show when each limit resets and cost none of your usage; otherwise they are what Claude Desktop last recorded, dimmed when older than three hours.
 - **Switch accounts.** Click an account (or press ⌘1 to ⌘9) to bring its window forward or open it. Accounts from launchers you made by hand show up too.
 - **Add an account.** **Add Account…** (⌘N) asks for a name and an icon style, makes the launcher, opens the window and notices when you have logged in.
+- **Usage limits.** Per account, a warning when it reaches a share of its 5-hour or weekly limit you choose, or a hard limit that also pauses its Claude Code sessions until you resume them ([usage limits](#usage-limits)). Off until you turn them on.
+- **A shortcut from any app.** Record one in Settings → General, such as ⌃⌥C, and it opens this menu wherever you are.
 - **Settings…** (⌘,) opens the [Settings window](#settings-window), where accounts are renamed, given another icon or colour, and removed. Hold ⌥ in the menu and each account turns into **Edit Claude NAME…**, which opens Settings on that account. Opening the app again from Finder or Spotlight opens Settings too.
 - **Update in one click.** When Claude has downloaded an update, an arrow appears and the first menu item installs it for every account, as `update` does. **Check for Claude Updates** asks a running Claude to check.
 - **Copy a session's name.** **Claude Code Sessions** lists the running sessions of every account; click one to copy its name and paste it into a session in another account, or ⌥-click to copy a request to take over its work ([how names work](#a-sessions-name-is-its-address)).
 - **Quit** one account or all of them, **Open All Accounts**.
+- **Updates itself.** Once a day it asks GitHub whether there is a newer version, shows what is new and installs it when you click **Install Update**: **Skip This Version** and **Remind Me Later** are there too, and Settings → General can turn the check off or let updates install by themselves ([details](#updating-claude-multi-desktop)).
 - **Stays in view.** The item starts at the right end of the menu bar, next to the clock. When the menu bar is full, macOS hides the items furthest left first, so other items go before this one. ⌘-drag it elsewhere and it stays there.
 
 ### Settings window
@@ -41,16 +44,28 @@ It is one bash script you can read in five minutes. Each launcher opens the Clau
   - **Open** it or bring it to the front, or **Quit** it.
   - **Rename** it: the launcher becomes `Claude NEW`; its sign-in and chats stay, as with `rename`.
   - Change its **icon**: a coloured letter, your Claude icon with a letter badge, or any picture, in one of eight colours or any colour you pick, as with `icon`.
+  - Set its [usage limits](#usage-limits).
   - See where its sign-in and chats are kept, and **Show in Finder**.
   - **Remove Account…**: the launcher goes, and with *Also delete its sign-in and chats on this Mac* ticked its folder goes too. An open account quits first. Left unticked, the account stays in the list without a launcher, and **Make a Launcher…** brings it back. Claude Code sessions are never deleted, because every account shares `~/.claude`.
 
   An account that has not signed in yet says how to log in ([with your email](#signing-in)). A launcher you made by hand can be swapped for one made here with **Replace with an Editable Launcher…** (the old one goes to the Trash), so its name and icon can be changed. **+** adds an account, or a launcher for the account you already use; **−** removes the selected one.
-- **General**: what the menu bar shows, live usage from claude.ai, opening at login, Claude's version with **Check for Claude Updates**, and **Check and Repair** for the launchers (as `doctor --fix`).
-- **About**: the version, the guide, the code and where to report a problem.
+- **General**: what the menu bar shows, a keyboard shortcut that opens the menu from any app, live usage from claude.ai, opening at login, updates of this app (check daily, install by themselves, **Check Now**), Claude's version with **Check for Claude Updates**, **Check and Repair** for the launchers (as `doctor --fix`), **Restore Defaults…** and **Uninstall…** (the app goes to the Trash with its settings and login item; accounts, launchers and the command stay).
+- **About**: what the app does, the version, **Check for Updates…**, **Copy Diagnostic Info** (versions and counts, no names or sign-ins, for a bug report), the guide, the code and **Report a Problem**, which copies the diagnostic info first.
+
+### Usage limits
+
+Each account can have two limits, set in Settings → Accounts under **Usage limits**. Both are off until you turn them on.
+
+- **Warn me at** 50% to 95% of its 5-hour or weekly limit: when the account reaches that share, a window says so and when the limit resets. It shows once each time the share is passed, not again every few minutes.
+- **Hard limit at** 75% to 100%: the window shows, and the account's Claude Code sessions are paused so that they send no more requests. A command a session already started finishes first, and a session that starts while the account is still over the limit is paused too. Choose **Resume Now** in the window or **Resume Claude NAME's Paused Sessions** at the top of the menu to let them carry on; they then run until usage drops below the limit and passes it again. Tick *Resume them when usage is below the limit again* to have them carry on by themselves once the limit resets.
+
+The menu bar shows ⏸ while sessions are paused, and the account's line in the menu says how many. Pausing stops the session's process (as Ctrl-Z does in Terminal) and resuming continues it; only Claude Code processes of that account are paused, never Claude Desktop itself or its chats. When the menu bar app quits, it resumes every session it paused.
+
+Limits go by the usage the menu shows. With [live usage](#permissions-macos-asks-for) on, it is checked every five minutes, and every minute while an account is within ten points of a limit; without it, the figures are what Claude last recorded, which can be hours old, so turn live usage on for limits you rely on.
 
 ### Permissions macOS asks for
 
-Two features ask macOS for permission the first time you use them: live usage asks for keychain access, and Check for Claude Updates asks for Accessibility. Everything else works without either. Without live usage the item reads only files on your Mac and runs the `claude-multi-desktop` script inside it; it never signs in anywhere or sends anything. `claude-multi-desktop status` prints the recorded figures in Terminal.
+Two features ask macOS for permission the first time you use them: live usage asks for keychain access, and Check for Claude Updates asks for Accessibility. Everything else works without either. Without live usage the item reads files on your Mac and runs the `claude-multi-desktop` script inside it; it never signs in anywhere, and its only request is the daily update check, which asks GitHub for the latest release and sends nothing about you or your accounts (turn it off in Settings → General). `claude-multi-desktop status` prints the recorded figures in Terminal.
 
 <details>
 <summary>What each permission is for, and how to take it back</summary>
@@ -246,7 +261,9 @@ It checks that the update is signed by the same developer as your Claude.app, qu
 
 ### Updating claude-multi-desktop
 
-Run the same tool you installed with: `brew upgrade claude-multi-desktop`, a newer `.pkg` or `.dmg` from the [latest release](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest), `pipx upgrade claude-multi-desktop` (`uvx` always runs the latest), the same curl line, `git pull`, or `/plugin marketplace update multi-desktop` for the plugin. Launchers you already made keep working, because they only open Claude.app. If you installed with npm before, the npm package stays at 0.1.2: run `npm uninstall -g claude-multi-desktop` and install with one of the methods in [Install](#install).
+**The menu bar app updates itself.** Once a day it asks GitHub for the latest release. When there is a newer version, a window shows its release notes with **Install Update**, **Remind Me Later** and **Skip This Version**, and the menu offers it too; **Check for Updates…** in About or **Check Now** in Settings → General asks at once. Installing downloads the release's disk image, checks it against the SHA-256 checksum GitHub lists for it, checks that the app inside is Claude Multi Desktop Bar of that version with an intact signature, puts it in place of the running copy and opens it again. With *Download and install updates automatically* ticked, the update is fetched by itself and goes in when the app next quits, or at once with **Restart to Update** in the menu. A copy the Mac installer put in `/Applications` belongs to you after this release's installer runs; a copy that still needs an administrator password offers the installer instead. The command bundled inside the app is updated with it.
+
+For the command on its own, run the same tool you installed with: `brew upgrade claude-multi-desktop`, a newer `.pkg` or `.dmg` from the [latest release](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest), `pipx upgrade claude-multi-desktop` (`uvx` always runs the latest), the same curl line, `git pull`, or `/plugin marketplace update multi-desktop` for the plugin. Launchers you already made keep working, because they only open Claude.app. If you installed with npm before, the npm package stays at 0.1.2: run `npm uninstall -g claude-multi-desktop` and install with one of the methods in [Install](#install).
 
 ## Icons and names
 

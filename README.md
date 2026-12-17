@@ -46,6 +46,8 @@ Other tools keep every account fully separate, Claude Code setup included. This 
 | See every account's usage and switch accounts from the menu bar | Claude Multi Desktop Bar | [menu bar](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar) |
 | Hand work to a Claude Code session in another account | copy its name (menu bar or `claude-multi-desktop peers`), then ask Claude Code | [sessions across accounts](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#a-sessions-name-is-its-address) |
 | Install a Claude update while several accounts are open | `claude-multi-desktop update` | [updating Claude](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#updating-claude-desktop) |
+| Get a warning before an account runs out, or pause its Claude Code sessions at a limit you set | Settings → Accounts → Usage limits | [usage limits](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#usage-limits) |
+| Open the menu bar menu from any app | Settings → General → Shortcut | [menu bar](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar) |
 | See which accounts are open and their recorded usage | `claude-multi-desktop status` | [commands](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
 | Give each launcher its own icon and name, or change them later | Settings → Accounts, or `claude-multi-desktop add Work --icon claude` | [icons and names](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#icons-and-names) |
 | Do it all without Terminal | the menu bar app (installer, disk image or `bar --install`) | [install](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install) |
@@ -54,9 +56,9 @@ Other tools keep every account fully separate, Claude Code setup included. This 
 
 ## What's new
 
+- **Next release** · **Usage limits, a Settings window and self-updates**: warn at a share of an account's limit or pause its Claude Code sessions at a hard limit, rename, restyle and remove accounts in Settings, open the menu with a shortcut, and the menu bar app updates itself. [Usage limits →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#usage-limits)
 - **0.1.4** · **Menu bar item and one-command updates**: Claude Multi Desktop Bar shows every account's usage and switches accounts, and `update` installs a downloaded Claude update for every account. [Menu bar →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar)
 - **0.1.3** · **`quit` and `doctor`**: quit one account or all of them, and check and repair launchers. [Commands →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands)
-- **0.1.2** · **Clear steps when macOS blocks the app**, on the disk image and in the guide. [Steps →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#if-macos-blocks-the-app-or-installer)
 
 Every release is in the [changelog](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANGELOG.md).
 

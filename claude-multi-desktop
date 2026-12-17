@@ -925,10 +925,10 @@ cmd_peers() {
     [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null && files+=("$f")
   done
   if [ ${#files[@]} -eq 0 ]; then [ "$tsv" = 1 ] || say "No Claude Code sessions are running."; return 0; fi
-  local host status name folder rows=""
-  while IFS=$'\t' read -r host status name; do
+  local spid host status name folder rows=""
+  while IFS=$'\t' read -r spid host status name; do
     folder="$(profile_dir_of "$host")"
-    rows+="session"$'\t'"$folder"$'\t'"$(account_label "$host" "$folder")"$'\t'"${status:--}"$'\t'"${name:-(unnamed)}"$'\n'
+    rows+="session"$'\t'"$folder"$'\t'"$(account_label "$host" "$folder")"$'\t'"${status:--}"$'\t'"${name:-(unnamed)}"$'\t'"$spid"$'\n'
   done < <(osascript -l JavaScript - "${files[@]}" 2>/dev/null <<'JXA'
 ObjC.import('Foundation');
 function run(argv) {
@@ -937,7 +937,8 @@ function run(argv) {
     try {
       const d = JSON.parse($.NSString.stringWithContentsOfFileEncodingError(p, $.NSUTF8StringEncoding, null).js);
       const clean = (v) => String(v || '').replace(/[\t\n]/g, ' ');
-      rows.push([clean(d.hostSessionId), clean(d.status), clean(d.name)].join('\t'));
+      const pid = p.replace(/^.*\//, '').replace(/\.json$/, '');
+      rows.push([pid, clean(d.hostSessionId), clean(d.status), clean(d.name)].join('\t'));
     } catch (e) {}
   }
   return rows.join('\n');
@@ -947,7 +948,7 @@ JXA
   rows="$(sort -t $'\t' -s -k3,3 -k5,5 <<< "${rows%$'\n'}")"
   if [ "$tsv" = 1 ]; then printf '%s\n' "$rows"; return 0; fi
   printf '%-14s %-6s %s\n' "ACCOUNT" "STATUS" "SESSION"
-  while IFS=$'\t' read -r _ _ f status name; do
+  while IFS=$'\t' read -r _ _ f status name _; do
     printf '%-14s %-6s %s\n' "$f" "$status" "$name"
   done <<< "$rows"
   say ""
