@@ -834,7 +834,7 @@ cmd_bar() {
   if [ -z "$app" ] || [[ "$app" == */Contents/Resources* ]] || [ ! -w "$(dirname "$app")" ]; then app="$APPS_DIR/$BAR_APP"; fi
   local url="${CMD_BAR_URL:-https://github.com/jackson-cmd/claude-multi-desktop/releases/download/v$VERSION/claude-multi-desktop-$VERSION.dmg}"
   local tmp mnt err; tmp="$(mktemp -d)"; mnt="$tmp/mnt"
-  say "Downloading the menu bar app $VERSION…"
+  say "Downloading the menu bar app ${VERSION}…"
   curl -fsSL --proto '=https,file' -o "$tmp/bar.dmg" "$url" || { rm -rf "$tmp"; die "could not download $url"; }
   # Mount at a folder of our own rather than reading where hdiutil put it, which its output says differently by release.
   mkdir "$mnt"

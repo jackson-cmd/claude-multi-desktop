@@ -314,6 +314,13 @@ check "and opens it" grep -q "$CMD_APPS_DIR/Claude Multi Desktop Bar.app$" "$T/o
 check "bar --install again updates that copy" env CMD_SYSTEM_APPS="$T/none" CMD_BAR_URL="file://$T/bar.dmg" "$TOOL" bar --install
 refuse "bar --install says so when the download fails" env CMD_SYSTEM_APPS="$T/none" CMD_BAR_URL="file://$T/missing.dmg" "$TOOL" bar --install
 rm -rf "$CMD_APPS_DIR/Claude Multi Desktop Bar.app"
+# The bash that ships with macOS, in a UTF-8 locale, reads "$VERSION…" as a variable named VERSION plus the first byte
+# of "…", so a variable is never followed directly by a character outside ASCII.
+if perl -ne 'exit 1 if /\$[A-Za-z_][A-Za-z0-9_]*[\x80-\xff]/' "$TOOL"; then
+  ok "no variable is followed directly by a character outside ASCII"
+else
+  bad "no variable is followed directly by a character outside ASCII (write \${NAME})"
+fi
 
 echo
 echo "$pass passed, $fail failed"
