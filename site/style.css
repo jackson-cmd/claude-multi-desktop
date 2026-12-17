@@ -26,3 +26,9 @@ th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: le
 th { font-weight: 600; }
 td.c, th.c { text-align: center; }
 footer { color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); margin-top: 48px; padding-top: 16px; padding-bottom: 40px; }
+details { margin: 10px 0; }
+summary { cursor: pointer; color: var(--link); }
+details > table, details > pre { margin-top: 10px; }
+details.faq { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--line); }
+details.faq summary { color: var(--fg); font-weight: 600; }
+details.faq p { margin: 8px 0 0; }
