@@ -137,6 +137,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
             (accounts, "Accounts", "person.2"), (general, "General", "gearshape"), (about, "About", "info.circle"),
         ]
         for (vc, title, symbol) in panes {
+            vc.title = title   // the window takes its title from the pane shown; the tab's label alone leaves "Untitled"
             let item = NSTabViewItem(viewController: vc)
             item.label = title
             item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
@@ -973,6 +974,8 @@ func printSettings(_ c: Controller) {
     _ = w.general.view
     _ = w.about.view
     _ = w.accounts.view
+    for i in w.tabs.tabViewItems.indices.reversed() { w.tabs.selectedTabViewItemIndex = i }
+    print("window: \(w.window?.title ?? "")")
     print("== Accounts")
     for a in c.snap.accounts {
         w.accounts.selected = a.folder

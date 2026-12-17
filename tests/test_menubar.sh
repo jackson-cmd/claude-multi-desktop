@@ -87,6 +87,7 @@ has "and what an option-click does" "⌥-click copies a take-over request.  (dis
 # The Settings window, printed pane by pane.
 settings="$("$T/bin/bar" --print-settings)"
 hs() { if grep -qF -- "$2" <<< "$settings"; then ok "$1"; else bad "$1"; fi; }
+hs "the Settings window is titled after its pane" "window: Accounts"
 hs "Settings lists every account with its state" "-- Claude Work  [list: Open · 57% this week]"
 hs "an account made here can be renamed" "{Work}"
 hs "and given another icon style" "*Letter* | Claude | Picture…"
