@@ -304,8 +304,12 @@ cmd_add() {
   if [ "$default" = 1 ]; then
     say "This launcher opens the account you already use, even while other accounts are open."
   else
-    say "Next: claude-multi-desktop open \"$name\"   (or double-click it) and sign in with the other account."
+    say "Next: claude-multi-desktop open \"$name\"   (or double-click it) and log in with the other account's email"
+    say "      and the code Claude emails you (not Continue with Google, which can land in another window)."
   fi
+  # Someone who installed only the command (Homebrew, PyPI, curl) may not know the menu bar app exists.
+  find_bar >/dev/null || say "Tip: the menu bar app shows each account's usage and renames, restyles or removes accounts:
+     claude-multi-desktop bar --install"
 }
 
 # Style and colour a launcher was made with; launchers from 0.1.0 have neither recorded, so use what 0.1.0 drew.

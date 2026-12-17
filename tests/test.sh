@@ -293,6 +293,13 @@ mkdir -p "$CMD_APPS_DIR/Claude Multi Desktop Bar.app/Contents/MacOS"
 check "bar opens the menu bar app" "$TOOL" bar
 check "the app it opened is the menu bar app" grep -q "Claude Multi Desktop Bar.app$" "$T/opened"
 rm -rf "$CMD_APPS_DIR/Claude Multi Desktop Bar.app"
+check "add mentions the menu bar app when it is not installed" bash -c \
+  'CMD_SYSTEM_APPS="$2" "$1" add Hinted | grep -q "bar --install"' _ "$TOOL" "$T/none"
+"$TOOL" remove Hinted >/dev/null
+mkdir -p "$CMD_APPS_DIR/Claude Multi Desktop Bar.app/Contents/MacOS"
+check "and not when it is" bash -c '! CMD_SYSTEM_APPS="$2" "$1" add Hinted | grep -q "bar --install"' _ "$TOOL" "$T/none"
+"$TOOL" remove Hinted >/dev/null
+rm -rf "$CMD_APPS_DIR/Claude Multi Desktop Bar.app"
 mkdir -p "$T/dmg/Claude Multi Desktop Bar.app/Contents/MacOS"
 printf '#!/bin/sh\n' > "$T/dmg/Claude Multi Desktop Bar.app/Contents/MacOS/ClaudeMultiDesktopBar"; chmod +x "$T/dmg/Claude Multi Desktop Bar.app/Contents/MacOS/ClaudeMultiDesktopBar"
 hdiutil create -quiet -volname bar -srcfolder "$T/dmg" -fs HFS+ -format UDZO "$T/bar.dmg"
