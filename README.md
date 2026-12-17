@@ -56,7 +56,7 @@ Other tools keep every account fully separate, Claude Code setup included. This 
 
 ## What's new
 
-- **Next release** · **Usage limits, a Settings window and self-updates**: warn at a share of an account's limit or pause its Claude Code sessions at a hard limit, rename, restyle and remove accounts in Settings, open the menu with a shortcut, and the menu bar app updates itself. [Usage limits →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#usage-limits)
+- **0.1.5** · **Usage limits, a Settings window and self-updates**: warn at a share of an account's limit or pause its Claude Code sessions at a hard limit, rename, restyle and remove accounts in Settings, open the menu with a shortcut, and the menu bar app updates itself. [Usage limits →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#usage-limits)
 - **0.1.4** · **Menu bar item and one-command updates**: Claude Multi Desktop Bar shows every account's usage and switches accounts, and `update` installs a downloaded Claude update for every account. [Menu bar →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar)
 - **0.1.3** · **`quit` and `doctor`**: quit one account or all of them, and check and repair launchers. [Commands →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands)
 
