@@ -35,17 +35,23 @@
 <script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("../sw.js",{updateViaCache:"none"}).catch(function(){})})</script>
 </head>
 <body>
-<header>
-  <nav>
-    <a href="../"><strong>claude-multi-desktop</strong></a>
-    <a href="two-claude-accounts-on-mac.html">Two accounts on a Mac</a>
-    <a href="claude-code-sessions-across-accounts.html">Sessions across accounts</a>
-    <a href="https://github.com/jackson-cmd/claude-multi-desktop">GitHub</a>
-  </nav>
+<!-- site-header -->
+<header class="site">
+  <div class="bar">
+    <a class="brand" href="../"><img src="../icons/icon.svg" width="26" height="26" alt="">claude-multi-desktop</a>
+    <nav aria-label="Site">
+      <a href="../manual.html">Manual</a>
+      <a href="../#install">Install</a>
+      <a href="../#faq">FAQ</a>
+      <a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/jackson-cmd/claude-multi-desktop">GitHub</a>
+    </nav>
+  </div>
+</header>
+<!-- /site-header -->
+<main class="article alone">
   <h1>Let Claude Code sessions in different Claude accounts message each other</h1>
   <p class="lead">With claude-multi-desktop, every Claude Desktop account on your Mac shares one Claude Code setup. Sessions in one account can therefore see the sessions in another account and send them messages.</p>
-</header>
-<main>
   <h2>Why it works</h2>
   <p>Claude Desktop keeps each account in its own folder, but the Claude Code sessions it starts all use <code>~/.claude</code>. That folder holds your skills, <code>CLAUDE.md</code>, memory and settings, and also the list of Claude Code sessions running on this Mac. Because every account writes to the same list, a session in one account finds sessions in the others, and Claude Code's <code>ListAgents</code> and <code>SendMessage</code> tools can reach them.</p>
   <p>Tools that give every account its own Claude Code folder keep accounts apart on purpose. That is the right choice when accounts must never meet, and this tool is for when you want them to work together.</p>
@@ -94,9 +100,24 @@ Work           idle   release notes</code></pre>
     <li>Each account remains subject to Anthropic's terms. Use this only with accounts you are entitled to use, and never to get around usage limits (see the <a href="../#disclaimer">disclaimer</a>).</li>
   </ul>
 </main>
-<footer>
-  claude-multi-desktop is an independent open-source project (MIT) and is not affiliated with or endorsed by Anthropic. “Claude” is a trademark of Anthropic. Built for one person with a personal and a work account. For legitimate use only; not for abusing usage quotas or sharing accounts.
-  · <a href="https://github.com/jackson-cmd/claude-multi-desktop">Source on GitHub</a>
+<!-- site-footer -->
+<footer class="site">
+  <div class="cols">
+    <div>
+      <p><strong>claude-multi-desktop</strong></p>
+      <p>Several Claude Desktop accounts side by side on one Mac. Free and open source under the MIT license.</p>
+    </div>
+    <div>
+      <p><strong>Learn</strong></p>
+      <p><a href="../manual.html">Manual</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md">Full guide</a><br><a href="../guides/two-claude-accounts-on-mac.html">Two accounts on a Mac</a><br><a href="../guides/claude-code-sessions-across-accounts.html">Sessions across accounts</a></p>
+    </div>
+    <div>
+      <p><strong>Project</strong></p>
+      <p><a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest">Latest release</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANGELOG.md">Changelog</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop/issues">Report a problem</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop">Source code</a></p>
+    </div>
+  </div>
+  <p class="fine">An independent project, not affiliated with or endorsed by Anthropic. “Claude” is a trademark of Anthropic. Built for one person with a personal and a work account, for legitimate use only: not for getting around usage limits or sharing accounts (<a href="../#disclaimer">disclaimer</a>).</p>
 </footer>
+<!-- /site-footer -->
 </body>
 </html>
