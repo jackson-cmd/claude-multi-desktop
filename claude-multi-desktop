@@ -833,21 +833,26 @@ cmd_bar() {
   fi
   if [ -z "$app" ] || [[ "$app" == */Contents/Resources* ]] || [ ! -w "$(dirname "$app")" ]; then app="$APPS_DIR/$BAR_APP"; fi
   local url="${CMD_BAR_URL:-https://github.com/jackson-cmd/claude-multi-desktop/releases/download/v$VERSION/claude-multi-desktop-$VERSION.dmg}"
-  local tmp mnt; tmp="$(mktemp -d)"
+  local tmp mnt err; tmp="$(mktemp -d)"; mnt="$tmp/mnt"
   say "Downloading the menu bar app $VERSION…"
   curl -fsSL --proto '=https,file' -o "$tmp/bar.dmg" "$url" || { rm -rf "$tmp"; die "could not download $url"; }
-  mnt="$(hdiutil attach -nobrowse -readonly -noautoopen "$tmp/bar.dmg" 2>/dev/null | tail -1 | cut -f3)"
-  if [ -z "$mnt" ] || [ ! -d "$mnt/$BAR_APP" ]; then
-    [ -z "$mnt" ] || hdiutil detach -quiet "$mnt" || true
-    rm -rf "$tmp"; die "the download has no $BAR_APP in it"
+  # Mount at a folder of our own rather than reading where hdiutil put it, which its output says differently by release.
+  mkdir "$mnt"
+  if ! err="$(hdiutil attach -nobrowse -readonly -noautoopen -mountpoint "$mnt" "$tmp/bar.dmg" 2>&1 >/dev/null)"; then
+    rm -rf "$tmp"; die "could not open the download: ${err:-hdiutil failed}"
+  fi
+  if [ ! -d "$mnt/$BAR_APP" ]; then
+    hdiutil detach -quiet "$mnt" || true
+    rm -rf "$tmp" 2>/dev/null || true; die "the download has no $BAR_APP in it"
   fi
   # Quit the copy being replaced (only that one), so the new version is the one that runs.
   if pkill -f "^$(re_escape "$app")/Contents/MacOS/ClaudeMultiDesktopBar" 2>/dev/null; then sleep 1; fi
   mkdir -p "$(dirname "$app")"
   rm -rf "$app.tmp-install"
   ditto "$mnt/$BAR_APP" "$app.tmp-install"
-  hdiutil detach -quiet "$mnt" || true
-  rm -rf "$tmp" "$app"
+  hdiutil detach -quiet "$mnt" || hdiutil detach -quiet -force "$mnt" || true
+  rm -rf "$tmp" 2>/dev/null || true
+  rm -rf "$app"
   mv "$app.tmp-install" "$app"
   say "Installed  $app"
   "${CMD_OPEN:-open}" "$app"

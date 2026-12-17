@@ -27,7 +27,10 @@ start_claude() { # [ARGS...]: run the stand-in in the background, detached so th
 pass=0; fail=0
 ok()   { pass=$((pass + 1)); printf '  ok    %s\n' "$1"; }
 bad()  { fail=$((fail + 1)); printf '  FAIL  %s\n' "$1"; }
-check() { local name="$1"; shift; if "$@" >/dev/null 2>&1; then ok "$name"; else bad "$name"; fi; }
+check() { # NAME COMMAND...: on failure, the last lines the command printed follow, so a CI log shows why
+  local name="$1" out; shift
+  if out="$("$@" 2>&1)"; then ok "$name"; else bad "$name"; printf '%s\n' "$out" | tail -3 | sed 's/^/        /'; fi
+}
 refuse() { local name="$1"; shift; if "$@" >/dev/null 2>&1; then bad "$name"; else ok "$name"; fi; }
 
 echo "claude-multi-desktop tests"
