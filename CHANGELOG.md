@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **npm is no longer published.** The npm package stays at 0.1.2. If you installed with npm, run `npm uninstall -g claude-multi-desktop` and install with Homebrew, the installer, the disk image or PyPI. Each release is still on GitHub Packages as `@jackson-cmd/claude-multi-desktop`.
+
 ## 0.1.4 (2026-12-16)
 
 - **Menu bar item.** Claude Multi Desktop Bar shows each open account's usage in the menu bar (live from claude.ai once you turn on Live Usage and allow the keychain prompt, otherwise as Claude last recorded it), asks a running Claude to check for updates (needs Accessibility access), adds an account and opens it to log in (and says which accounts are not logged in), switches between accounts (click one, or ⌘1 to ⌘9), installs a downloaded Claude update in one click, quits one account or all of them, opens all of them, and can open at login. It is in the installer and the disk image; `packaging/menubar/build.sh` builds it from a clone.
