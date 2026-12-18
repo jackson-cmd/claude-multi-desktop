@@ -166,8 +166,8 @@ Launchers go to `~/Applications`; set `CMD_APPS_DIR` to put them elsewhere. If C
 | Method | How |
 |---|---|
 | **Homebrew** (shortest) | `brew install jackson-cmd/tap/claude-multi-desktop`, then `claude-multi-desktop bar --install` for the [menu bar app](#menu-bar) |
-| **Mac installer (.pkg)** | Download the `.pkg` from the [latest release](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest) and open it. It installs the [menu bar app](#menu-bar) **Claude Multi Desktop Bar** to `/Applications`, starts it, and installs the command to `/usr/local/bin`. |
-| **Disk image (.dmg)** | Download the `.dmg` from the same release page, drag **Claude Multi Desktop Bar** to Applications and open it. You never need Terminal: its menu and Settings window add, open, quit, rename, restyle and remove accounts, install a Claude update and repair launchers. |
+| **Disk image (.dmg)** | [Download the disk image](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg), open it, drag **Claude Multi Desktop Bar** to Applications and double-click it there. You never need Terminal: its menu and Settings window add, open, quit, rename, restyle and remove accounts, install a Claude update and repair launchers. |
+| **Mac installer (.pkg)** | [Download the installer](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.pkg) and open it. It installs the [menu bar app](#menu-bar) **Claude Multi Desktop Bar** to `/Applications`, starts it, and installs the command to `/usr/local/bin`. |
 | **PyPI** | `uvx claude-multi-desktop add Work` runs it without installing; `pipx install claude-multi-desktop` (or `uv tool install`) installs the command; `claude-multi-desktop bar --install` adds the menu bar app |
 | **Claude Code plugin** | `/plugin marketplace add jackson-cmd/claude-multi-desktop`, then `/plugin install account-handoff@multi-desktop`. It adds the hand-over skill only, not the command. |
 

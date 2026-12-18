@@ -94,7 +94,14 @@ jobs:
         run: packaging/smoke.sh dist --system
       - name: Attach the files to the draft
         if: needs.draft.outputs.draft == 'true'
-        run: gh release upload "$TAG" dist/* --clobber
+        # Also copies of the installer and the disk image without the version in their names, so that
+        # releases/latest/download/claude-multi-desktop.pkg (the website's Download button) and .dmg always download
+        # the newest release. The app's self-update keeps using the versioned disk image.
+        run: |
+          v="${TAG#v}"
+          cp "dist/claude-multi-desktop-$v.pkg" dist/claude-multi-desktop.pkg
+          cp "dist/claude-multi-desktop-$v.dmg" dist/claude-multi-desktop.dmg
+          gh release upload "$TAG" dist/* --clobber
       - uses: actions/upload-artifact@v7
         with:
           name: python
