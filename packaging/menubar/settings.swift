@@ -54,6 +54,17 @@ func button(_ title: String, _ target: AnyObject, _ action: Selector) -> NSButto
     return b
 }
 
+/// The width of every pane of the Settings window, so that switching panes changes only the height.
+let paneWidth: CGFloat = 680
+
+/// What a row of the accounts list carries while it is dragged to another place: the account's folder.
+let accountRowType = NSPasteboard.PasteboardType("io.github.jackson-cmd.claude-multi-desktop.account")
+
+/// A view whose content starts at the top, for a page in a scroll view.
+final class FlippedView: NSView {
+    override var isFlipped: Bool { true }
+}
+
 /// A round colour button; the launcher's current colour has a ring.
 final class Swatch: NSButton {
     var hex = ""
@@ -192,7 +203,8 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
 
 // MARK: - Accounts
 
-final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDelegate, NSTextFieldDelegate {
+final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDelegate, NSTextFieldDelegate,
+                          NSMenuItemValidation {
     unowned let bar: Controller
     let table = NSTableView()
     let detail = NSStackView()
@@ -200,6 +212,7 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
     var selected: String?           // the selected account's folder, which a rename does not change
     var working: String?            // "Renaming…" while a command runs for the selected account
     var shownSignature = ""         // what the detail shows, so a refresh rebuilds it only when something changed
+    var listSignature = ""          // what the list shows, likewise
     var nameField: NSTextField?
     var renameButton: NSButton?
     var colorTimer: Timer?
@@ -221,7 +234,7 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
     var defaultFolder: String { NSHomeDirectory() + "/Library/Application Support/Claude" }
 
     override func loadView() {
-        let root = NSView(frame: NSRect(x: 0, y: 0, width: 760, height: 640))
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: paneWidth, height: 520))
         preferredContentSize = root.frame.size
         for (pick, choices) in [(warnPick, AccountLimits.warnChoices), (pausePick, AccountLimits.pauseChoices)] {
             for c in choices { pick.addItem(withTitle: "\(c)%"); pick.lastItem?.tag = c }
@@ -232,13 +245,23 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         }
 
         let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("account"))
-        column.width = 216
+        column.width = 176
         table.addTableColumn(column)
         table.headerView = nil
         table.rowHeight = 46
         table.style = .inset
         table.dataSource = self
         table.delegate = self
+        // Drag an account up or down to change its place in the menu; the row's menu does the same with a click.
+        table.registerForDraggedTypes([accountRowType])
+        table.setDraggingSourceOperationMask(.move, forLocal: true)
+        table.draggingDestinationFeedbackStyle = .gap
+        table.toolTip = "Drag an account up or down to change its place in the menu"
+        let rowMenu = NSMenu()
+        for (title, sel) in [("Move Up", #selector(moveAccountUp)), ("Move Down", #selector(moveAccountDown))] {
+            rowMenu.addItem(withTitle: title, action: sel, keyEquivalent: "").target = self
+        }
+        table.menu = rowMenu
         let scroll = NSScrollView()
         scroll.documentView = table
         scroll.hasVerticalScroller = true
@@ -256,25 +279,83 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
 
         detail.orientation = .vertical
         detail.alignment = .leading
-        detail.spacing = 10
+        detail.spacing = 6
 
-        for v in [scroll, addRemove, detail] as [NSView] {
+        // The detail scrolls when an account has more to show than fits, rather than making the window taller.
+        let page = FlippedView()
+        let pageScroll = NSScrollView()
+        pageScroll.drawsBackground = false
+        pageScroll.hasVerticalScroller = true
+        pageScroll.autohidesScrollers = true
+        pageScroll.documentView = page
+        for v in [scroll, addRemove, pageScroll, page, detail] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
-            root.addSubview(v)
         }
+        for v in [scroll, addRemove, pageScroll] as [NSView] { root.addSubview(v) }
+        page.addSubview(detail)
         NSLayoutConstraint.activate([
             scroll.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 20),
             scroll.topAnchor.constraint(equalTo: root.topAnchor, constant: 20),
-            scroll.widthAnchor.constraint(equalToConstant: 230),
+            scroll.widthAnchor.constraint(equalToConstant: 190),
             scroll.bottomAnchor.constraint(equalTo: addRemove.topAnchor, constant: -1),
             addRemove.leadingAnchor.constraint(equalTo: scroll.leadingAnchor),
             addRemove.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -20),
-            detail.leadingAnchor.constraint(equalTo: scroll.trailingAnchor, constant: 24),
-            detail.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -24),
-            detail.topAnchor.constraint(equalTo: root.topAnchor, constant: 20),
-            detail.bottomAnchor.constraint(lessThanOrEqualTo: root.bottomAnchor, constant: -20),
+            pageScroll.leadingAnchor.constraint(equalTo: scroll.trailingAnchor, constant: 4),
+            pageScroll.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            pageScroll.topAnchor.constraint(equalTo: root.topAnchor),
+            pageScroll.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            page.leadingAnchor.constraint(equalTo: pageScroll.contentView.leadingAnchor),
+            page.trailingAnchor.constraint(equalTo: pageScroll.contentView.trailingAnchor),
+            page.topAnchor.constraint(equalTo: pageScroll.contentView.topAnchor),
+            detail.leadingAnchor.constraint(equalTo: page.leadingAnchor, constant: 18),
+            detail.trailingAnchor.constraint(equalTo: page.trailingAnchor, constant: -20),
+            detail.topAnchor.constraint(equalTo: page.topAnchor, constant: 18),
+            detail.bottomAnchor.constraint(equalTo: page.bottomAnchor, constant: -18),
         ])
         view = root
+    }
+
+    // MARK: order
+
+    func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
+        guard row < rows.count, working == nil else { return nil }
+        let item = NSPasteboardItem()
+        item.setString(rows[row].folder, forType: accountRowType)
+        return item
+    }
+
+    func tableView(_ tableView: NSTableView, validateDrop info: NSDraggingInfo, proposedRow row: Int,
+                   proposedDropOperation op: NSTableView.DropOperation) -> NSDragOperation {
+        guard (info.draggingSource as? NSTableView) === table else { return [] }
+        if op == .on { tableView.setDropRow(row, dropOperation: .above) }
+        return .move
+    }
+
+    func tableView(_ tableView: NSTableView, acceptDrop info: NSDraggingInfo, row: Int,
+                   dropOperation op: NSTableView.DropOperation) -> Bool {
+        guard let folder = info.draggingPasteboard.pasteboardItems?.first?.string(forType: accountRowType),
+              let from = rows.firstIndex(where: { $0.folder == folder }) else { return false }
+        move(from, to: from < row ? row - 1 : row)
+        return true
+    }
+
+    func move(_ from: Int, to: Int) {
+        guard rows.indices.contains(from), rows.indices.contains(to), from != to else { return }
+        var order = rows.map { $0.folder }
+        order.insert(order.remove(at: from), at: to)
+        bar.reorder(order)
+    }
+
+    @objc func moveAccountUp() { move(table.clickedRow, to: table.clickedRow - 1) }
+    @objc func moveAccountDown() { move(table.clickedRow, to: table.clickedRow + 1) }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        let r = table.clickedRow
+        switch item.action {
+        case #selector(moveAccountUp): return r > 0 && r < rows.count
+        case #selector(moveAccountDown): return r >= 0 && r < rows.count - 1
+        default: return true
+        }
     }
 
     // MARK: list
@@ -340,7 +421,13 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
     func reload() {
         guard isViewLoaded else { return }
         if selected == nil || current == nil { selected = rows.first?.folder; shownSignature = "" }
-        table.reloadData()
+        // Reload the list only when it changed: a reload every refresh would cut short a drag in progress.
+        let list = rows.map { [$0.folder, $0.title, subtitle($0), $0.icon, $0.colorHex, $0.launcher, $0.state]
+            .joined(separator: "|") }.joined(separator: "\n")
+        if list != listSignature {
+            listSignature = list
+            table.reloadData()
+        }
         if let i = rows.firstIndex(where: { $0.folder == selected }) {
             table.selectRowIndexes(IndexSet(integer: i), byExtendingSelection: false)
         }
@@ -380,27 +467,40 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         // Header: icon, name, state, and what can be done right away.
         let big = NSImageView(image: icon(of: a))
         big.imageScaling = .scaleProportionallyUpOrDown
-        big.widthAnchor.constraint(equalToConstant: 56).isActive = true
-        big.heightAnchor.constraint(equalToConstant: 56).isActive = true
+        big.widthAnchor.constraint(equalToConstant: 64).isActive = true
+        big.heightAnchor.constraint(equalToConstant: 64).isActive = true
         let title = label(a.title, size: 18, weight: .semibold)
         let state = label(headerState(a), secondary: true)
-        let heads = NSStackView(views: [title, state])
-        heads.orientation = .vertical
-        heads.alignment = .leading
-        heads.spacing = 2
-        let open = button(a.isOpen ? "Bring to Front" : "Open", self, #selector(openAccount))
-        open.isEnabled = idle && a.state != "broken"
-        let quit = button("Quit", self, #selector(quitAccount))
-        quit.isEnabled = idle && a.isOpen
-        detail.addArrangedSubview(hstack([big, heads], spacing: 12))
-        detail.addArrangedSubview(hstack([open, quit]))
+        for l in [title, state] {
+            l.lineBreakMode = .byTruncatingTail
+            l.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        }
+        // The buttons, or while a command runs what it is doing, in the same place, so nothing below moves.
+        let doing: NSStackView
         if let w = working {
             let spin = NSProgressIndicator()
             spin.style = .spinning
             spin.controlSize = .small
             spin.startAnimation(nil)
-            detail.addArrangedSubview(hstack([spin, label(w, secondary: true)]))
+            doing = hstack([spin, label(w, size: NSFont.smallSystemFontSize, secondary: true)], spacing: 6)
+        } else {
+            let open = button(a.isOpen ? "Bring to Front" : "Open", self, #selector(openAccount))
+            open.isEnabled = a.state != "broken"
+            let quit = button("Quit", self, #selector(quitAccount))
+            quit.isEnabled = a.isOpen
+            for b in [open, quit] { b.controlSize = .small }
+            doing = hstack([open, quit], spacing: 6)
         }
+        doing.heightAnchor.constraint(equalToConstant: 22).isActive = true
+        let heads = NSStackView(views: [title, state, doing])
+        heads.orientation = .vertical
+        heads.alignment = .leading
+        heads.spacing = 3
+        heads.setCustomSpacing(6, after: state)
+        let head = hstack([big, heads], spacing: 12)
+        detail.addArrangedSubview(head)
+        head.widthAnchor.constraint(lessThanOrEqualTo: detail.widthAnchor).isActive = true
+        detail.setCustomSpacing(4, after: head)
 
         if bar.signedIn[a.folder] == false {
             detail.addArrangedSubview(signInBox(a))
@@ -414,7 +514,7 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
             addNameSection(a, idle: idle)
             addIconSection(a, idle: idle)
         } else if !a.launcher.isEmpty {
-            detail.addArrangedSubview(sectionTitle("Name and icon"))
+            addSection("Name and icon")
             detail.addArrangedSubview(small("\(a.launcher.replacingOccurrences(of: NSHomeDirectory(), with: "~")) was " +
                 "not made by this app. Replace it with one made here to rename it and change its icon; the account " +
                 "and its sign-in stay as they are."))
@@ -422,7 +522,7 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
             replace.isEnabled = idle && (a.folder == defaultFolder || a.folder.hasPrefix(defaultFolder + "-"))
             detail.addArrangedSubview(replace)
         } else {
-            detail.addArrangedSubview(sectionTitle("Launcher"))
+            addSection("Launcher")
             detail.addArrangedSubview(small(a.folder == defaultFolder ?
                 "This is the account Claude opens the normal way. Make a launcher to give it a name and an icon and to " +
                 "open it while other accounts are open." :
@@ -435,7 +535,7 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
 
         addLimitsSection(a)
 
-        detail.addArrangedSubview(sectionTitle("Sign-in and chats"))
+        addSection("Sign-in and chats")
         let path = label(a.folder.replacingOccurrences(of: NSHomeDirectory(), with: "~"), secondary: true)
         path.isSelectable = true
         path.lineBreakMode = .byTruncatingMiddle
@@ -443,14 +543,14 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         let reveal = button("Show in Finder", self, #selector(showFolder))
         reveal.controlSize = .small
         reveal.isEnabled = FileManager.default.fileExists(atPath: a.folder)
-        detail.addArrangedSubview(hstack([path, reveal]))
+        let where_ = hstack([path, reveal])
+        detail.addArrangedSubview(where_)
+        where_.widthAnchor.constraint(lessThanOrEqualTo: detail.widthAnchor).isActive = true
 
         if a.ours || a.launcher.isEmpty {
             let remove = button(a.ours ? "Remove Account…" : "Delete Account Data…", self, #selector(removeAccount))
             remove.isEnabled = idle && canRemove(a)
-            let spacer = NSView()
-            spacer.heightAnchor.constraint(equalToConstant: 4).isActive = true
-            detail.addArrangedSubview(spacer)
+            detail.setCustomSpacing(14, after: where_)
             detail.addArrangedSubview(remove)
             if !canRemove(a) {
                 detail.addArrangedSubview(small(a.folder == defaultFolder ?
@@ -466,7 +566,7 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
     /// A warning at a share of the 5-hour or weekly limit, and a hard limit that pauses the account's Claude Code
     /// sessions. Both are off until turned on.
     func addLimitsSection(_ a: Account) {
-        detail.addArrangedSubview(sectionTitle("Usage limits"))
+        addSection("Usage limits")
         let l = bar.usageGuard.limits(a.folder)
         warnBox.state = l.warnAt > 0 ? .on : .off
         warnPick.selectItem(withTag: l.warnAt > 0 ? l.warnAt : AccountLimits.defaultWarn)
@@ -479,11 +579,13 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         let indent = NSView()
         indent.widthAnchor.constraint(equalToConstant: 18).isActive = true
         detail.addArrangedSubview(hstack([warnBox, warnPick, label("of its 5-hour or weekly limit")], spacing: 6))
-        detail.addArrangedSubview(hstack([pauseBox, pausePick, label("warn me and pause its Claude Code sessions")],
+        detail.addArrangedSubview(hstack([pauseBox, pausePick, label("pauses its Claude Code sessions")],
                                          spacing: 6))
         detail.addArrangedSubview(hstack([indent, resumeBox], spacing: 0))
-        var note = "Off until you turn them on. A paused session sends no more requests until you resume it from the " +
-            "menu; one that starts while usage is over the limit is paused too."
+        pauseBox.toolTip = "A paused session sends no more requests until you resume it from the menu. One that " +
+            "starts while usage is over the limit is paused too."
+        var note = "Both are off until you turn them on. A paused session sends no more requests until you resume it " +
+            "from the menu."
         if !bar.liveOn {
             note += " Live usage is off, so these go by what Claude last recorded, which can be hours old."
         }
@@ -532,6 +634,12 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         return parts.joined(separator: " · ")
     }
 
+    /// A section's title, with more room above it than between the lines of a section.
+    func addSection(_ text: String) {
+        if let last = detail.arrangedSubviews.last { detail.setCustomSpacing(14, after: last) }
+        detail.addArrangedSubview(sectionTitle(text))
+    }
+
     func sectionTitle(_ text: String) -> NSTextField {
         let l = label(text, size: NSFont.smallSystemFontSize, weight: .semibold, secondary: true)
         let spaced = NSMutableAttributedString(string: text.uppercased(), attributes: [
@@ -563,7 +671,7 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
     }
 
     func addNameSection(_ a: Account, idle: Bool) {
-        detail.addArrangedSubview(sectionTitle("Name"))
+        addSection("Name")
         let field = NSTextField(string: a.name)
         field.delegate = self
         field.target = self
@@ -572,10 +680,12 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         field.widthAnchor.constraint(equalToConstant: 200).isActive = true
         let go = button("Rename", self, #selector(rename))
         go.isEnabled = false
+        let tip = "The launcher in ~/Applications is renamed; its sign-in and chats stay."
+        field.toolTip = tip
+        go.toolTip = tip
         nameField = field
         renameButton = go
         detail.addArrangedSubview(hstack([label("Claude", secondary: true), field, go]))
-        detail.addArrangedSubview(small("The launcher in ~/Applications is renamed; its sign-in and chats stay."))
     }
 
     func controlTextDidChange(_ obj: Notification) {
@@ -585,7 +695,7 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
     }
 
     func addIconSection(_ a: Account, idle: Bool) {
-        detail.addArrangedSubview(sectionTitle("Icon"))
+        addSection("Icon")
         let style = NSSegmentedControl(labels: ["Letter", "Claude", "Picture…"], trackingMode: .selectOne,
                                        target: self, action: #selector(pickStyle(_:)))
         style.selectedSegment = ["letter": 0, "claude": 1, "image": 2][a.icon] ?? 0
@@ -608,10 +718,8 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         well.widthAnchor.constraint(equalToConstant: 38).isActive = true
         well.heightAnchor.constraint(equalToConstant: 22).isActive = true
         detail.addArrangedSubview(hstack(swatches + [well], spacing: 2))
-        let colours = ["letter": "The colour is the square's.", "claude": "The colour is the letter badge's.",
-                       "image": "A picture keeps its own colours."][a.icon] ?? ""
-        detail.addArrangedSubview(small(colours + " If the Dock still shows the old icon, remove the launcher from " +
-                                        "the Dock and drag it back."))
+        detail.addArrangedSubview(small(a.icon == "image" ? "A picture keeps its own colours." :
+                                        "If the Dock keeps the old icon, drag the launcher out of the Dock and back."))
     }
 
     // MARK: actions
@@ -632,6 +740,7 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
             DispatchQueue.main.async {
                 self.working = nil
                 self.shownSignature = ""
+                self.listSignature = ""     // the command may have drawn a new icon: read the files again
                 if r.status != 0 {
                     let lines = r.output.components(separatedBy: "\n").filter { !$0.isEmpty }.suffix(4)
                     self.sheet("That did not work", lines.joined(separator: "\n")
@@ -670,8 +779,8 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
     @objc func pickStyle(_ sender: NSSegmentedControl) {
         guard let a = current, a.ours, working == nil else { return }
         switch sender.selectedSegment {
-        case 0 where a.icon != "letter": run("Drawing the icon…", ["icon", a.name, "--icon", "letter"])
-        case 1 where a.icon != "claude": run("Drawing the icon…", ["icon", a.name, "--icon", "claude"])
+        case 0 where a.icon != "letter": restyle(a, icon: "letter", ["--icon", "letter"])
+        case 1 where a.icon != "claude": restyle(a, icon: "claude", ["--icon", "claude"])
         case 2:
             let panel = NSOpenPanel()
             panel.allowedContentTypes = [.image]
@@ -680,7 +789,7 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
             let done: (NSApplication.ModalResponse) -> Void = { [weak self] r in
                 guard let self = self else { return }
                 if r == .OK, let url = panel.url {
-                    self.run("Drawing the icon…", ["icon", a.name, "--icon", url.path])
+                    self.restyle(a, icon: "image", ["--icon", url.path])
                 } else {
                     self.shownSignature = ""
                     self.showDetail()   // back to the style it has
@@ -693,7 +802,17 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
 
     @objc func pickSwatch(_ sender: Swatch) {
         guard let a = current, a.ours, working == nil, sender.hex != a.colorHex.uppercased() else { return }
-        run("Drawing the icon…", ["icon", a.name, "--color", sender.hex])
+        restyle(a, color: sender.hex, ["--color", sender.hex])
+    }
+
+    /// Show the chosen style or colour at once, then let the script draw the icon. It takes about half a second; the
+    /// window used to show the old choice until the next full refresh, seconds later.
+    func restyle(_ a: Account, icon: String? = nil, color: String? = nil, _ args: [String]) {
+        if let i = bar.snap.accounts.firstIndex(where: { $0.folder == a.folder }) {
+            if let s = icon { bar.snap.accounts[i].icon = s }
+            if let c = color { bar.snap.accounts[i].colorHex = c }
+        }
+        run("Drawing the icon…", ["icon", a.name] + args)
     }
 
     /// The colour panel sends a change for every step of a drag, so wait until it rests before drawing the icon.
@@ -702,7 +821,7 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         colorTimer = Timer.scheduledTimer(withTimeInterval: 0.8, repeats: false) { [weak self] _ in
             guard let self = self, let a = self.current, a.ours, self.working == nil,
                   let h = hex(of: sender.color), h != a.colorHex.uppercased() else { return }
-            self.run("Drawing the icon…", ["icon", a.name, "--color", h])
+            self.restyle(a, color: h, ["--color", h])
         }
     }
 
@@ -880,8 +999,7 @@ final class GeneralPane: NSViewController {
     required init?(coder: NSCoder) { fatalError("not used") }
 
     override func loadView() {
-        let root = NSView(frame: NSRect(x: 0, y: 0, width: 760, height: 640))
-        preferredContentSize = root.frame.size
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: paneWidth, height: 600))
         shows.addItems(withTitles: BarShows.allCases.map { $0.label })
         shows.target = self
         shows.action = #selector(pickShows)
@@ -914,6 +1032,7 @@ final class GeneralPane: NSViewController {
             "folders that lost their launcher."
         for v in [liveNote, shortcutNote, updateInfo, updateNote, repairNote, claude] {
             v.widthAnchor.constraint(equalToConstant: width).isActive = true
+            v.preferredMaxLayoutWidth = width   // so that the pane's height can be measured before it is shown
         }
         let grid = NSGridView(views: [
             [label("Menu bar shows:"), shows],
@@ -934,6 +1053,7 @@ final class GeneralPane: NSViewController {
                                          button("Uninstall…", self, #selector(uninstall))])],
         ])
         updateNote.widthAnchor.constraint(equalToConstant: width - 110).isActive = true
+        updateNote.preferredMaxLayoutWidth = width - 110
         grid.column(at: 0).xPlacement = .trailing
         grid.rowAlignment = .firstBaseline
         grid.rowSpacing = 8
@@ -947,6 +1067,9 @@ final class GeneralPane: NSViewController {
         ])
         view = root
         reload()
+        root.layoutSubtreeIfNeeded()
+        root.setFrameSize(NSSize(width: paneWidth, height: grid.fittingSize.height + 48))
+        preferredContentSize = root.frame.size
     }
 
     func reload() {
@@ -1089,8 +1212,7 @@ final class AboutPane: NSViewController {
     required init?(coder: NSCoder) { fatalError("not used") }
 
     override func loadView() {
-        let root = NSView(frame: NSRect(x: 0, y: 0, width: 760, height: 560))
-        preferredContentSize = root.frame.size
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: paneWidth, height: 560))
         let icon = NSImageView(image: NSApp.applicationIconImage ?? NSImage())
         icon.widthAnchor.constraint(equalToConstant: 72).isActive = true
         icon.heightAnchor.constraint(equalToConstant: 72).isActive = true
@@ -1139,6 +1261,10 @@ final class AboutPane: NSViewController {
             stack.topAnchor.constraint(equalTo: root.topAnchor, constant: 30),
         ])
         view = root
+        for l in [what, features, fine] { l.preferredMaxLayoutWidth = 460 }
+        root.layoutSubtreeIfNeeded()
+        root.setFrameSize(NSSize(width: paneWidth, height: stack.fittingSize.height + 60))
+        preferredContentSize = root.frame.size
     }
 
     @objc func checkUpdates() { bar.updater.check(userInitiated: true) }

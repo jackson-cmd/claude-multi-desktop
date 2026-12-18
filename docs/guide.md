@@ -40,7 +40,7 @@ It is one bash script you can read in five minutes. Each launcher opens the Clau
 
 **Settings…** in the menu (⌘,) opens a window with three panes.
 
-- **Accounts** lists every account with its icon, whether it is open and signed in, and its usage. Select one to:
+- **Accounts** lists every account with its icon, whether it is open and signed in, and its usage. Drag an account up or down (or right-click it for **Move Up** and **Move Down**) to change its place in the menu, in the menu bar and for ⌘1 to ⌘9. Select one to:
   - **Open** it or bring it to the front, or **Quit** it.
   - **Rename** it: the launcher becomes `Claude NEW`; its sign-in and chats stay, as with `rename`.
   - Change its **icon**: a coloured letter, your Claude icon with a letter badge, or any picture, in one of eight colours or any colour you pick, as with `icon`.

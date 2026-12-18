@@ -14,7 +14,7 @@ struct Account {
     let launcher: String    // path of the launcher app, or "" when none opens this account
     let folder: String
     let pids: [pid_t]
-    let colorHex: String
+    var colorHex: String    // var: Settings shows a new colour before the script has drawn the icon
     let fiveHour: Int?
     let week: Int?
     let recorded: Date?
@@ -58,6 +58,22 @@ struct Snapshot {
     var accounts: [Account] = []
     var peers: [Peer] = []
     var problem: String?
+}
+
+/// The order the user dragged the accounts into in Settings. Accounts it does not list keep the script's order, after
+/// the listed ones, so a new account comes last.
+enum AccountOrder {
+    static let key = "accountOrder"
+
+    static func apply(_ accounts: [Account]) -> [Account] {
+        let saved = prefs.stringArray(forKey: key) ?? []
+        var rank: [String: Int] = [:]
+        for (i, f) in saved.enumerated() where rank[f] == nil { rank[f] = i }
+        return accounts.enumerated().sorted { x, y in
+            let rx = rank[x.element.folder] ?? Int.max, ry = rank[y.element.folder] ?? Int.max
+            return rx != ry ? rx < ry : x.offset < y.offset
+        }.map { $0.element }
+    }
 }
 
 func claudeColor(fromHex hex: String) -> NSColor {
@@ -185,6 +201,9 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let liveQueue = DispatchQueue(label: "live")
     var refreshing = false
     var refreshAgain = false        // a refresh was asked for while one ran: run another once it is done
+    var building: NSMenu?           // the menu buildMenu() is filling
+    var menuOpen = false
+    var menuStale = false           // the menu changed shape while it was open: rebuild it once it closes
     var settings: SettingsWindow?
     let live = LiveUsage()
     var liveRunning = false
@@ -302,16 +321,27 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self = self else { return }
             let r = self.tool.run(["status", "--tsv"])
             var s = parseStatus(r.output)
-            s.peers = parsePeers(self.tool.run(["peers", "--tsv"]).output)
+            s.accounts = AccountOrder.apply(s.accounts)
             var signed: [String: Bool] = [:]
             for a in s.accounts { signed[a.folder] = LiveUsage.isSignedIn(folder: a.folder) }
             if r.status != 0 || s.claudePath.isEmpty {
                 s.problem = r.output.trimmingCharacters(in: .whitespacesAndNewlines)
                     .components(separatedBy: "\n").last ?? "Claude.app not found"
             }
+            // Show the accounts at once: listing the Claude Code sessions takes a second or two more.
+            let found = s
             DispatchQueue.main.async {
-                self.snap = s
+                var shown = found
+                shown.peers = self.snap.peers
+                self.snap = shown
                 self.signedIn = signed
+                self.drawBar()
+                self.buildMenu()
+                self.settings?.reload()
+            }
+            let peers = parsePeers(self.tool.run(["peers", "--tsv"]).output)
+            DispatchQueue.main.async {
+                self.snap.peers = peers
                 self.refreshing = false
                 self.usageGuard.check()
                 self.drawBar()
@@ -374,15 +404,75 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: menu
 
-    func menuWillOpen(_ menu: NSMenu) { refresh(); refreshLive(ifOlderThan: 60) }
+    func menuWillOpen(_ menu: NSMenu) {
+        menuOpen = true
+        refresh()
+        refreshLive(ifOlderThan: 60)
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        menuOpen = false
+        if menuStale { menuStale = false; buildMenu() }
+    }
 
     func add(_ title: String, _ action: Selector?, key: String = "", enabled: Bool = true,
              to m: NSMenu? = nil) -> NSMenuItem {
         let it = NSMenuItem(title: title, action: action, keyEquivalent: key)
         it.target = self
         it.isEnabled = enabled
-        (m ?? menu).addItem(it)
+        (m ?? building ?? menu).addItem(it)
         return it
+    }
+
+    /// Whether two menus have the same items in the same places, so that one can take the other's titles in place.
+    static func sameShape(_ a: NSMenu, _ b: NSMenu) -> Bool {
+        guard a.items.count == b.items.count else { return false }
+        for (x, y) in zip(a.items, b.items) {
+            if x.isSeparatorItem != y.isSeparatorItem || x.isAlternate != y.isAlternate || x.action != y.action ||
+                x.keyEquivalent != y.keyEquivalent || x.keyEquivalentModifierMask != y.keyEquivalentModifierMask ||
+                (x.submenu == nil) != (y.submenu == nil) { return false }
+            if let sa = x.submenu, let sb = y.submenu, !sameShape(sa, sb) { return false }
+        }
+        return true
+    }
+
+    /// Give each item of an open menu what the same item of a newly built one says.
+    static func update(_ a: NSMenu, from b: NSMenu) {
+        for (x, y) in zip(a.items, b.items) where !x.isSeparatorItem {
+            if x.title != y.title { x.title = y.title }
+            if x.attributedTitle != y.attributedTitle { x.attributedTitle = y.attributedTitle }
+            x.image = y.image
+            x.isEnabled = y.isEnabled
+            x.toolTip = y.toolTip
+            x.representedObject = y.representedObject
+            x.state = y.state
+            if let sa = x.submenu, let sb = y.submenu { update(sa, from: sb) }
+        }
+    }
+
+    /// Builds the menu afresh. While it is open, only titles change, in place: taking every item out and putting new
+    /// ones in while the menu is on screen makes macOS lay it out again, so it jumped and grew under the pointer. A
+    /// change of shape (an account opened, a session started) waits until the menu closes.
+    func buildMenu() {
+        let fresh = NSMenu()
+        building = fresh
+        fill(fresh)
+        building = nil
+        if menuOpen {
+            if Controller.sameShape(menu, fresh) { Controller.update(menu, from: fresh) } else { menuStale = true }
+            return
+        }
+        let items = fresh.items
+        fresh.removeAllItems()
+        menu.removeAllItems()
+        for it in items { menu.addItem(it) }
+    }
+
+    /// Put the accounts in this order (their folders): in the menu, the menu bar and Settings; ⌘1–⌘9 follow it.
+    func reorder(_ folders: [String]) {
+        prefs.set(folders, forKey: AccountOrder.key)
+        snap.accounts = AccountOrder.apply(snap.accounts)
+        redraw()
     }
 
     func dot(_ c: NSColor, filled: Bool) -> NSImage {
@@ -433,8 +523,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return parts.joined(separator: " · ")
     }
 
-    func buildMenu() {
-        menu.removeAllItems()
+    func fill(_ menu: NSMenu) {
         func bold(_ it: NSMenuItem) {
             it.attributedTitle = NSAttributedString(string: it.title,
                 attributes: [.font: NSFont.boldSystemFont(ofSize: NSFont.systemFontSize)])
@@ -947,6 +1036,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
 /// Loads what the script reports, as refresh() does but at once: for the --print- and --render- options.
 func loadNow(_ c: Controller) {
     c.snap = parseStatus(c.tool.run(["status", "--tsv"]).output)
+    c.snap.accounts = AccountOrder.apply(c.snap.accounts)
     c.snap.peers = parsePeers(c.tool.run(["peers", "--tsv"]).output)
     for a in c.snap.accounts { c.signedIn[a.folder] = LiveUsage.isSignedIn(folder: a.folder) }
 }
@@ -1027,6 +1117,32 @@ if args.contains("--print-usage") {
 }
 if args.contains("--print-menu") {
     printMenu(controller)
+    exit(0)
+}
+if args.contains("--check-open-menu") {
+    // Rebuild the menu as if it were open: its items must stay the same objects, only their titles may change, and a
+    // change of shape must wait until the menu closes.
+    loadNow(controller)
+    controller.buildMenu()
+    let before = controller.menu.items.map { ObjectIdentifier($0) }
+    controller.menuOpen = true
+    if let i = controller.snap.accounts.firstIndex(where: { controller.signedIn[$0.folder] != false }) {
+        let a = controller.snap.accounts[i]
+        controller.snap.accounts[i] = Account(name: a.name, state: a.state, launcher: a.launcher, folder: a.folder,
+                                              pids: a.pids, colorHex: a.colorHex, fiveHour: 12, week: 34,
+                                              recorded: Date())
+    }
+    controller.buildMenu()
+    let same = controller.menu.items.map { ObjectIdentifier($0) } == before
+    let titles = controller.menu.items.map { $0.attributedTitle?.string ?? $0.title }
+    print("open, same shape: " + (same ? "same items" : "items replaced") +
+          (titles.contains { $0.contains("week 34%") } ? ", new usage shown" : ", old usage shown"))
+    controller.snap.accounts.removeLast()
+    controller.buildMenu()
+    print("open, new shape: " + (controller.menu.items.map { ObjectIdentifier($0) } == before ? "same items" :
+          "items replaced") + (controller.menuStale ? ", rebuilt when closed" : ""))
+    controller.menuDidClose(controller.menu)
+    print("closed: " + (controller.menu.items.count == before.count ? "same count" : "rebuilt"))
     exit(0)
 }
 /// Waits on the main run loop, which delivers the answers of the updater, until done says so.

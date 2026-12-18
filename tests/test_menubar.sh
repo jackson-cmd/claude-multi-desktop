@@ -113,6 +113,26 @@ hs "About checks for updates" "[Check for Updates…]"
 hs "and copies what a bug report needs" "[Copy Diagnostic Info]"
 hs "About lists what the app does" "Usage limits per account"
 
+# The order of the accounts, as dragged in Settings: the menu, its ⌘1–⌘9 and the Settings list all follow it.
+first_of() { grep -oE "^(-- )?Claude (Work|Spare)" | head -1 | sed 's/^-- //'; }
+before="$(first_of <<< "$menu")"
+other="Claude Spare"; [ "$before" != "Claude Spare" ] || other="Claude Work"
+defaults write "$PREFS" accountOrder -array "$SUP/Claude-${other#Claude }"
+menu="$("$T/bin/bar" --print-menu)"; settings="$("$T/bin/bar" --print-settings)"
+if [ "$(first_of <<< "$menu")" = "$other" ] && [ "$(first_of <<< "$settings")" = "$other" ]; then
+  ok "an account moved to the top comes first in the menu and in Settings"
+else bad "an account moved to the top comes first in the menu and in Settings ($before, then $(first_of <<< "$menu"))"; fi
+if grep -A1 -F "$other" <<< "$menu" | grep -qF "⌘1"; then ok "and gets ⌘1"; else bad "and gets ⌘1"; fi
+defaults delete "$PREFS" accountOrder
+menu="$("$T/bin/bar" --print-menu)"
+
+# A menu that is open is changed in place: rebuilding it under the pointer made it jump and grow.
+open="$("$T/bin/bar" --check-open-menu)"
+op() { if grep -qF -- "$2" <<< "$open"; then ok "$1"; else bad "$1: $open"; fi; }
+op "an open menu keeps its items and shows new usage" "open, same shape: same items, new usage shown"
+op "a change of shape waits until the menu closes" "open, new shape: same items, rebuilt when closed"
+op "and then the menu is rebuilt" "closed: rebuilt"
+
 # Usage limits. Work used 57% of its week; a warning at 50% is shown once.
 limits() { # WARN PAUSE
   defaults write "$PREFS" usageLimits "<dict><key>$SUP/Claude-Work</key><dict><key>warn</key><integer>$1</integer><key>pause</key><integer>$2</integer></dict></dict>"
