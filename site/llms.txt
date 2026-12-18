@@ -4,7 +4,7 @@
 
 ## Install
 
-Version 0.1.5. Every method needs macOS and Claude Desktop in /Applications.
+Version 0.1.6. Every method needs macOS and Claude Desktop in /Applications.
 
 - Homebrew: `brew install jackson-cmd/tap/claude-multi-desktop`, then `claude-multi-desktop bar --install` for the menu bar app
 - Mac installer: the .pkg file from https://github.com/jackson-cmd/claude-multi-desktop/releases/latest. It installs the menu bar app "Claude Multi Desktop Bar" to /Applications, starts it, and installs the command to /usr/local/bin. It is not signed with an Apple Developer ID, so macOS blocks the first open (macOS 15 and later: double-click once and click Done, then System Settings > Privacy & Security > Security > Open Anyway and enter the login password; macOS 14 and earlier: right-click the file > Open). Homebrew installs, and the app installed with `bar --install`, give no warning.
