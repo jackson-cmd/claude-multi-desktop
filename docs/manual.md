@@ -35,8 +35,8 @@ Nothing in Claude.app is changed. Each account gets a small launcher that opens 
 
 The app is **Claude Multi Desktop Bar**, a small item in the menu bar with a Settings window. Pick one way to install it.
 
-- **Disk image, no Terminal.** Download the `.dmg` file from the [latest release](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest), open it, drag **Claude Multi Desktop Bar** to Applications and double-click it there.
-- **Mac installer.** Download the `.pkg` file from the same page and open it. It installs the app and the `claude-multi-desktop` command, and starts the app.
+- **Disk image, no Terminal.** [Download the disk image](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg), open it, drag **Claude Multi Desktop Bar** to Applications and double-click it there.
+- **Mac installer.** [Download the installer](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.pkg) and open it. It installs the app and the `claude-multi-desktop` command, and starts the app.
 - **Homebrew.** If you use Terminal, run:
 
 ```bash

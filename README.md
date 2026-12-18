@@ -29,7 +29,7 @@ You now have **Claude Work** and **Claude Main** in `~/Applications`, where Spot
 
 New to it? The [manual](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/manual.md) goes from the install to your second account and everyday use, step by step, with pictures.
 
-Rather click than type? `claude-multi-desktop bar --install` adds the [menu bar app](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar), whose Settings window adds, renames, restyles and removes accounts. No Homebrew? [Install](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install) lists a Mac installer and a disk image with the same app, PyPI and a Claude Code plugin.
+Rather click than type? `claude-multi-desktop bar --install` adds the [menu bar app](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar), whose Settings window adds, renames, restyles and removes accounts. No Homebrew? [Download the disk image](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg) and drag the app to Applications, or see [Install](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install) for a Mac installer that also adds the command, PyPI and a Claude Code plugin.
 
 ## Why it is different
 

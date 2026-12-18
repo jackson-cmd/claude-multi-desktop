@@ -25,7 +25,7 @@
   "applicationCategory": "DeveloperApplication",
   "operatingSystem": "macOS",
   "url": "https://jackson-cmd.github.io/claude-multi-desktop/",
-  "downloadUrl": "https://github.com/jackson-cmd/claude-multi-desktop/releases/latest",
+  "downloadUrl": "https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg",
   "softwareVersion": "0.1.6",
   "license": "https://opensource.org/licenses/MIT",
   "isAccessibleForFree": true,
@@ -84,7 +84,7 @@
     <h1>Run multiple Claude Desktop accounts at once on one Mac</h1>
     <p class="lead">Each account keeps its own window and sign-in, and all of them share one Claude Code setup. A small menu bar app shows every account's usage, switches between them and updates Claude for all of them in one click.</p>
     <div class="actions">
-      <a class="button primary" href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest">Download for Mac</a>
+      <a class="button primary" href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg">Download for Mac</a>
       <a class="button" href="manual.html">Read the manual</a>
     </div>
     <p class="meta">Free and open source (MIT). For macOS 12 or later, with Claude Desktop installed. Homebrew: <code>brew install jackson-cmd/tap/claude-multi-desktop</code></p>
@@ -167,8 +167,8 @@
   <table>
     <tr><th>Method</th><th>How</th></tr>
     <tr><td><strong>Homebrew</strong> (shortest)</td><td><code>brew install jackson-cmd/tap/claude-multi-desktop</code>, then <code>claude-multi-desktop bar --install</code> for the <a href="#menu-bar">menu bar app</a></td></tr>
-    <tr><td><strong>Mac installer (.pkg)</strong></td><td>Download the <code>.pkg</code> from the <a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest">latest release</a> and open it. It installs the <a href="#menu-bar">menu bar app</a> <strong>Claude Multi Desktop Bar</strong> to <code>/Applications</code>, starts it, and installs the command to <code>/usr/local/bin</code>.</td></tr>
-    <tr><td><strong>Disk image (.dmg)</strong></td><td>Download the <code>.dmg</code> from the same release, drag <strong>Claude Multi Desktop Bar</strong> to Applications and open it. You never need Terminal: its menu and Settings window add, open, quit, rename, restyle and remove accounts, install a Claude update and repair launchers.</td></tr>
+    <tr><td><strong>Disk image (.dmg)</strong></td><td><a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg">Download the disk image</a>, open it, drag <strong>Claude Multi Desktop Bar</strong> to Applications and double-click it there. You never need Terminal: its menu and Settings window add, open, quit, rename, restyle and remove accounts, install a Claude update and repair launchers.</td></tr>
+    <tr><td><strong>Mac installer (.pkg)</strong></td><td><a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.pkg">Download the installer</a> and open it. It installs the <a href="#menu-bar">menu bar app</a> <strong>Claude Multi Desktop Bar</strong> to <code>/Applications</code>, starts it, and installs the command to <code>/usr/local/bin</code>.</td></tr>
     <tr><td><strong>PyPI</strong></td><td><code>uvx claude-multi-desktop add Work</code> runs it without installing; <code>pipx install claude-multi-desktop</code> installs the command; <code>claude-multi-desktop bar --install</code> adds the menu bar app</td></tr>
     <tr><td><strong>Claude Code plugin</strong></td><td><code>/plugin marketplace add jackson-cmd/claude-multi-desktop</code>, then <code>/plugin install account-handoff@multi-desktop</code>. It adds the hand-over skill only (<a href="guides/claude-code-sessions-across-accounts.html">what it does</a>), not the command.</td></tr>
   </table>

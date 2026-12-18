@@ -826,7 +826,7 @@ cmd_bar() {
   app="$(find_bar || true)"
   if [ "$install" = 0 ]; then
     [ -n "$app" ] || die "the menu bar app is not installed. Install it with: claude-multi-desktop bar --install
-  (or drag it to Applications from the disk image at https://github.com/jackson-cmd/claude-multi-desktop/releases/latest)"
+  (or drag it to Applications from the disk image at https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg)"
     "${CMD_OPEN:-open}" "$app"
     say "Opened  $app"
     return 0
