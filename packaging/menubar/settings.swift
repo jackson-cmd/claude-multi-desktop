@@ -1227,7 +1227,7 @@ final class AboutPane: NSViewController {
             "•  Switch accounts with ⌘1–⌘9, or open the menu from any app with a shortcut you set",
             "•  Copy a Claude Code session's name to hand its work to a session in another account",
             "•  Update Claude in every account at once, and this app by itself",
-            "•  Add, rename, restyle and remove accounts here in Settings",
+            "•  Add, rename, restyle, reorder and remove accounts here in Settings",
         ].joined(separator: "\n"), size: NSFont.smallSystemFontSize + 1, wraps: true)
         let hang = NSMutableParagraphStyle()
         hang.headIndent = 14
