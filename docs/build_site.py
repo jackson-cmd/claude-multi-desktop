@@ -216,7 +216,7 @@ def manual_page():
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Manual: {html.escape(title.replace("How to use ", "how to use "))}</title>
+<title>Manual: run multiple Claude Desktop accounts on one Mac | claude-multi-desktop</title>
 <meta name="description" content="Step by step: install Claude Multi Desktop Bar, add a second Claude Desktop account, log in with your email, switch accounts, read usage, hand work between Claude Code sessions, set usage limits and update Claude.">
 <link rel="canonical" href="{BASE}manual.html">
 <link rel="stylesheet" href="style.css">
