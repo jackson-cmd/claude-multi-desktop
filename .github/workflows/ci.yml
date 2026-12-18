@@ -13,14 +13,46 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # A change that touches only the docs, the website, the demo or Markdown files skips the two macOS jobs below,
+  # which can wait a long time for a free macOS runner; GitHub counts a job skipped this way as passed. The version
+  # and website checks run in the shellcheck job either way. If this job fails, the macOS jobs run.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then base=HEAD^1; else base="$BEFORE"; fi
+          if ! files="$(git diff --name-only "$base" HEAD)" || [ -z "$files" ]; then echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          printf '%s\n' "$files"
+          if grep -qvE '^(docs/|site/|demo/|[^/]+\.md$|\.github/[^/]+\.md$|\.github/ISSUE_TEMPLATE/)' <<< "$files"; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"; echo "Only docs and the website changed: the macOS jobs are skipped."
+          fi
+
   shellcheck:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
       - run: shellcheck claude-multi-desktop tests/*.sh packaging/*.sh packaging/menubar/*.sh packaging/pkg/scripts/postinstall
+      - name: Every file states the same version
+        run: bash tests/test_version.sh
+      - name: The website's manual and menus are up to date
+        run: python3 docs/build_site.py --check
 
   macos:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code != 'false') }}
     runs-on: macos-latest
     timeout-minutes: 10
     steps:
@@ -35,6 +67,8 @@ jobs:
         run: python3 docs/build_site.py --check
 
   package:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code != 'false') }}
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
