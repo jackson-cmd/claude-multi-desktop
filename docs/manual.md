@@ -94,7 +94,7 @@ From now on, open each account with its own launcher, such as **Claude Main** an
 
 Every account can stay open at the same time, each in its own window. To get to one:
 
-- Click the account's name in the menu, or press ⌘1 to ⌘9 while the menu is open. An open account comes to the front; a closed one opens.
+- Click the account's name in the menu, or press ⌘1 to ⌘9 while the menu is open. An open account comes to the front; a closed one opens. The accounts are numbered in the order of the list in **Settings…**, **Accounts**; drag them there to change it.
 - Open its launcher from Spotlight, Launchpad or the Dock. To keep a launcher in the Dock, drag it there from the Applications folder in your home folder.
 - **Open All Accounts** in the menu opens every account at once.
 
@@ -178,6 +178,7 @@ Open **Settings…**, then **Accounts**, and select the account.
 
 - **Rename** gives the launcher a new name. Its sign-in and chats stay.
 - *Icon* changes the style, the colour or the picture.
+- Drag an account up or down in the list to change its place in the menu and in the menu bar, and so its ⌘ number. Right-click it for **Move Up** and **Move Down**.
 - **Remove Account…** deletes the launcher. Tick **Also delete its sign-in and chats on this Mac** to delete the account's folder too; leave it unticked to keep them, and **Make a Launcher…** brings the account back later. Claude Code sessions are never deleted, because every account shares them.
 
 **Logged in to the wrong account?** Remove the account with **Also delete its sign-in and chats on this Mac** ticked, then add it again and log in with the right email.

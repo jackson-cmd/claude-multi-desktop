@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.1.6 (2026-12-17)
 
+- **Put the accounts in your order.** Drag an account up or down in Settings → Accounts, or right-click it for **Move Up** and **Move Down**. The menu, the menu bar and ⌘1 to ⌘9 follow the order.
+- **The menu no longer jumps while open.** Opening the menu starts a refresh; when its answer came back, the open menu was rebuilt under the pointer and grew or jumped. Now only its titles change while it is open, and anything else waits until it closes.
+- **A new icon shows at once.** Settings showed the old icon style for about two seconds after you picked another: it waited for a full refresh, which also lists the Claude Code sessions. The choice now shows at once, and every refresh shows the accounts before it lists the sessions.
+- **A smaller Settings window.** It opens at 680 points wide instead of 760, and the Accounts pane at 520 high instead of 640: the Open and Quit buttons sit under the account's name, and an account with more to show scrolls.
 - **A manual.** [How to use claude-multi-desktop](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/manual.md) goes from the install to adding an account, logging in, switching accounts, reading usage, handing work between sessions, usage limits, updates, removing an account and fixing common problems, one task at a time, with pictures. The website carries the same manual.
 - **A website that is easier to find your way around.** Every page has the same menu (Manual, Install, FAQ, Changelog, GitHub) and footer, and the home page shows what the app does with pictures of it.
 - **A slower demo.** The demo now stops on each step long enough to read it, and runs about a minute.
