@@ -988,6 +988,7 @@ final class GeneralPane: NSViewController {
     let updateNote = small("")
     let claude = label("", secondary: true)
     let update = NSButton(title: "Check for Claude Updates", target: nil, action: nil)
+    let follow = checkbox("When Claude closes an account to update, update every account")
     let repair = NSButton(title: "Check and Repair", target: nil, action: nil)
     let repairNote = small("")
 
@@ -1005,7 +1006,7 @@ final class GeneralPane: NSViewController {
         shows.action = #selector(pickShows)
         for (b, sel) in [(live, #selector(toggleLive)), (login, #selector(toggleLogin)),
                          (autoCheck, #selector(toggleAutoCheck)), (autoInstall, #selector(toggleAutoInstall)),
-                         (checkNow, #selector(checkForAppUpdate)),
+                         (checkNow, #selector(checkForAppUpdate)), (follow, #selector(toggleFollow)),
                          (update, #selector(claudeUpdate)), (repair, #selector(runRepair))] {
             b.target = self
             b.action = sel
@@ -1028,9 +1029,13 @@ final class GeneralPane: NSViewController {
             "When off, the menu shows what Claude last recorded.")
         let updateInfo = small("Asks GitHub once a day for the newest version of this app; nothing about you or your " +
             "accounts is sent. An update must match the checksum GitHub lists for it before it replaces this app.")
+        let followNote = small("Claude installs an update by closing an account that has sat idle, but the update " +
+            "cannot go in while another account is open, and the closed account stays closed. With this on, the other " +
+            "accounts close too, the update goes in, and every account opens again. Claude Code sessions in them stop " +
+            "as they do on ⌘Q.")
         repairNote.stringValue = "Finds launchers whose Claude.app has moved and fixes them, and lists account " +
             "folders that lost their launcher."
-        for v in [liveNote, shortcutNote, updateInfo, updateNote, repairNote, claude] {
+        for v in [liveNote, shortcutNote, updateInfo, updateNote, followNote, repairNote, claude] {
             v.widthAnchor.constraint(equalToConstant: width).isActive = true
             v.preferredMaxLayoutWidth = width   // so that the pane's height can be measured before it is shown
         }
@@ -1047,6 +1052,8 @@ final class GeneralPane: NSViewController {
             [NSGridCell.emptyContentView, updateInfo],
             [label("Claude:"), claude],
             [NSGridCell.emptyContentView, update],
+            [NSGridCell.emptyContentView, follow],
+            [NSGridCell.emptyContentView, followNote],
             [label("Launchers:"), repair],
             [NSGridCell.emptyContentView, repairNote],
             [label("Settings:"), hstack([button("Restore Defaults…", self, #selector(restoreDefaults)),
@@ -1058,7 +1065,7 @@ final class GeneralPane: NSViewController {
         grid.rowAlignment = .firstBaseline
         grid.rowSpacing = 8
         grid.columnSpacing = 10
-        for r in [3, 5, 6, 10, 12, 14] { grid.row(at: r).topPadding = 10 }
+        for r in [3, 5, 6, 10, 12, 14, 16] { grid.row(at: r).topPadding = 10 }
         grid.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(grid)
         NSLayoutConstraint.activate([
@@ -1101,6 +1108,7 @@ final class GeneralPane: NSViewController {
             "Claude \(snap.version) at \(snap.claudePath.replacingOccurrences(of: NSHomeDirectory(), with: "~"))"
         update.title = snap.update.isEmpty ? "Check for Claude Updates" : "Update Claude to \(snap.update)…"
         update.isEnabled = bar.busy == nil && !snap.claudePath.isEmpty
+        follow.state = bar.followClaudeUpdates ? .on : .off
         repair.isEnabled = bar.busy == nil
     }
 
@@ -1125,6 +1133,8 @@ final class GeneralPane: NSViewController {
     }
 
     @objc func toggleAutoInstall() { bar.updater.autoInstall = autoInstall.state == .on }
+
+    @objc func toggleFollow() { bar.followClaudeUpdates = follow.state == .on }
 
     @objc func checkForAppUpdate() { bar.updater.check(userInitiated: true) }
 
@@ -1164,7 +1174,7 @@ final class GeneralPane: NSViewController {
             [weak self] in
             guard let self = self else { return }
             for k in ["barShows", "liveUsage", "shortcut", "updateAutoCheck", "updateAutoInstall", "updateSkipped",
-                      "updateRemindAfter"] { prefs.removeObject(forKey: k) }
+                      "updateRemindAfter", "followClaudeUpdates"] { prefs.removeObject(forKey: k) }
             HotKey.register(nil)
             self.shortcut.shortcut = nil
             self.bar.redraw()

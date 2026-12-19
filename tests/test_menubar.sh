@@ -23,7 +23,11 @@ cp "$TOOL" "$T/bin/claude-multi-desktop"   # the app runs the script found besid
 export HOME="$T/home" CMD_APPS_DIR="$T/apps" CLAUDE_APP="$T/Claude.app" CMD_SYSTEM_APPS="$T/none" CMD_BAR_PREFS="$PREFS"
 SUP="$HOME/Library/Application Support"
 mkdir -p "$SUP/Claude-Work" "$SUP/Claude-Old Team" "$CLAUDE_APP/Contents/MacOS"
-printf '#!/bin/sh\ntrap "exit 0" TERM\nwhile :; do sleep 0.1; done\n' > "$CLAUDE_APP/Contents/MacOS/Claude"
+# A stand-in for Claude that quits when asked, and by itself once its folder is gone or after ten minutes, so that a
+# test run that is cut short leaves nothing running.
+# shellcheck disable=SC2016  # the stand-in expands these itself
+printf '#!/bin/sh\ntrap "exit 0" TERM\nn=0; while [ -e "$0" ] && [ "$n" -lt 6000 ]; do sleep 0.1; n=$((n + 1)); done\n' \
+  > "$CLAUDE_APP/Contents/MacOS/Claude"
 chmod +x "$CLAUDE_APP/Contents/MacOS/Claude"
 write_info() { # APP VERSION
   cat > "$1/Contents/Info.plist" <<EOF
@@ -107,6 +111,7 @@ hs "resuming at the reset waits for a hard limit" "[ ] Resume them when usage is
 hs "General records a shortcut that opens the menu" "[Record Shortcut]"
 hs "updates are checked by default" "[x] Check for updates automatically"
 hs "but installed by themselves only when asked" "[ ] Download and install updates automatically"
+hs "when Claude closes an account to update, every account follows, on at first" "[x] When Claude closes an account to update, update every account"
 hs "settings can be reset" "[Restore Defaults…]"
 hs "and the app uninstalled" "[Uninstall…]"
 hs "About checks for updates" "[Check for Updates…]"

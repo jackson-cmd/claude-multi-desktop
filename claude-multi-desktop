@@ -36,6 +36,11 @@ Usage:
   claude-multi-desktop update [--check] [--yes]
                                     Install the Claude update Claude has downloaded: quit every
                                     account, install it, then reopen the accounts that were open
+  claude-multi-desktop update --if-closed-for-update FOLDER [--since SECONDS]
+                                    When Claude closed that account to install an update (its log
+                                    says so, since SECONDS or in the last 3 minutes): update every
+                                    account and reopen them all, that one too. The menu bar app
+                                    runs this when an account closes by itself
   claude-multi-desktop status [--tsv]
                                     Claude's version, a downloaded update, and for every account
                                     whether it is open and the usage Claude last recorded for it
@@ -634,21 +639,101 @@ install_staged() { # CLAUDE.APP STAGED.APP
   refresh_app "$claude"
 }
 
+# True when Claude wrote in its log, at SINCE (seconds since 1970) or later, that it was quitting to install an
+# update. Claude does that by itself once an account has sat idle with an update downloaded; while another account is
+# open the update cannot go in, and Claude reopens an account only after an update went in, so that account stays
+# closed. Every account writes to the same logs, ~/Library/Logs/Claude/main*.log.
+closed_for_update() { # SINCE
+  local since f
+  since="$(date -r "$1" '+%Y-%m-%d %H:%M:%S')" || return 1
+  for f in "$HOME/Library/Logs/Claude"/main*.log; do
+    [ -f "$f" ] || continue
+    tail -n 5000 "$f" | awk -v s="$since" '
+      substr($0, 1, 19) >= s && (/beforeQuitForUpdate handler fired/ || /\[stealth-update\] Triggering/) { found = 1 }
+      END { exit !found }' && return 0
+  done
+  return 1
+}
+
+folder_label() { # FOLDER
+  if [ "$1" = "$SUPPORT/Claude" ]; then say "Claude (default account)"; else say "Claude ${1#"$SUPPORT/Claude-"}"; fi
+}
+
+# How the list of accounts to reopen names the account that FOLDER belongs to: its launcher when it has one of ours,
+# :default for Claude's own folder, :dir:FOLDER otherwise.
+reopen_item() { # FOLDER
+  local a
+  while IFS= read -r a; do
+    [ -n "$a" ] || continue
+    if [ "$(launcher_dir "$a" || true)" = "$1" ]; then say "$a"; return 0; fi
+  done < <(launchers)
+  if [ "$1" = "$SUPPORT/Claude" ]; then say ":default"; else say ":dir:$1"; fi
+}
+
+reopen_accounts() { # CLAUDE.APP LIST: open the accounts of LIST (one item per line, as reopen_item names them) that are closed
+  local claude="$1" a dir
+  while IFS= read -r a; do
+    [ -n "$a" ] || continue
+    if [ "$a" = ":default" ]; then dir="$SUPPORT/Claude"
+    elif [[ "$a" == :dir:* ]]; then dir="${a#:dir:}"
+    else dir="$(launcher_dir "$a" || true)"; fi
+    [ -z "$dir" ] || ! is_open "$dir" || continue
+    if [ "$a" = ":default" ]; then
+      "${CMD_OPEN:-open}" -n -a "$claude"; say "Reopened Claude (default account)"
+    elif [[ "$a" == :dir:* ]]; then
+      "${CMD_OPEN:-open}" -n -a "$claude" --args --user-data-dir="$dir"; say "Reopened $(folder_label "$dir")"
+    else
+      "${CMD_OPEN:-open}" "$a"; say "Reopened $(basename "$a" .app)"
+    fi
+    sleep "${CMD_REOPEN_GAP:-1}"
+  done <<< "$2"
+}
+
 # Install the update Claude has downloaded. Claude installs an update only when no Claude window is open, which never
 # happens by itself while several accounts are open; so quit them all, install, and reopen the ones that were open.
+# With --if-closed-for-update FOLDER (the menu bar app passes it when an account has closed by itself), act only when
+# Claude closed that account to install an update: then update every account and reopen them all, that one too.
 cmd_update() {
-  local check=0 yes=0 claude cur v path reopen="" a dir default_launcher=0 failed=0 n
+  local check=0 yes=0 closed="" since="" claude cur v path reopen="" a dir default_launcher=0 failed=0 n bid left
   while [ $# -gt 0 ]; do
     case "$1" in
       --check) check=1 ;;
       --yes|-y) yes=1 ;;
-      *) die "usage: claude-multi-desktop update [--check] [--yes]" ;;
+      --if-closed-for-update)
+        [ $# -ge 2 ] && [ -n "$2" ] || die "--if-closed-for-update needs an account folder"; closed="${2%/}"; shift ;;
+      --since)
+        [ $# -ge 2 ] && [[ "$2" =~ ^[0-9]+$ ]] || die "--since needs a time in seconds since 1970"; since="$2"; shift ;;
+      *) die "usage: claude-multi-desktop update [--check] [--yes] [--if-closed-for-update FOLDER [--since SECONDS]]" ;;
     esac
     shift
   done
+  [ -z "$since" ] || [ -n "$closed" ] || die "--since goes with --if-closed-for-update"
   claude="$(find_claude)" || die "Claude.app not found in /Applications or ~/Applications (set CLAUDE_APP=/path/to/Claude.app)"
+  bid="$(plist_get "$claude" CFBundleIdentifier)"
+
+  if [ -n "$closed" ]; then
+    [ -d "$closed" ] || die "no account folder $closed"
+    if ! closed_for_update "${since:-$(( $(date +%s) - 180 ))}"; then
+      say "Claude did not close $(folder_label "$closed") to install an update; nothing to do"
+      [ "$check" = 0 ] || return 1
+      return 0
+    fi
+    if [ "$check" = 1 ]; then say "Claude closed $(folder_label "$closed") to install an update"; return 0; fi
+    if is_open "$closed"; then say "$(folder_label "$closed") is open again; nothing to do"; return 0; fi
+    # Claude's own updater may still be at work; let it finish (or give up) first.
+    left=$(( ${CMD_UPDATE_WAIT:-120} * 10 ))
+    while [ "$left" -gt 0 ] && [ -n "$(shipit_pids "$bid")" ]; do sleep 0.1; left=$((left - 1)); done
+    yes=1
+  fi
+
   cur="$(app_version "$claude")"
   IFS=$'\t' read -r v path < <(staged_update "$claude"; printf '\n')
+  if [ -z "$v" ] && [ -n "$closed" ]; then
+    # The update went in after all, or Claude has no update left to install: just bring the account back.
+    say "Claude ${cur:-?} is installed"
+    reopen_accounts "$claude" "$(reopen_item "$closed")"
+    return 0
+  fi
   if [ -z "$v" ]; then
     say "Claude ${cur:-?} is installed and no newer update has been downloaded yet."
     say "Claude downloads updates by itself while it runs; when one is ready, run update again."
@@ -675,6 +760,7 @@ cmd_update() {
   while IFS=$'\t' read -r n dir; do
     if [ -n "$n" ] && is_open "$dir"; then reopen+=":dir:$dir"$'\n'; fi
   done < <(other_folders "$(while IFS= read -r a; do [ -z "$a" ] || launcher_dir "$a" || true; echo; done < <(launchers))")
+  [ -z "$closed" ] || reopen+="$(reopen_item "$closed")"$'\n'   # the account Claude closed for this update
 
   if [ "$yes" != 1 ]; then
     [ -t 0 ] || die "this quits Claude in every account; run it with --yes to go ahead"
@@ -684,10 +770,13 @@ cmd_update() {
     [[ "$reply" =~ ^[Yy] ]] || die "nothing was changed"
   fi
 
-  ( cmd_quit --all ) || die "nothing was updated"
+  if ! ( cmd_quit --all ); then
+    reopen_accounts "$claude" "$reopen"   # those that did close, and the one Claude closed
+    die "nothing was updated"
+  fi
 
   # Claude's own updater may now install the update by itself (and reopen Claude); wait for it to finish.
-  local bid left; bid="$(plist_get "$claude" CFBundleIdentifier)"; left=$(( ${CMD_UPDATE_WAIT:-120} * 10 ))
+  left=$(( ${CMD_UPDATE_WAIT:-120} * 10 ))
   while [ "$left" -gt 0 ] && [ -n "$(shipit_pids "$bid")" ]; do sleep 0.1; left=$((left - 1)); done
   if [ -n "$(shipit_pids "$bid")" ]; then
     say "Claude's updater is still busy, so the update was left to it"; failed=1
@@ -696,22 +785,7 @@ cmd_update() {
   fi
   [ "$failed" = 1 ] || say "Updated  Claude ${cur:-?} -> $(app_version "$claude")"
 
-  while IFS= read -r a; do
-    [ -n "$a" ] || continue
-    if [ "$a" = ":default" ]; then
-      is_open "$SUPPORT/Claude" || "${CMD_OPEN:-open}" -n -a "$claude"
-      say "Reopened Claude (default account)"
-    elif [[ "$a" == :dir:* ]]; then
-      dir="${a#:dir:}"
-      is_open "$dir" || "${CMD_OPEN:-open}" -n -a "$claude" --args --user-data-dir="$dir"
-      say "Reopened Claude ${dir#"$SUPPORT/Claude-"}"
-    else
-      dir="$(launcher_dir "$a" || true)"
-      is_open "$dir" || "${CMD_OPEN:-open}" "$a"
-      say "Reopened $(basename "$a" .app)"
-    fi
-    sleep "${CMD_REOPEN_GAP:-1}"
-  done <<< "$reopen"
+  reopen_accounts "$claude" "$reopen"
   [ "$failed" = 0 ] || die "Claude was not updated; your accounts are open again"
 }
 

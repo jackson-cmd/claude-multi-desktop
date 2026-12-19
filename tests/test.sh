@@ -12,11 +12,12 @@ trap 'stop_stand_ins; rm -rf "$T"' EXIT
 export HOME="$T/home" CMD_APPS_DIR="$T/apps" CLAUDE_APP="$T/Claude.app" CLAUDE_CONFIG_DIR="$T/home/.claude" CMD_SYSTEM_APPS="$T/sysapps"
 mkdir -p "$HOME/Library/Application Support" "$CLAUDE_APP/Contents/MacOS"
 # A stand-in for Claude: it runs until asked to quit, or ignores that when STUBBORN is set. Nothing here opens it,
-# except start_claude below.
+# except start_claude below. It also ends by itself once its folder is gone or after ten minutes, so that a test run
+# that is cut short leaves nothing running.
 cat > "$CLAUDE_APP/Contents/MacOS/Claude" <<'EOF'
 #!/bin/sh
 if [ -n "${STUBBORN:-}" ]; then trap '' TERM; else trap 'exit 0' TERM; fi
-while :; do sleep 0.1; done
+n=0; while [ -e "$0" ] && [ "$n" -lt 6000 ]; do sleep 0.1; n=$((n + 1)); done
 EOF
 chmod +x "$CLAUDE_APP/Contents/MacOS/Claude"
 start_claude() { # [ARGS...]: run the stand-in in the background, detached so the system reaps it when it ends
@@ -264,6 +265,42 @@ check "the default account is reopened" grep -qxF -- "-n -a $CLAUDE_APP" "$T/ope
 check "three accounts reopened, no more" test "$(wc -l < "$T/opened" | tr -d ' ')" = 3
 check "update afterwards finds nothing to install" bash -c '"$1" update --check | grep -q "Claude 1.10.0 is installed and no newer"' _ "$TOOL"
 refuse "refuse an unknown update option" "$TOOL" update --frobnicate
+
+# Claude closes an account that sat idle to install a downloaded update, and writes so in its log; with another account
+# open the update does not go in and the account stays closed. The menu bar app then runs update --if-closed-for-update.
+LOGS="$HOME/Library/Logs/Claude"; mkdir -p "$LOGS"
+log_line() { printf '%s [info] %s\n' "$(date -r "$1" '+%Y-%m-%d %H:%M:%S')" "$2" >> "$LOGS/main.log"; }
+now="$(date +%s)"
+log_line $((now - 600)) "beforeQuitForUpdate handler fired, going down for update"   # before the account was last seen open
+start_claude --user-data-dir="$SUP/Claude-Work"
+rm -f "$T/opened"
+check "an account closed with no update in Claude's log since: nothing to do" \
+  bash -c '"$1" update --if-closed-for-update "$2" --since "$3" | grep -q "did not close Claude Hand to install an update"' \
+  _ "$TOOL" "$SUP/Claude-Hand" $((now - 60))
+refuse "update --check says so in its exit status" "$TOOL" update --check --if-closed-for-update "$SUP/Claude-Hand" --since $((now - 60))
+check "the other account stays open" bash -c '"$1" status --tsv | grep -q "^account.Work.open"' _ "$TOOL"
+check "and nothing is reopened" test ! -e "$T/opened"
+log_line "$now" "[stealth-update] Triggering stealth update after idle timeout"
+log_line "$now" "beforeQuitForUpdate handler fired, going down for update"
+check "update --check finds that Claude closed the account for an update" \
+  bash -c '"$1" update --check --if-closed-for-update "$2" --since "$3" | grep -q "Claude closed Claude Hand to install an update"' \
+  _ "$TOOL" "$SUP/Claude-Hand" $((now - 60))
+check "with no update left to install, the account just opens again" \
+  "$TOOL" update --if-closed-for-update "$SUP/Claude-Hand" --since $((now - 60))
+check "with its folder" grep -qxF -- "-n -a $CLAUDE_APP --args --user-data-dir=$SUP/Claude-Hand" "$T/opened"
+check "and the other account is not quit" bash -c '"$1" status --tsv | grep -q "^account.Work.open"' _ "$TOOL"
+STAGE="$HOME/Library/Caches/local.test.claude.ShipIt/update.Ef34Gh/Claude.app"
+mkdir -p "$STAGE/Contents/MacOS"; cp "$CLAUDE_APP/Contents/MacOS/Claude" "$STAGE/Contents/MacOS/Claude"; write_info "$STAGE" 1.11.0
+rm -f "$T/opened"
+check "with an update waiting, every account is updated" "$TOOL" update --if-closed-for-update "$SUP/Claude-Hand" --since $((now - 60))
+check "Claude.app is the newer version" test "$("$PB" -c "Print :CFBundleShortVersionString" "$CLAUDE_APP/Contents/Info.plist")" = 1.11.0
+check "the other account was quit for it" bash -c '! "$1" status --tsv | grep -q "^account.Work.open"' _ "$TOOL"
+check "and is reopened" grep -qxF "$CMD_APPS_DIR/Claude Work.app" "$T/opened"
+check "the account Claude closed is reopened too" grep -qxF -- "-n -a $CLAUDE_APP --args --user-data-dir=$SUP/Claude-Hand" "$T/opened"
+check "two accounts reopened, no more" test "$(wc -l < "$T/opened" | tr -d ' ')" = 2
+refuse "refuse --since without --if-closed-for-update" "$TOOL" update --since "$now"
+refuse "refuse an account folder that does not exist" "$TOOL" update --if-closed-for-update "$SUP/Claude-Nobody"
+rm -rf "$LOGS"
 "$TOOL" remove Work >/dev/null; rm -rf "$SUP/Claude-Hand" "$SUP/Claude-Hand-3p"
 
 # peers: two live sessions (this shell's pid and its parent's) recorded by two different accounts
