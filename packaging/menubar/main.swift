@@ -210,6 +210,14 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     var signedIn: [String: Bool] = [:]     // by account folder
     var signInWatch: Timer?
+    var seenOpen: [String: Date] = [:]     // account folder → when a refresh last saw it open
+    var followingUpdate = false             // asking the script about an account that closed by itself
+
+    /// Claude closes an idle account to install an update it has downloaded; with this on, every account follows.
+    var followClaudeUpdates: Bool {
+        get { prefs.object(forKey: "followClaudeUpdates") as? Bool ?? true }
+        set { prefs.set(newValue, forKey: "followClaudeUpdates") }
+    }
     lazy var usageGuard = UsageGuard(bar: self)     // usage limits per account (limits.swift)
     lazy var updater = Updater(bar: self)           // updates of this app (updater.swift)
 
@@ -335,6 +343,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 shown.peers = self.snap.peers
                 self.snap = shown
                 self.signedIn = signed
+                self.followClosedAccounts(found)
                 self.drawBar()
                 self.buildMenu()
                 self.settings?.reload()
@@ -349,6 +358,35 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.settings?.reload()
                 self.refreshLive(ifOlderThan: 300)
                 if self.refreshAgain { self.refreshAgain = false; self.refresh() }
+            }
+        }
+    }
+
+    /// Claude installs a downloaded update by closing an account that has sat idle. While another account is open the
+    /// update cannot go in, and Claude reopens an account only after an update went in, so that account stayed closed.
+    /// Now, when an account closes by itself, the script reads Claude's log; if Claude closed it for an update, the
+    /// script quits the other accounts, installs the update and reopens every account, that one too.
+    func followClosedAccounts(_ s: Snapshot) {
+        let now = Date()
+        let openNow = Set(s.accounts.filter { $0.isOpen }.map { $0.folder })
+        let closed = s.accounts.filter { $0.state == "closed" }.compactMap { a in seenOpen[a.folder].map { (a, $0) } }
+        seenOpen = seenOpen.filter { openNow.contains($0.key) }
+        for f in openNow { seenOpen[f] = now }
+        // Not while this app quits accounts itself (an update, Quit All), and one account at a time.
+        guard followClaudeUpdates, busy == nil, !followingUpdate, let first = closed.first else { return }
+        let (account, seen) = first
+        followingUpdate = true
+        let args = ["--if-closed-for-update", account.folder, "--since", String(Int(seen.timeIntervalSince1970) - 5)]
+        queue.async { [weak self] in
+            guard let self = self else { return }
+            let check = self.tool.run(["update", "--check"] + args)
+            DispatchQueue.main.async {
+                guard check.status == 0, self.busy == nil else { self.followingUpdate = false; return }
+                self.runLong("Updating Claude…", ["update"] + args) { [weak self] status, output in
+                    self?.followingUpdate = false
+                    let lines = output.components(separatedBy: "\n").filter { !$0.isEmpty && !$0.hasPrefix("Checking") }
+                    self?.notify(status == 0 ? "Claude is updated" : "Claude was not updated", lines.joined(separator: "\n"))
+                }
             }
         }
     }
