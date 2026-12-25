@@ -121,7 +121,8 @@ final class CodeSignInWatch {
     }
 
     private static let keys = ["session_stale_relogin", "(approval_needed)", "performing fresh /authorize for orgId=",
-                               "the everyday token was made:", "persisted sessions from "].map { Data($0.utf8) }
+                               "the everyday token was made:", "handed rotated Code-tab token to",
+                               "persisted sessions from "].map { Data($0.utf8) }
 
     /// The lines of this text that hold one of the keys, in order. The logs run to tens of megabytes and only a few
     /// hundred lines matter, so the bytes are searched first and only the lines found are made into strings.
@@ -154,7 +155,8 @@ final class CodeSignInWatch {
             let stale = line.contains("session_stale_relogin")
             let approval = line.contains("(approval_needed)")
             let attempt = line.contains("performing fresh /authorize for orgId=")
-            let made = line.contains("the everyday token was made:")
+            // Either line says Claude got Claude Code's token; the second comes right after a sign-in.
+            let made = line.contains("the everyday token was made:") || line.contains("handed rotated Code-tab token to")
             let where_ = line.contains("persisted sessions from ")
             guard stale || approval || attempt || made || where_, line.count > 19,
                   let time = Self.stamp.date(from: String(line.prefix(19))) else { continue }

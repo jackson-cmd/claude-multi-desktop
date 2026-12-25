@@ -283,10 +283,10 @@ lim "and a new Code session opens by itself" "open code session: Claude Work (fi
 # Claude asks for the token and is not refused; Old Team's approval went through.
 log_at 300 "[oauth-v2] performing fresh /authorize for orgId=$OW"
 log_at 1800 "[oauth-v2] performing fresh /authorize for orgId=$OT"
-log_at 1799 "[oauth] the everyday token was made: its sign-in wait is over"
+log_at 1799 "[oauth] handed rotated Code-tab token to 3 running session(s) (fenced 0, CLI too old or started by a launcher 0)"
 out="$(CMD_BAR_CODE_BEFORE=signin "$T/bin/bar" --check-code-signin)"
 lim "a request for the token that is not refused counts as done" "state: Claude Work fine confirmed"
-lim "so does the log line about the token" "state: Claude Old Team fine confirmed"
+lim "so does the log line about handing the token to Code sessions" "state: Claude Old Team fine confirmed"
 lim "and the user hears it worked" "notify: Claude Code in Claude Work is signed in"
 menu="$("$T/bin/bar" --print-menu)"
 if ! grep -qF "{red:" <<< "$menu"; then ok "and the red mark goes away"; else bad "and the red mark goes away"; fi
