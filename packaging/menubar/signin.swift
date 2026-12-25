@@ -345,10 +345,12 @@ extension Controller: UNUserNotificationCenterDelegate {
         let before = CodeSignInWatch.signedInAt(folder: a.folder) ?? .distantPast
         let ask = NSAlert()
         ask.messageText = "Sign in again to \(a.title)"
-        ask.informativeText = "Its window comes forward on the Code tab. Use the sign-in Claude offers there, with your " +
-            "email address and the code Claude emails you (not Continue with Google).\n\nOnce you are signed in, this " +
-            "app opens a new Code session in that window. If Claude then asks you to approve it, click Approve right " +
-            "away; Claude Code needs nothing more after that."
+        ask.informativeText = "Its window comes forward on the Code tab. Use the sign-in Claude offers there and " +
+            "continue with your email address (not Continue with Google). The email holds only a link: open it on " +
+            "your phone, by pasting the link into the browser's address bar, and the page shows a code. Type that " +
+            "code into this window. A link clicked on this Mac goes to whichever Claude window macOS picks, which " +
+            "may be another account's.\n\nOnce you are signed in, this app opens a new Code session in that window. " +
+            "If Claude then asks you to approve it, click Approve right away; Claude Code needs nothing more after that."
         ask.addButton(withTitle: "Open \(a.title)")
         ask.addButton(withTitle: "Cancel")
         NSApp.activate(ignoringOtherApps: true)
