@@ -212,6 +212,9 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var signInWatch: Timer?
     var seenOpen: [String: Date] = [:]     // account folder → when a refresh last saw it open
     var followingUpdate = false             // asking the script about an account that closed by itself
+    let codeWatch = CodeSignInWatch()       // what Claude's log says about Claude Code's sign-ins (signin.swift)
+    var codeState: [String: CodeSignIn] = [:]       // by account folder
+    var codeSessionOpened: [String: Date] = [:]     // when this app last opened a Code session in an account
 
     /// Claude closes an idle account to install an update it has downloaded; with this on, every account follows.
     var followClaudeUpdates: Bool {
@@ -259,6 +262,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         HotKey.register(Shortcut.load())
         _ = usageGuard
         updater.start()
+        startCodeSignInNotifications()
     }
 
     /// Nothing stays paused once this app is gone, and an update downloaded by itself goes in now.
@@ -332,6 +336,14 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             s.accounts = AccountOrder.apply(s.accounts)
             var signed: [String: Bool] = [:]
             for a in s.accounts { signed[a.folder] = LiveUsage.isSignedIn(folder: a.folder) }
+            self.codeWatch.update()
+            var code: [String: CodeSignIn] = [:]
+            var confirmed = Set<String>()
+            for a in s.accounts {
+                let st = self.codeWatch.status(folder: a.folder)
+                code[a.folder] = st.state
+                if st.confirmed { confirmed.insert(a.folder) }
+            }
             if r.status != 0 || s.claudePath.isEmpty {
                 s.problem = r.output.trimmingCharacters(in: .whitespacesAndNewlines)
                     .components(separatedBy: "\n").last ?? "Claude.app not found"
@@ -343,6 +355,9 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 shown.peers = self.snap.peers
                 self.snap = shown
                 self.signedIn = signed
+                let before = self.codeState
+                self.codeState = code
+                self.noticeCodeSignIn(old: before, new: code, confirmed: confirmed)
                 self.followClosedAccounts(found)
                 self.drawBar()
                 self.buildMenu()
@@ -436,6 +451,10 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             if !snap.update.isEmpty { put(" ↑") }
             if !usageGuard.paused.isEmpty { put(" ⏸") }
+            if snap.accounts.contains(where: { codeState[$0.folder]?.needsAction == true }) {
+                title.append(NSAttributedString(string: " !", attributes: [
+                    .font: NSFont.boldSystemFont(ofSize: NSFont.systemFontSize), .foregroundColor: NSColor.systemRed]))
+            }
         }
         button.attributedTitle = title
     }
@@ -553,6 +572,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         let n = usageGuard.pausedCount(a.folder)
         if n > 0 { parts.append(n == 1 ? "1 session paused" : "\(n) sessions paused") }
+        if let note = codeState[a.folder]?.menuNote { parts.insert(note, at: 0) }
         switch a.state {
         case "open": break
         case "broken": parts.insert("launcher broken", at: 0)
@@ -573,6 +593,26 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             it.representedObject = i
             it.toolTip = "They were paused at the hard usage limit set for this account in Settings."
             bold(it)
+            top = true
+        }
+        for (i, a) in snap.accounts.enumerated() {
+            let it: NSMenuItem
+            switch codeState[a.folder] {
+            case .signInAgain?:
+                it = add("Sign In Again to \(a.title) for Claude Code…", #selector(signInAgainFromMenu(_:)))
+                it.toolTip = "claude.ai says this account's sign-in is too old for Claude Code. Its window comes " +
+                    "forward; after you sign in, a new Code session opens there."
+            case .approve?:
+                it = add("Approve Claude in \(a.title)…", #selector(approveFromMenu(_:)))
+                it.toolTip = "claude.ai wants you to approve Claude in a new Code session. Do it soon: after a day " +
+                    "or two you have to sign in again instead."
+            default:
+                continue
+            }
+            it.representedObject = i
+            it.isEnabled = busy == nil
+            it.attributedTitle = NSAttributedString(string: it.title, attributes: [
+                .font: NSFont.boldSystemFont(ofSize: NSFont.systemFontSize), .foregroundColor: NSColor.systemRed])
             top = true
         }
         if updater.staged != nil {
@@ -609,7 +649,8 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 attributes: [.font: NSFont.menuFont(ofSize: 0)])
             title.append(NSAttributedString(string: "\n" + usageLine(a), attributes: [
                 .font: NSFont.menuFont(ofSize: NSFont.smallSystemFontSize),
-                .foregroundColor: NSColor.secondaryLabelColor,
+                .foregroundColor: codeState[a.folder]?.needsAction == true ? NSColor.systemRed :
+                    NSColor.secondaryLabelColor,
             ]))
             it.attributedTitle = title
             it.toolTip = signedIn[a.folder] == false ? "Open this account's window and log in with your email " +
@@ -779,6 +820,9 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 "\(accounts.filter { $0.state == "broken" }.count) broken, " +
                 "\(accounts.filter { signedIn[$0.folder] == false }.count) not signed in)",
             "Claude Code sessions: \(snap.peers.count)",
+            "Claude Code sign-in: \(accounts.filter { codeState[$0.folder]?.kind == "signin" }.count) to sign in " +
+                "again, \(accounts.filter { codeState[$0.folder]?.kind == "approve" }.count) to approve" +
+                (watchCodeSignIn ? "" : " (not watched)"),
             "Live usage: " + (liveOn ? "on" + (live.keyProblem.map { " (\($0))" } ?? "") : "off"),
             "Usage limits set: \(accounts.filter { usageGuard.limits($0.folder) != AccountLimits() }.count) account(s); " +
                 "paused sessions: \(usageGuard.paused.values.map { $0.count }.reduce(0, +))",
@@ -1077,6 +1121,8 @@ func loadNow(_ c: Controller) {
     c.snap.accounts = AccountOrder.apply(c.snap.accounts)
     c.snap.peers = parsePeers(c.tool.run(["peers", "--tsv"]).output)
     for a in c.snap.accounts { c.signedIn[a.folder] = LiveUsage.isSignedIn(folder: a.folder) }
+    c.codeWatch.update()
+    for a in c.snap.accounts { c.codeState[a.folder] = c.codeWatch.state(folder: a.folder) }
 }
 
 /// Prints what the menu bar item and its menu show right now, then exits: for tests, and for a look without a screen.
@@ -1088,7 +1134,8 @@ func printMenu(_ c: Controller) {
     var shown = ""
     bar.enumerateAttributes(in: NSRange(location: 0, length: bar.length)) { attrs, range, _ in
         let s = (bar.string as NSString).substring(with: range)
-        shown += attrs[.foregroundColor] == nil ? s : "{dim:\(s)}"
+        let color = attrs[.foregroundColor] as? NSColor
+        shown += color == nil ? s : color == NSColor.systemRed ? "{red:\(s)}" : "{dim:\(s)}"
     }
     print("bar: [\(shown)]")
     func dump(_ m: NSMenu, _ indent: String) {
@@ -1155,6 +1202,23 @@ if args.contains("--print-usage") {
 }
 if args.contains("--print-menu") {
     printMenu(controller)
+    exit(0)
+}
+if args.contains("--check-code-signin") {
+    // What the user is told about Claude Code's sign-ins, as after a refresh that found these states; told once each.
+    loadNow(controller)
+    for a in controller.snap.accounts {
+        let st = controller.codeWatch.status(folder: a.folder)
+        print("state: \(a.title) \(st.state.kind)" + (st.confirmed ? " confirmed" : ""))
+    }
+    let confirmed = Set(controller.snap.accounts.filter { controller.codeWatch.status(folder: $0.folder).confirmed }
+        .map { $0.folder })
+    var before: [String: CodeSignIn] = [:]
+    for a in controller.snap.accounts {
+        before[a.folder] = ProcessInfo.processInfo.environment["CMD_BAR_CODE_BEFORE"] == "signin" ?
+            .signInAgain(since: Date(timeIntervalSince1970: 0)) : .fine
+    }
+    controller.noticeCodeSignIn(old: before, new: controller.codeState, confirmed: confirmed)
     exit(0)
 }
 if args.contains("--check-open-menu") {

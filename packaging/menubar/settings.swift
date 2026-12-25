@@ -403,6 +403,11 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         if a.state == "broken" { return "Launcher broken" }
         if bar.signedIn[a.folder] == false { return "Not signed in" }
         var parts = [a.isOpen ? "Open" : "Closed"]
+        switch bar.codeState[a.folder] {
+        case .signInAgain?: parts.append("Claude Code: sign in again")
+        case .approve?: parts.append("Claude Code: approve Claude")
+        default: break
+        }
         let u = bar.shown(a)
         if let w = u.week { parts.append("\(w)% this week") } else if let f = u.fiveHour { parts.append("\(f)% of 5 hours") }
         return parts.joined(separator: " · ")
@@ -628,6 +633,7 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
     func headerState(_ a: Account) -> String {
         var parts = [a.state == "broken" ? "Launcher broken" : a.isOpen ? "Open" : "Closed"]
         parts.append(bar.signedIn[a.folder] == false ? "not signed in" : "signed in")
+        if let note = bar.codeState[a.folder]?.menuNote { parts.append(note) }
         let u = bar.shown(a)
         if let f = u.fiveHour { parts.append("5-hour \(f)%") }
         if let w = u.week { parts.append("week \(w)%") }
@@ -989,6 +995,7 @@ final class GeneralPane: NSViewController {
     let claude = label("", secondary: true)
     let update = NSButton(title: "Check for Claude Updates", target: nil, action: nil)
     let follow = checkbox("When Claude closes an account to update, update every account")
+    let codeWatch = checkbox("Tell me when Claude Code needs a new sign-in or an approval")
     let repair = NSButton(title: "Check and Repair", target: nil, action: nil)
     let repairNote = small("")
 
@@ -1007,6 +1014,7 @@ final class GeneralPane: NSViewController {
         for (b, sel) in [(live, #selector(toggleLive)), (login, #selector(toggleLogin)),
                          (autoCheck, #selector(toggleAutoCheck)), (autoInstall, #selector(toggleAutoInstall)),
                          (checkNow, #selector(checkForAppUpdate)), (follow, #selector(toggleFollow)),
+                         (codeWatch, #selector(toggleCodeWatch)),
                          (update, #selector(claudeUpdate)), (repair, #selector(runRepair))] {
             b.target = self
             b.action = sel
@@ -1033,9 +1041,13 @@ final class GeneralPane: NSViewController {
             "cannot go in while another account is open, and the closed account stays closed. With this on, the other " +
             "accounts close too, the update goes in, and every account opens again. Claude Code sessions in them stop " +
             "as they do on ⌘Q.")
+        let codeNote = small("claude.ai gives Claude Code its token only while an account's sign-in is recent, and at " +
+            "times wants you to approve Claude first. Claude says so only in its log. With this on, the account turns " +
+            "red here and you get a notification; once you sign in again, a new Code session opens in that window so " +
+            "you can approve Claude right away. Opening the session needs Accessibility access.")
         repairNote.stringValue = "Finds launchers whose Claude.app has moved and fixes them, and lists account " +
             "folders that lost their launcher."
-        for v in [liveNote, shortcutNote, updateInfo, updateNote, followNote, repairNote, claude] {
+        for v in [liveNote, shortcutNote, updateInfo, updateNote, followNote, codeNote, repairNote, claude] {
             v.widthAnchor.constraint(equalToConstant: width).isActive = true
             v.preferredMaxLayoutWidth = width   // so that the pane's height can be measured before it is shown
         }
@@ -1054,6 +1066,8 @@ final class GeneralPane: NSViewController {
             [NSGridCell.emptyContentView, update],
             [NSGridCell.emptyContentView, follow],
             [NSGridCell.emptyContentView, followNote],
+            [label("Claude Code:"), codeWatch],
+            [NSGridCell.emptyContentView, codeNote],
             [label("Launchers:"), repair],
             [NSGridCell.emptyContentView, repairNote],
             [label("Settings:"), hstack([button("Restore Defaults…", self, #selector(restoreDefaults)),
@@ -1065,7 +1079,7 @@ final class GeneralPane: NSViewController {
         grid.rowAlignment = .firstBaseline
         grid.rowSpacing = 8
         grid.columnSpacing = 10
-        for r in [3, 5, 6, 10, 12, 14, 16] { grid.row(at: r).topPadding = 10 }
+        for r in [3, 5, 6, 10, 12, 14, 16, 18] { grid.row(at: r).topPadding = 10 }
         grid.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(grid)
         NSLayoutConstraint.activate([
@@ -1109,6 +1123,7 @@ final class GeneralPane: NSViewController {
         update.title = snap.update.isEmpty ? "Check for Claude Updates" : "Update Claude to \(snap.update)…"
         update.isEnabled = bar.busy == nil && !snap.claudePath.isEmpty
         follow.state = bar.followClaudeUpdates ? .on : .off
+        codeWatch.state = bar.watchCodeSignIn ? .on : .off
         repair.isEnabled = bar.busy == nil
     }
 
@@ -1135,6 +1150,8 @@ final class GeneralPane: NSViewController {
     @objc func toggleAutoInstall() { bar.updater.autoInstall = autoInstall.state == .on }
 
     @objc func toggleFollow() { bar.followClaudeUpdates = follow.state == .on }
+
+    @objc func toggleCodeWatch() { bar.watchCodeSignIn = codeWatch.state == .on }
 
     @objc func checkForAppUpdate() { bar.updater.check(userInitiated: true) }
 
@@ -1174,7 +1191,7 @@ final class GeneralPane: NSViewController {
             [weak self] in
             guard let self = self else { return }
             for k in ["barShows", "liveUsage", "shortcut", "updateAutoCheck", "updateAutoInstall", "updateSkipped",
-                      "updateRemindAfter", "followClaudeUpdates"] { prefs.removeObject(forKey: k) }
+                      "updateRemindAfter", "followClaudeUpdates", "watchCodeSignIn"] { prefs.removeObject(forKey: k) }
             HotKey.register(nil)
             self.shortcut.shortcut = nil
             self.bar.redraw()
