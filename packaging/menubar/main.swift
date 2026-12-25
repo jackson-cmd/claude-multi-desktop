@@ -451,7 +451,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             if !snap.update.isEmpty { put(" ↑") }
             if !usageGuard.paused.isEmpty { put(" ⏸") }
-            if snap.accounts.contains(where: { codeState[$0.folder]?.needsAction == true }) {
+            if snap.accounts.contains(where: codeNeedsYou) {
                 title.append(NSAttributedString(string: " !", attributes: [
                     .font: NSFont.boldSystemFont(ofSize: NSFont.systemFontSize), .foregroundColor: NSColor.systemRed]))
             }
@@ -595,7 +595,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             bold(it)
             top = true
         }
-        for (i, a) in snap.accounts.enumerated() {
+        for (i, a) in snap.accounts.enumerated() where codeNeedsYou(a) {
             let it: NSMenuItem
             switch codeState[a.folder] {
             case .signInAgain?:
@@ -649,7 +649,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 attributes: [.font: NSFont.menuFont(ofSize: 0)])
             title.append(NSAttributedString(string: "\n" + usageLine(a), attributes: [
                 .font: NSFont.menuFont(ofSize: NSFont.smallSystemFontSize),
-                .foregroundColor: codeState[a.folder]?.needsAction == true ? NSColor.systemRed :
+                .foregroundColor: codeNeedsYou(a) ? NSColor.systemRed :
                     NSColor.secondaryLabelColor,
             ]))
             it.attributedTitle = title

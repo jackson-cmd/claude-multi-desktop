@@ -260,16 +260,24 @@ log_at $(( 5 * 3600 )) "[oauth-v2] fresh exchange failed for orgId=$OT (session_
 log_at $(( 3 * 3600 )) "Loaded 0 persisted sessions from $SUP/Claude-Old Team/local-agent-mode-sessions/$AT/$OT"
 log_at 7200 "[oauth-v2] performing fresh /authorize for orgId=$OT"
 log_at 7199 "[oauth-v2] fresh exchange failed for orgId=$OT (approval_needed)"
+AS=55555555-5555-4555-8555-555555555555; OS=66666666-6666-4666-8666-666666666666   # Spare is closed
+log_at 7000 "Loaded 0 persisted sessions from $SUP/Claude-Spare/claude-code-sessions/$AS/$OS"
+log_at 6000 "[oauth-v2] fresh exchange failed for orgId=$OS (session_stale_relogin)"
 menu="$("$T/bin/bar" --print-menu)"
 has "an account whose sign-in is too old for Claude Code turns the menu bar red" "{red: !}]"
 has "and is offered first" "Sign In Again to Claude Work for Claude Code…"
 has "its line says what Claude Code needs" "Claude Code needs you to sign in again"
 has "an account waiting for an approval is offered too" "Approve Claude in Claude Old Team…"
 has "and says so" "Claude Code waits for you to approve Claude"
+if ! grep -qF "Sign In Again to Claude Spare" <<< "$menu"; then ok "a closed account is not offered"
+else bad "a closed account is not offered"; fi
 out="$("$T/bin/bar" --check-code-signin)"
 lim "a refusal before the current sign-in does not count" "state: Claude Old Team approve"
 lim "the user is told to sign in again" "notify: Claude Work: sign in again for Claude Code"
 lim "and to approve Claude" "notify: Claude Old Team: approve Claude now"
+lim "a closed account is left for when it opens" "state: Claude Spare signin"
+if ! grep -q "^notify: Claude Spare" <<< "$out"; then ok "and nothing is told about it"
+else bad "and nothing is told about it"; fi
 out="$("$T/bin/bar" --check-code-signin)"
 if ! grep -q "^notify:" <<< "$out"; then ok "each is told once"; else bad "each is told once"; fi
 settings="$("$T/bin/bar" --print-settings)"

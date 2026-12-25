@@ -242,6 +242,10 @@ extension Controller: UNUserNotificationCenterDelegate {
         set { prefs.set(newValue, forKey: "watchCodeSignIn") }
     }
 
+    /// Whether to put this account in front of the user: Claude Code needs a sign-in or an approval there, and the
+    /// account is open. A closed account needs nothing until it opens, and then it is shown.
+    func codeNeedsYou(_ a: Account) -> Bool { a.isOpen && codeState[a.folder]?.needsAction == true }
+
     /// Notifications need a real app bundle; the --print- test runs have none.
     static var canNotify: Bool { Bundle.main.bundleIdentifier != nil && !testRun }
 
@@ -269,7 +273,8 @@ extension Controller: UNUserNotificationCenterDelegate {
                 }
                 continue
             }
-            guard let since = now.since else { continue }
+            // Nothing to tell about a closed account; it is told when it opens.
+            guard let since = now.since, a.isOpen else { continue }
             let key = "\(a.folder)|\(now.kind)|\(Int(since.timeIntervalSince1970))"
             guard !told.contains(key) else { continue }
             told.append(key)
