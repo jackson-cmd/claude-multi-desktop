@@ -17,9 +17,10 @@ func checkbox(_ title: String) -> NSButton {
 /// The colours the script picks from for a new launcher, in its order.
 let launcherPalette = ["3B6FD8", "2E9D6A", "7A5AE0", "1F9AA8", "D2504B", "C98A12", "C8508A", "5C6470"]
 
-let signInTip = "Log in with your email address and the code Claude emails you, not Continue with Google: Google " +
-    "finishes in your browser, and its answer can land in another account's window. You log in once; after that " +
-    "the account stays signed in."
+let signInTip = "Log in with your email address, not Continue with Google. Claude emails a link: open it on your " +
+    "phone, pasted into the browser's address bar, and type the code that page shows into this account's window. " +
+    "The link clicked on this Mac, or Google, can hand the sign-in to another account's window. You log in once; " +
+    "after that the account stays signed in."
 
 func hex(of c: NSColor) -> String? {
     guard let s = c.usingColorSpace(.sRGB) else { return nil }

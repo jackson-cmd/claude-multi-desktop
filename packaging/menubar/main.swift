@@ -654,7 +654,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ]))
             it.attributedTitle = title
             it.toolTip = signedIn[a.folder] == false ? "Open this account's window and log in with your email " +
-                "address and the code Claude emails you" :
+                "address, then open the emailed link on your phone and type the code it shows" :
                 a.isOpen ? "Bring this account's window to the front" : "Open this account"
             it.isEnabled = busy == nil
             let edit = add("Edit \(a.title)…", #selector(editAccount(_:)), key: i < 9 ? "\(i + 1)" : "")
@@ -883,7 +883,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Bring an open account's window forward, or open it.
     func openOrFront(_ a: Account) {
-        if signedIn[a.folder] == false { showFlash("Log in with your email and the code Claude sends", seconds: 6) }
+        if signedIn[a.folder] == false { showFlash("Log in with your email; open its link on your phone for the code", seconds: 6) }
         if a.state == "broken" {
             alert("\(a.title) cannot open", "Its launcher opens a Claude.app that is no longer there. " +
                   "Repair it in Terminal with: claude-multi-desktop doctor --fix")
@@ -972,7 +972,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     self.reopenClosed(reopen)
                 } else {
                     self.notify("Log in with your email", "In the Claude \(name) window, log in with your email " +
-                                "address and the code Claude emails you.")
+                                "address, then open the emailed link on your phone and type the code it shows.")
                     self.settings?.accounts.selected = folder.isEmpty ? nil : folder
                     self.watchSignIn(title: "Claude \(name)", folder: folder, reopen: reopen)
                 }

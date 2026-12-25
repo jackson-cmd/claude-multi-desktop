@@ -99,7 +99,7 @@ hs "an account made here can be renamed" "{Work}"
 hs "and given another icon style" "*Letter* | Claude | Picture…"
 hs "and removed" "[Remove Account…]"
 hs "an account that has not logged in says how to log in" \
-  "log in with your email address and the code Claude emails you, not Continue with Google"
+  "log in with your email address, not Continue with Google. Claude emails a link: open it on your phone"
 hs "an account whose launcher was removed can get one again" "[Make a Launcher…]"
 hs "or have its sign-in and chats deleted" "[Delete Account Data…]"
 hs "General sets what the menu bar shows" "<Weekly usage>"

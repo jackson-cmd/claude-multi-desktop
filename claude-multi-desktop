@@ -309,8 +309,9 @@ cmd_add() {
   if [ "$default" = 1 ]; then
     say "This launcher opens the account you already use, even while other accounts are open."
   else
-    say "Next: claude-multi-desktop open \"$name\"   (or double-click it) and log in with the other account's email"
-    say "      and the code Claude emails you (not Continue with Google, which can land in another window)."
+    say "Next: claude-multi-desktop open \"$name\"   (or double-click it) and log in with the other account's email."
+    say "      Claude emails a link: open it on your phone and type the code that page shows into the new window"
+    say "      (the link clicked on this Mac, or Continue with Google, can land in another account's window)."
   fi
   # Someone who installed only the command (Homebrew, PyPI, curl) may not know the menu bar app exists.
   find_bar >/dev/null || say "Tip: the menu bar app shows each account's usage and renames, restyles or removes accounts:

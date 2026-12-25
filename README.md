@@ -25,7 +25,7 @@ claude-multi-desktop open Work           # opens a second Claude window; log in 
 claude-multi-desktop add Main --default  # a launcher for the account you already use
 ```
 
-You now have **Claude Work** and **Claude Main** in `~/Applications`, where Spotlight, Launchpad and the Dock find them. Click whichever account you want; both stay open side by side. While another account is open, the normal Claude icon only brings that window forward, so use **Claude Main** to open your first account. Each account signs in once, in its own window, and stays signed in after that. Log in with your email address and the code Claude emails you, not Continue with Google, whose browser sign-in can land in another account's window.
+You now have **Claude Work** and **Claude Main** in `~/Applications`, where Spotlight, Launchpad and the Dock find them. Click whichever account you want; both stay open side by side. While another account is open, the normal Claude icon only brings that window forward, so use **Claude Main** to open your first account. Each account signs in once, in its own window, and stays signed in after that. Log in with your email address, not Continue with Google. Claude emails a link: open it on your phone and type the code that page shows into the account's window. Clicked on this Mac, the link or the Google sign-in can land in another account's window.
 
 New to it? The [manual](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/manual.md) goes from the install to your second account and everyday use, step by step, with pictures.
 
@@ -84,7 +84,7 @@ Several free tools run more than one Claude Desktop account. They make different
 
 ### How do I use two Claude accounts at the same time on a Mac?
 
-Run `claude-multi-desktop add Work`, open **Claude Work** and log in with the second account's email address and the code Claude emails you. Your first account keeps working in its own window, and both stay open side by side.
+Run `claude-multi-desktop add Work`, open **Claude Work** and log in with the second account's email address. Open the emailed link on your phone and type the code it shows into the Claude Work window. Your first account keeps working in its own window, and both stay open side by side.
 
 ### Why does opening Claude a second time just bring the same window back?
 
