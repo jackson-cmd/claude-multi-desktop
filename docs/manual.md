@@ -199,6 +199,7 @@ If you installed the command with Homebrew, run `brew uninstall claude-multi-des
 | macOS says the app cannot be checked for malware | Allow it once with **Open Anyway** in System Settings, Privacy & Security, as in [Install the app](#install-the-app). |
 | Opening Claude brings back the same window | Open the account with its launcher, such as **Claude Work**, not the normal Claude icon. |
 | A login landed in another account's window | Open the emailed link on your phone and type the code it shows; do not use Google. To sign in on the Mac instead, tick **Close the other accounts while I log in** in Add Account. |
+| Claude keeps asking you to sign in again, though chats work, and the menu bar item shows a red **!** | claude.ai no longer gives Claude Code a token for that sign-in. Choose **Sign In Again to Claude NAME for Claude Code…** in the menu and sign in as above; if a new Code session asks you to approve Claude, click **Approve**. More in the [guide](guide.md#when-claude-code-asks-you-to-sign-in-again). |
 | The keychain asks for your password again and again | Click **Always Allow**, not **Allow**. |
 | **Check for Claude Updates** does nothing | Turn on **Claude Multi Desktop Bar** in System Settings, Privacy & Security, Accessibility, then choose it again. |
 | Claude's own updater says "App Still Running" | Use **Update Claude to … and reopen accounts** in the menu instead. |

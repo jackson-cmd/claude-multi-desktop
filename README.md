@@ -58,9 +58,9 @@ Other tools keep every account fully separate, Claude Code setup included. This 
 
 ## What's new
 
+- **0.1.7** · **See when Claude Code needs a new sign-in**: the menu bar turns red when claude.ai stops giving an account's Claude Code its token, says whether to sign in again or approve Claude, and opens a new Code session once you have signed in. An account that Claude closed for an update opens again. [Sign-ins →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#when-claude-code-asks-you-to-sign-in-again)
 - **0.1.6** · **Accounts in your order, a steadier menu and a manual**: drag accounts into the order of the menu and ⌘1–⌘9, a smaller Settings window, a menu that no longer jumps while open, and a step-by-step manual with pictures. [Manual →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/manual.md)
 - **0.1.5** · **Usage limits, a Settings window and self-updates**: warn at a share of an account's limit or pause its Claude Code sessions at a hard limit, rename, restyle and remove accounts in Settings, open the menu with a shortcut, and the menu bar app updates itself. [Usage limits →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#usage-limits)
-- **0.1.4** · **Menu bar item and one-command updates**: Claude Multi Desktop Bar shows every account's usage and switches accounts, and `update` installs a downloaded Claude update for every account. [Menu bar →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar)
 
 Every release is in the [changelog](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANGELOG.md).
 

@@ -31,6 +31,7 @@ It is one bash script you can read in five minutes. Each launcher opens the Clau
 - **A shortcut from any app.** Record one in Settings → General, such as ⌃⌥C, and it opens this menu wherever you are.
 - **Settings…** (⌘,) opens the [Settings window](#settings-window), where accounts are renamed, given another icon or colour, put in the order you want, and removed. Hold ⌥ in the menu and each account turns into **Edit Claude NAME…**, which opens Settings on that account. Opening the app again from Finder or Spotlight opens Settings too.
 - **Update in one click.** When Claude has downloaded an update, an arrow appears and the first menu item installs it for every account, as `update` does. **Check for Claude Updates** asks a running Claude to check.
+- **Claude Code sign-ins.** When claude.ai stops giving an account's Claude Code its token, the item shows a red **!** and the menu offers to sign that account in again or to approve Claude ([details](#when-claude-code-asks-you-to-sign-in-again)).
 - **Copy a session's name.** **Claude Code Sessions** lists the running sessions of every account; click one to copy its name and paste it into a session in another account, or ⌥-click to copy a request to take over its work ([how names work](#a-sessions-name-is-its-address)).
 - **Quit** one account or all of them, **Open All Accounts**.
 - **Updates itself.** Once a day it asks GitHub whether there is a newer version, shows what is new and installs it when you click **Install Update**: **Skip This Version** and **Remind Me Later** are there too, and Settings → General can turn the check off or let updates install by themselves ([details](#updating-claude-multi-desktop)).
@@ -65,7 +66,7 @@ Limits go by the usage the menu shows. With [live usage](#permissions-macos-asks
 
 ### Permissions macOS asks for
 
-Two features ask macOS for permission the first time you use them: live usage asks for keychain access, and Check for Claude Updates asks for Accessibility. Everything else works without either. Without live usage the item reads files on your Mac and runs the `claude-multi-desktop` script inside it; it never signs in anywhere, and its only request is the daily update check, which asks GitHub for the latest release and sends nothing about you or your accounts (turn it off in Settings → General). `claude-multi-desktop status` prints the recorded figures in Terminal.
+A few features ask macOS for permission the first time you use them: live usage asks for keychain access, Check for Claude Updates and the Code session opened after a new sign-in ask for Accessibility, and the [Claude Code sign-in](#when-claude-code-asks-you-to-sign-in-again) alerts ask to send notifications. Everything else works without them. Without live usage the item reads files on your Mac and runs the `claude-multi-desktop` script inside it; it never signs in anywhere, and its only request is the daily update check, which asks GitHub for the latest release and sends nothing about you or your accounts (turn it off in Settings → General). `claude-multi-desktop status` prints the recorded figures in Terminal.
 
 <details>
 <summary>What each permission is for, and how to take it back</summary>
@@ -73,7 +74,8 @@ Two features ask macOS for permission the first time you use them: live usage as
 | Feature | What macOS shows | What to do | Why |
 |---|---|---|---|
 | **Live usage from claude.ai** (off until you turn it on in Settings → General) | *Claude Multi Desktop Bar Usage wants to use your confidential information stored in "Claude Safe Storage" in your keychain.* | Type your Mac login password and click **Always Allow** (**Allow** asks again next time; **Deny** keeps the recorded figures) | Claude Desktop keeps each account's sign-in in that account's folder, encrypted with the key it stores in your keychain under that name. A small helper inside the app, *Claude Multi Desktop Bar Usage*, reads the sign-in with that key and asks claude.ai for that account's usage, the same request Claude's usage settings make, every five minutes and when you open the menu (at most once a minute). It hands the app only the percentages; the sign-in stays in the helper's memory and is sent only to `https://claude.ai`. macOS remembers the allowed helper by a hash of its code, and every release carries the same helper, so updates of the app do not ask again. |
-| **Check for Claude Updates** | *"Claude Multi Desktop Bar" would like to control this computer using accessibility features.* | Open System Settings → Privacy & Security → Accessibility, turn on **Claude Multi Desktop Bar**, then choose the item again | It presses Claude's own **Check for Updates…** menu item in a running Claude window for you. |
+| **Check for Claude Updates** | *"Claude Multi Desktop Bar" would like to control this computer using accessibility features.* | Open System Settings → Privacy & Security → Accessibility, turn on **Claude Multi Desktop Bar**, then choose the item again | It presses Claude's own **Check for Updates…** menu item in a running Claude window for you. After you sign an account in again, it presses **Go → Code** and **File → New Session** in that account's window. |
+| **Claude Code sign-in alerts** | *"Claude Multi Desktop Bar" would like to send you notifications.* | Click **Allow** | It tells you once when Claude Code in an account needs a new sign-in or an approval, and when that is done. Without it the menu bar item still turns red. |
 
 The keychain question comes back only when a release changes the helper itself, which the changelog says. Accessibility is granted to the app, so it comes back once after each update of the app, and after every build if you build it yourself. To take a permission back: Keychain Access → login → "Claude Safe Storage" → Access Control for the first, and the Accessibility list for the second.
 
@@ -239,6 +241,17 @@ Each account signs in once, in its own window: open its launcher (or run `claude
 **You log in once.** The sign-in is saved in that account's own folder (`~/Library/Application Support/Claude-NAME`), so closing the window, restarting your Mac, updating Claude Desktop, renaming the launcher or updating claude-multi-desktop all keep it; only removing the account with its sign-in and chats deletes it. To click the link on your Mac instead, quit the other Claude windows first, or tick *Close the other accounts while I log in* in **Add Account…**, which reopens them afterwards.
 
 **Signed into the wrong account, or added one by mistake?** In Settings → Accounts select it and choose **Remove Account…** with *Also delete its sign-in and chats on this Mac* ticked (or run `claude-multi-desktop remove NAME --delete-data`). Then add it again and log in with the right email.
+
+### When Claude Code asks you to sign in again
+
+Claude Desktop gets Claude Code a token that lasts up to a year, and claude.ai gives one only while the account's sign-in is recent. When the sign-in is too old, Claude keeps asking you to sign in again, even though chats still work. At times claude.ai first wants you to approve Claude in a new Code session; if nobody does within a day or two, the sign-in counts as too old. Claude writes the reason only in its log.
+
+The menu bar app reads that log (`~/Library/Logs/Claude/main*.log`) and each account's sign-in date. When an open account needs you, the menu bar shows a red **!**, the account's line turns red, and you get one notification. Then:
+
+- **Sign In Again to Claude NAME for Claude Code…** brings the window forward on its Code tab. Sign in as in [signing in](#signing-in). If the window offers no sign-in, click the account name at the bottom left, then **Log out**, and log in again. Logging out stops that account's running Code sessions, so do it when they are done. Once you are signed in, the app opens a new Code session in that window.
+- **Approve Claude in Claude NAME…** opens a new Code session, where claude.ai shows the approval. Click **Approve** right away.
+
+When Claude has the token, the red goes away and a notification says so. A closed account is shown only once you open it. Opening the Code session for you needs Accessibility access; without it the app tells you which menu items to choose. Settings → General turns all of this off.
 
 ### Updating Claude Desktop
 

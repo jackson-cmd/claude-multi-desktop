@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.7 (2026-12-25)
+
+- **See when Claude Code needs a new sign-in.** claude.ai gives Claude Code its long-lived token only while an account's sign-in is recent, and at times wants you to approve Claude first. Until then Claude keeps asking you to sign in, and it gives the reason only in its log. The menu bar app now reads that log. The menu bar shows a red !, the account's line turns red, and the first menu item is **Sign In Again to Claude NAME for Claude Code…** or **Approve Claude in Claude NAME…**. You get one notification for each change. After you sign in again, the app opens a new Code session in that window, so that an approval comes up while you are there; this needs Accessibility access. Closed accounts wait until you open them, and Settings → General turns this off. [Details](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#when-claude-code-asks-you-to-sign-in-again)
+- **Signing in, corrected.** Claude's sign-in email holds a link, not a code, but the guide, the manual, the website, Settings and the command all said to type the code Claude emails you. Open the link on your phone, pasted into the browser's address bar, and type the code that page shows into the account's window. A link clicked on the Mac can land in another account's window, as a Google sign-in can.
+- **An account that Claude closed for an update opens again.** Claude installs a downloaded update by closing an account that has sat idle. With another account open the update cannot go in, so that account stayed closed. The menu bar app now notices when an account closes by itself, installs the update for every account and reopens them all, that one too. Settings → General has a checkbox for it, on at first.
+- **Download for Mac** on the website downloads the disk image directly.
+
 ## 0.1.6 (2026-12-17)
 
 - **Put the accounts in your order.** Drag an account up or down in Settings → Accounts, or right-click it for **Move Up** and **Move Down**. The menu, the menu bar and ⌘1 to ⌘9 follow the order.
