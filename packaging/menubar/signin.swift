@@ -121,7 +121,7 @@ final class CodeSignInWatch {
     }
 
     private static let keys = ["session_stale_relogin", "(approval_needed)", "performing fresh /authorize for orgId=",
-                               "the everyday token was made:", "handed rotated Code-tab token to",
+                               "the everyday token was made:", "handed rotated Code-tab token to", "obtained new token for orgId=",
                                "persisted sessions from "].map { Data($0.utf8) }
 
     /// The lines of this text that hold one of the keys, in order. The logs run to tens of megabytes and only a few
@@ -157,8 +157,9 @@ final class CodeSignInWatch {
             let attempt = line.contains("performing fresh /authorize for orgId=")
             // Either line says Claude got Claude Code's token; the second comes right after a sign-in.
             let made = line.contains("the everyday token was made:") || line.contains("handed rotated Code-tab token to")
+            let obtained = line.contains("obtained new token for orgId=")     // names the organization
             let where_ = line.contains("persisted sessions from ")
-            guard stale || approval || attempt || made || where_, line.count > 19,
+            guard stale || approval || attempt || made || obtained || where_, line.count > 19,
                   let time = Self.stamp.date(from: String(line.prefix(19))) else { continue }
             let s = line
             if stale {
@@ -172,6 +173,8 @@ final class CodeSignInWatch {
             } else if attempt, let m = first(Self.orgId, s) {
                 add(Event(time: time, kind: .attempt, account: "", org: m[0]))
                 lastAttempt[inode] = (m[0], time)
+            } else if obtained, let m = first(Self.orgId, s) {
+                add(Event(time: time, kind: .made, account: "", org: m[0]))
             } else if made, let a = lastAttempt[inode], time.timeIntervalSince(a.time) < 120 {
                 add(Event(time: time, kind: .made, account: "", org: a.org))
             } else if where_, let m = first(Self.sessionsFrom, s) {

@@ -296,6 +296,11 @@ out="$(CMD_BAR_CODE_BEFORE=signin "$T/bin/bar" --check-code-signin)"
 lim "a request for the token that is not refused counts as done" "state: Claude Work fine confirmed"
 lim "so does the log line about handing the token to Code sessions" "state: Claude Old Team fine confirmed"
 lim "and the user hears it worked" "notify: Claude Code in Claude Work is signed in"
+# Right after a sign-in Claude logs the new token with its organization: done at once, no two minutes' wait.
+log_at 50 "[oauth-v2] fresh exchange failed for orgId=$OW (approval_needed)"
+log_at 10 "[oauth] obtained new token for orgId=$OW, caching"
+out="$("$T/bin/bar" --check-code-signin)"
+lim "a new token named with its organization counts as done at once" "state: Claude Work fine confirmed"
 menu="$("$T/bin/bar" --print-menu)"
 if ! grep -qF "{red:" <<< "$menu"; then ok "and the red mark goes away"; else bad "and the red mark goes away"; fi
 defaults write "$PREFS" watchCodeSignIn -bool false
