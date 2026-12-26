@@ -25,7 +25,7 @@ claude-multi-desktop open Work           # opens a second Claude window; log in 
 claude-multi-desktop add Main --default  # a launcher for the account you already use
 ```
 
-You now have **Claude Work** and **Claude Main** in `~/Applications`, where Spotlight, Launchpad and the Dock find them. Click whichever account you want; both stay open side by side. While another account is open, the normal Claude icon only brings that window forward, so use **Claude Main** to open your first account. Each account signs in once, in its own window, and stays signed in after that. Log in with your email address and the code Claude emails you, not Continue with Google, whose browser sign-in can land in another account's window.
+You now have **Claude Work** and **Claude Main** in `~/Applications`, where Spotlight, Launchpad and the Dock find them. Click whichever account you want; both stay open side by side. While another account is open, the normal Claude icon only brings that window forward, so use **Claude Main** to open your first account. Each account signs in once, in its own window, and stays signed in after that. Log in with your email address, not Continue with Google. Claude emails a link: open it on your phone and type the code that page shows into the account's window. Clicked on this Mac, the link or the Google sign-in can land in another account's window.
 
 New to it? The [manual](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/manual.md) goes from the install to your second account and everyday use, step by step, with pictures.
 
@@ -58,9 +58,9 @@ Other tools keep every account fully separate, Claude Code setup included. This 
 
 ## What's new
 
+- **0.1.7** · **See when Claude Code needs a new sign-in**: the menu bar turns red when claude.ai stops giving an account's Claude Code its token, says whether to sign in again or approve Claude, and opens a new Code session once you have signed in. An account that Claude closed for an update opens again. [Sign-ins →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#when-claude-code-asks-you-to-sign-in-again)
 - **0.1.6** · **Accounts in your order, a steadier menu and a manual**: drag accounts into the order of the menu and ⌘1–⌘9, a smaller Settings window, a menu that no longer jumps while open, and a step-by-step manual with pictures. [Manual →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/manual.md)
 - **0.1.5** · **Usage limits, a Settings window and self-updates**: warn at a share of an account's limit or pause its Claude Code sessions at a hard limit, rename, restyle and remove accounts in Settings, open the menu with a shortcut, and the menu bar app updates itself. [Usage limits →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#usage-limits)
-- **0.1.4** · **Menu bar item and one-command updates**: Claude Multi Desktop Bar shows every account's usage and switches accounts, and `update` installs a downloaded Claude update for every account. [Menu bar →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar)
 
 Every release is in the [changelog](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANGELOG.md).
 
@@ -84,7 +84,7 @@ Several free tools run more than one Claude Desktop account. They make different
 
 ### How do I use two Claude accounts at the same time on a Mac?
 
-Run `claude-multi-desktop add Work`, open **Claude Work** and log in with the second account's email address and the code Claude emails you. Your first account keeps working in its own window, and both stay open side by side.
+Run `claude-multi-desktop add Work`, open **Claude Work** and log in with the second account's email address. Open the emailed link on your phone and type the code it shows into the Claude Work window. Your first account keeps working in its own window, and both stay open side by side.
 
 ### Why does opening Claude a second time just bring the same window back?
 

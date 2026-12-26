@@ -73,9 +73,10 @@ The new window is not signed in yet. Log in to it like this:
 
 1. Choose to continue with your **email address**, not with Google.
 2. Type the email address of the account that belongs in this window.
-3. Claude emails you a code. Type it into **this same window**.
+3. Claude emails you a link, not a code. Open the email on your phone, copy the link and paste it into the browser's address bar.
+4. That page shows a code. Type it into **this same window**.
 
-Do not use **Continue with Google**. It finishes in your web browser, and the browser hands the sign-in back to whichever Claude window it picks, which may be another account's.
+Do not click the link on your Mac, and do not use **Continue with Google**. Both finish outside this window. macOS then hands the sign-in to whichever Claude window it picks, which may be another account's.
 
 You log in once. The sign-in is kept in this account's own folder, so closing the window, restarting your Mac and updating Claude all keep it. The menu bar app notices when you have logged in.
 
@@ -197,7 +198,8 @@ If you installed the command with Homebrew, run `brew uninstall claude-multi-des
 | The menu bar item is not there | The menu bar may be full: macOS hides items that do not fit. Quit an item you do not need, or hold ⌘ and drag this one to another place. Opening the app again from Applications opens its Settings window. |
 | macOS says the app cannot be checked for malware | Allow it once with **Open Anyway** in System Settings, Privacy & Security, as in [Install the app](#install-the-app). |
 | Opening Claude brings back the same window | Open the account with its launcher, such as **Claude Work**, not the normal Claude icon. |
-| A login landed in another account's window | Log in with your email and the code, not with Google. To try again, tick **Close the other accounts while I log in** in Add Account. |
+| A login landed in another account's window | Open the emailed link on your phone and type the code it shows; do not use Google. To sign in on the Mac instead, tick **Close the other accounts while I log in** in Add Account. |
+| Claude keeps asking you to sign in again, though chats work, and the menu bar item shows a red **!** | claude.ai no longer gives Claude Code a token for that sign-in. Choose **Sign In Again to Claude NAME for Claude Code…** in the menu and sign in as above; if a new Code session asks you to approve Claude, click **Approve**. More in the [guide](guide.md#when-claude-code-asks-you-to-sign-in-again). |
 | The keychain asks for your password again and again | Click **Always Allow**, not **Allow**. |
 | **Check for Claude Updates** does nothing | Turn on **Claude Multi Desktop Bar** in System Settings, Privacy & Security, Accessibility, then choose it again. |
 | Claude's own updater says "App Still Running" | Use **Update Claude to … and reopen accounts** in the menu instead. |

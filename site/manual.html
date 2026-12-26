@@ -115,9 +115,10 @@ claude-multi-desktop open Work</code></pre>
 <ol>
 <li>Choose to continue with your <strong>email address</strong>, not with Google.</li>
 <li>Type the email address of the account that belongs in this window.</li>
-<li>Claude emails you a code. Type it into <strong>this same window</strong>.</li>
+<li>Claude emails you a link, not a code. Open the email on your phone, copy the link and paste it into the browser's address bar.</li>
+<li>That page shows a code. Type it into <strong>this same window</strong>.</li>
 </ol>
-<p>Do not use <strong>Continue with Google</strong>. It finishes in your web browser, and the browser hands the sign-in back to whichever Claude window it picks, which may be another account's.</p>
+<p>Do not click the link on your Mac, and do not use <strong>Continue with Google</strong>. Both finish outside this window. macOS then hands the sign-in to whichever Claude window it picks, which may be another account's.</p>
 <p>You log in once. The sign-in is kept in this account's own folder, so closing the window, restarting your Mac and updating Claude all keep it. The menu bar app notices when you have logged in.</p>
 <figure><img src="assets/manual/two-windows.png" width="856" height="400" loading="lazy" alt="Two Claude windows side by side: one signed in to the Work account and one to the Personal account, both reading the same ~/.claude"></figure>
 <h2 id="keep-a-launcher-for-your-first-account">Keep a launcher for your first account</h2>
@@ -206,7 +207,8 @@ claude-multi-desktop open Work</code></pre>
 <tr><td>The menu bar item is not there</td><td>The menu bar may be full: macOS hides items that do not fit. Quit an item you do not need, or hold ⌘ and drag this one to another place. Opening the app again from Applications opens its Settings window.</td></tr>
 <tr><td>macOS says the app cannot be checked for malware</td><td>Allow it once with <strong>Open Anyway</strong> in System Settings, Privacy &amp; Security, as in <a href="#install-the-app">Install the app</a>.</td></tr>
 <tr><td>Opening Claude brings back the same window</td><td>Open the account with its launcher, such as <strong>Claude Work</strong>, not the normal Claude icon.</td></tr>
-<tr><td>A login landed in another account's window</td><td>Log in with your email and the code, not with Google. To try again, tick <strong>Close the other accounts while I log in</strong> in Add Account.</td></tr>
+<tr><td>A login landed in another account's window</td><td>Open the emailed link on your phone and type the code it shows; do not use Google. To sign in on the Mac instead, tick <strong>Close the other accounts while I log in</strong> in Add Account.</td></tr>
+<tr><td>Claude keeps asking you to sign in again, though chats work, and the menu bar item shows a red <strong>!</strong></td><td>claude.ai no longer gives Claude Code a token for that sign-in. Choose <strong>Sign In Again to Claude NAME for Claude Code…</strong> in the menu and sign in as above; if a new Code session asks you to approve Claude, click <strong>Approve</strong>. More in the <a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#when-claude-code-asks-you-to-sign-in-again">guide</a>.</td></tr>
 <tr><td>The keychain asks for your password again and again</td><td>Click <strong>Always Allow</strong>, not <strong>Allow</strong>.</td></tr>
 <tr><td><strong>Check for Claude Updates</strong> does nothing</td><td>Turn on <strong>Claude Multi Desktop Bar</strong> in System Settings, Privacy &amp; Security, Accessibility, then choose it again.</td></tr>
 <tr><td>Claude's own updater says "App Still Running"</td><td>Use <strong>Update Claude to … and reopen accounts</strong> in the menu instead.</td></tr>

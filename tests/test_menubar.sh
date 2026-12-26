@@ -17,7 +17,7 @@ has() { if grep -qF -- "$2" <<< "$menu"; then ok "$1"; else bad "$1"; fi; }
 
 echo "menu bar app tests"
 mkdir -p "$T/bin"
-swiftc -O -swift-version 5 "$ROOT"/packaging/menubar/main.swift "$ROOT"/packaging/menubar/live.swift "$ROOT"/packaging/menubar/settings.swift "$ROOT"/packaging/menubar/limits.swift "$ROOT"/packaging/menubar/updater.swift "$ROOT"/packaging/menubar/hotkey.swift -o "$T/bin/bar" 2> "$T/build.log" || { cat "$T/build.log"; exit 1; }
+swiftc -O -swift-version 5 "$ROOT"/packaging/menubar/main.swift "$ROOT"/packaging/menubar/live.swift "$ROOT"/packaging/menubar/settings.swift "$ROOT"/packaging/menubar/limits.swift "$ROOT"/packaging/menubar/updater.swift "$ROOT"/packaging/menubar/hotkey.swift "$ROOT"/packaging/menubar/signin.swift -o "$T/bin/bar" 2> "$T/build.log" || { cat "$T/build.log"; exit 1; }
 cp "$TOOL" "$T/bin/claude-multi-desktop"   # the app runs the script found beside it when it is not inside an app
 
 export HOME="$T/home" CMD_APPS_DIR="$T/apps" CLAUDE_APP="$T/Claude.app" CMD_SYSTEM_APPS="$T/none" CMD_BAR_PREFS="$PREFS"
@@ -99,7 +99,7 @@ hs "an account made here can be renamed" "{Work}"
 hs "and given another icon style" "*Letter* | Claude | Picture…"
 hs "and removed" "[Remove Account…]"
 hs "an account that has not logged in says how to log in" \
-  "log in with your email address and the code Claude emails you, not Continue with Google"
+  "log in with your email address, not Continue with Google. Claude emails a link: open it on your phone"
 hs "an account whose launcher was removed can get one again" "[Make a Launcher…]"
 hs "or have its sign-in and chats deleted" "[Delete Account Data…]"
 hs "General sets what the menu bar shows" "<Weekly usage>"
@@ -233,6 +233,83 @@ chmod +x "$T/helper"
 out="$(CMD_BAR_USAGE_HELPER="$T/helper" "$T/bin/bar" --print-usage)"
 lim "the app shows the usage the helper reports" "Claude Work: five_hour 18%, seven_day 42%"
 lim "and the problem it reports" "Keychain access was not allowed"
+
+echo "Claude Code sign-in"
+# Claude writes to one log for every account; the app learns from it which account a folder holds, whether claude.ai
+# called that account's sign-in too old for Claude Code, and whether it wants an approval. The sign-in's date comes
+# from the creation date of the account's session cookie.
+LOGS="$HOME/Library/Logs/Claude"; mkdir -p "$LOGS"
+AW=11111111-1111-4111-8111-111111111111; OW=22222222-2222-4222-8222-222222222222
+AT=33333333-3333-4333-8333-333333333333; OT=44444444-4444-4444-8444-444444444444
+CLIENT=9d1c250a-e61b-44d9-88ed-5944d1962f5e
+now_s=$(date +%s)
+log_at() { printf '%s [info] %s\n' "$(date -r $(( now_s - $1 )) '+%Y-%m-%d %H:%M:%S')" "$2" >> "$LOGS/main.log"; }
+signed_in_ago() { # FOLDER SECONDS
+  rm -f "$1/Cookies"
+  sqlite3 "$1/Cookies" "CREATE TABLE meta(key TEXT, value TEXT); INSERT INTO meta VALUES('version','24');
+    CREATE TABLE cookies(host_key TEXT, name TEXT, value TEXT, encrypted_value BLOB, creation_utc INTEGER,
+      last_access_utc INTEGER);
+    INSERT INTO cookies VALUES('.claude.ai','sessionKey','',x'763130',$(( (now_s - $2 + 11644473600) * 1000000 )),1);"
+}
+signed_in_ago "$SUP/Claude-Work" $(( 10 * 86400 ))
+signed_in_ago "$SUP/Claude-Old Team" $(( 3 * 3600 ))
+log_at $(( 9 * 86400 )) "Loaded 3 persisted sessions from $SUP/Claude-Work/claude-code-sessions/$AW/$OW"
+log_at 86400 "[oauth-v2] fresh exchange failed for orgId=$OW (session_stale_relogin)"
+log_at 3600 "[oauth-v2] short-circuiting fresh /authorize on latched session_stale_relogin for cacheKey=acct:$AW|$CLIENT:$OW:https://api.anthropic.com:user:inference"
+log_at $(( 5 * 3600 )) "[oauth-v2] fresh exchange failed for orgId=$OT (session_stale_relogin)"   # before its sign-in
+log_at $(( 3 * 3600 )) "Loaded 0 persisted sessions from $SUP/Claude-Old Team/local-agent-mode-sessions/$AT/$OT"
+log_at 7200 "[oauth-v2] performing fresh /authorize for orgId=$OT"
+log_at 7199 "[oauth-v2] fresh exchange failed for orgId=$OT (approval_needed)"
+AS=55555555-5555-4555-8555-555555555555; OS=66666666-6666-4666-8666-666666666666   # Spare is closed
+log_at 7000 "Loaded 0 persisted sessions from $SUP/Claude-Spare/claude-code-sessions/$AS/$OS"
+log_at 6000 "[oauth-v2] fresh exchange failed for orgId=$OS (session_stale_relogin)"
+menu="$("$T/bin/bar" --print-menu)"
+has "an account whose sign-in is too old for Claude Code turns the menu bar red" "{red: !}]"
+has "and is offered first" "Sign In Again to Claude Work for Claude Code…"
+has "its line says what Claude Code needs" "Claude Code needs you to sign in again"
+has "an account waiting for an approval is offered too" "Approve Claude in Claude Old Team…"
+has "and says so" "Claude Code waits for you to approve Claude"
+if ! grep -qF "Sign In Again to Claude Spare" <<< "$menu"; then ok "a closed account is not offered"
+else bad "a closed account is not offered"; fi
+out="$("$T/bin/bar" --check-code-signin)"
+lim "a refusal before the current sign-in does not count" "state: Claude Old Team approve"
+lim "the user is told to sign in again" "notify: Claude Work: sign in again for Claude Code"
+lim "and to approve Claude" "notify: Claude Old Team: approve Claude now"
+lim "a closed account is left for when it opens" "state: Claude Spare signin"
+if ! grep -q "^notify: Claude Spare" <<< "$out"; then ok "and nothing is told about it"
+else bad "and nothing is told about it"; fi
+out="$("$T/bin/bar" --check-code-signin)"
+if ! grep -q "^notify:" <<< "$out"; then ok "each is told once"; else bad "each is told once"; fi
+settings="$("$T/bin/bar" --print-settings)"
+hs "Settings shows it in the account list" "Claude Code: sign in again"
+hs "and it can be turned off, on at first" "[x] Tell me when Claude Code needs a new sign-in or an approval"
+# Work signs in again: Claude has not got its token yet, so a new Code session opens by itself.
+signed_in_ago "$SUP/Claude-Work" 600
+out="$(CMD_BAR_CODE_BEFORE=signin "$T/bin/bar" --check-code-signin)"
+lim "a new sign-in clears what came before it" "state: Claude Work finishing"
+lim "and a new Code session opens by itself" "open code session: Claude Work (finishing, by itself)"
+# Claude asks for the token and is not refused; Old Team's approval went through.
+log_at 300 "[oauth-v2] performing fresh /authorize for orgId=$OW"
+log_at 1800 "[oauth-v2] performing fresh /authorize for orgId=$OT"
+log_at 1799 "[oauth] handed rotated Code-tab token to 3 running session(s) (fenced 0, CLI too old or started by a launcher 0)"
+out="$(CMD_BAR_CODE_BEFORE=signin "$T/bin/bar" --check-code-signin)"
+lim "a request for the token that is not refused counts as done" "state: Claude Work fine confirmed"
+lim "so does the log line about handing the token to Code sessions" "state: Claude Old Team fine confirmed"
+lim "and the user hears it worked" "notify: Claude Code in Claude Work is signed in"
+# Right after a sign-in Claude logs the new token with its organization: done at once, no two minutes' wait.
+log_at 50 "[oauth-v2] fresh exchange failed for orgId=$OW (approval_needed)"
+log_at 10 "[oauth] obtained new token for orgId=$OW, caching"
+out="$("$T/bin/bar" --check-code-signin)"
+lim "a new token named with its organization counts as done at once" "state: Claude Work fine confirmed"
+menu="$("$T/bin/bar" --print-menu)"
+if ! grep -qF "{red:" <<< "$menu"; then ok "and the red mark goes away"; else bad "and the red mark goes away"; fi
+defaults write "$PREFS" watchCodeSignIn -bool false
+log_at 60 "[oauth-v2] fresh exchange failed for orgId=$OT (approval_needed)"
+out="$("$T/bin/bar" --check-code-signin)"
+if ! grep -q "^notify:" <<< "$out"; then ok "turned off, nothing is told"; else bad "turned off, nothing is told"; fi
+defaults delete "$PREFS" watchCodeSignIn
+rm -rf "$LOGS" "$SUP/Claude-Work/Cookies" "$SUP/Claude-Old Team/Cookies"
+signed_in "$SUP/Claude-Work"; signed_in "$SUP/Claude-Old Team"
 
 STAGE="$HOME/Library/Caches/local.test.claude.ShipIt/update.Zz9/Claude.app"
 mkdir -p "$STAGE/Contents/MacOS"; cp "$CLAUDE_APP/Contents/MacOS/Claude" "$STAGE/Contents/MacOS/"; write_info "$STAGE" 1.10.0
