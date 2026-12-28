@@ -1,0 +1,54 @@
+name: probe
+
+on:
+  push:
+    branches: [feat/linux-windows]
+    paths: ['.github/probe/**', '.github/workflows/probe.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Claude Desktop from Anthropic's apt repository
+        run: |
+          key=/usr/share/keyrings/claude-desktop-archive-keyring.asc
+          sudo curl -fsSLo "$key" https://downloads.claude.ai/claude-desktop/key.asc
+          gpg --show-keys --with-colons "$key" | grep -q '^fpr:.*:31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE:'
+          echo "deb [arch=amd64,arm64 signed-by=$key] https://downloads.claude.ai/claude-desktop/apt/stable stable main" | sudo tee /etc/apt/sources.list.d/claude-desktop.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends claude-desktop xvfb openbox dbus-x11 xdotool x11-utils imagemagick > /dev/null
+      - run: bash .github/probe/linux.sh probe-out
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: linux
+          path: probe-out
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Claude Desktop with Anthropic's own installer
+        shell: pwsh
+        run: |
+          $got = $false
+          foreach ($u in 'https://claude.ai/api/desktop/win32/x64/msix/latest/redirect', 'https://claude.ai/claude-code/desktop-download?platform=win') {
+            try { Invoke-WebRequest $u -OutFile claude.msix -MaximumRedirection 5; $got = $true } catch { "$u -> $($_.Exception.Message)"; continue }
+            $s = Get-AuthenticodeSignature claude.msix; "$u -> $((Get-Item claude.msix).Length) bytes, $($s.Status), $($s.SignerCertificate.Subject)"
+            if ($s.Status -eq 'Valid' -and $s.SignerCertificate.Subject -match 'Anthropic') { break } else { $got = $false }
+          }
+          if ($got) { try { Add-AppxPackage claude.msix -ErrorAction Stop } catch { "Add-AppxPackage: $($_.Exception.Message)" } }
+          if (-not (Get-AppxPackage -Name 'Claude*')) { winget install --id Anthropic.Claude --exact --silent --accept-source-agreements --accept-package-agreements }
+          Get-AppxPackage -Name 'Claude*' | Format-List Name, Version
+      - shell: pwsh
+        run: .github/probe/windows.ps1 probe-out
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows
+          path: probe-out
