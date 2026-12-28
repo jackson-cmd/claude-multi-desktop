@@ -1,0 +1,38 @@
+name: diag
+on:
+  push:
+    branches: [feat/linux-windows]
+    paths: [.github/workflows/diag.yml]
+permissions:
+  contents: read
+jobs:
+  w2022:
+    runs-on: windows-2022
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+      - shell: pwsh
+        run: |
+          Invoke-WebRequest https://claude.ai/api/desktop/win32/x64/msix/latest/redirect -OutFile claude.msix
+          if ((Get-AuthenticodeSignature claude.msix).Status -ne 'Valid') { throw 'bad signature' }
+      - shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Add-AppxPackage (Resolve-Path claude.msix).Path
+          $p = Get-AppxPackage -Name Claude; $exe = Join-Path $p.InstallLocation 'app\Claude.exe'; $fam = $p.PackageFamilyName
+          "== $([Environment]::OSVersion.Version) $exe status=$($p.Status)"
+          [xml]$m = Get-Content (Join-Path $p.InstallLocation 'AppxManifest.xml')
+          "min $($m.Package.Dependencies.TargetDeviceFamily | ForEach-Object { $_.Name + ' ' + $_.MinVersion })"; "apps $($m.Package.Applications.Application | ForEach-Object { $_.Id + ' ' + $_.Executable })"
+          $m.Package.Applications.Application.Extensions.OuterXml
+          icacls $exe
+          function Seen($t) { Start-Sleep 7; $c = @(Get-Process claude -ErrorAction SilentlyContinue); "-- $t : $($c.Count) processes, $(@($c | Where-Object MainWindowHandle -ne 0).Count) windows"; $c | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep 1 }
+          "== A Start-Process"; try { $x = Start-Process $exe -PassThru; Start-Sleep 3; "exited $($x.HasExited) code $($x.ExitCode)" } catch { "ERROR $_" }; Seen A
+          "== B with a folder"; try { $x = Start-Process $exe -ArgumentList '--user-data-dir="C:\Users\runneradmin\AppData\Local\Claude-Data\Claude-X"' -PassThru; Start-Sleep 3; "exited $($x.HasExited) code $($x.ExitCode)" } catch { "ERROR $_" }; Seen B
+          "== C call operator"; try { & $exe --enable-logging=stderr 2>&1 | Select-Object -First 15 } catch { "ERROR $_" }; Seen C
+          "== D AppsFolder"; $id = @($m.Package.Applications.Application)[0].Id; Start-Process "shell:AppsFolder\$fam!$id"; Seen D
+          "== E Invoke-CommandInDesktopPackage"; try { Invoke-CommandInDesktopPackage -PackageFamilyName $fam -AppId $id -Command $exe -Args '--user-data-dir="C:\Users\runneradmin\AppData\Local\Claude-Data\Claude-Y"' } catch { "ERROR $_" }; Seen E
+          "== F alias"; Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WindowsApps" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
+          "== events"; Get-WinEvent -FilterHashtable @{LogName='Application'; Level=1,2; StartTime=(Get-Date).AddMinutes(-4)} -ErrorAction SilentlyContinue | Select-Object -First 6 | ForEach-Object { $_.ProviderName + ': ' + ($_.Message -replace '\s+', ' ').Substring(0, [Math]::Min(500, ($_.Message -replace '\s+', ' ').Length)) }
+          Get-WinEvent -LogName 'Microsoft-Windows-AppModel-Runtime/Admin' -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { $_.LevelDisplayName + ' ' + $_.Message }
+          Get-ChildItem "$env:LOCALAPPDATA\Claude-Data" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+          exit 0
