@@ -222,6 +222,7 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
     let pauseBox = checkbox("Hard limit at")
     let pausePick = NSPopUpButton()
     let resumeBox = checkbox("Resume them when usage is below the limit again")
+    var lastOutput = ""     // what the script printed the last time run() ran it
 
     init(bar: Controller) {
         self.bar = bar
@@ -447,7 +448,7 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
     func signature(_ a: Account?) -> String {
         guard let a = a else { return "none \(working ?? "")" }
         let l = bar.usageGuard.limits(a.folder)
-        return [a.name, a.state, a.launcher, a.icon, a.colorHex, "\(a.ours)", subtitle(a),
+        return [a.name, a.state, a.launcher, a.icon, a.colorHex, "\(a.ours)", a.codeHome, subtitle(a),
                 "\(bar.signedIn[a.folder] ?? true)", working ?? "", "\(l.warnAt) \(l.pauseAt) \(l.resumeOnReset)",
                 "\(bar.usageGuard.pausedCount(a.folder)) \(bar.liveOn)"].joined(separator: "|")
     }
@@ -539,6 +540,7 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
             detail.addArrangedSubview(make)
         }
 
+        addCodeSection(a, idle: idle)
         addLimitsSection(a)
 
         addSection("Sign-in and chats")
@@ -566,6 +568,109 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         }
         for v in detail.arrangedSubviews where v is NSTextField {
             v.widthAnchor.constraint(lessThanOrEqualTo: detail.widthAnchor).isActive = true
+        }
+    }
+
+    /// Whether the account shares ~/.claude with the others or has a Claude Code of its own.
+    func addCodeSection(_ a: Account, idle: Bool) {
+        addSection("Claude Code")
+        let separate = !a.codeHome.isEmpty
+        let box = checkbox("Keep sessions and setup separate from my other accounts")
+        box.state = separate ? .on : .off
+        box.target = self
+        box.action = #selector(separateChanged(_:))
+        box.isEnabled = idle && a.ours && a.folder != defaultFolder && a.state != "broken"
+        detail.addArrangedSubview(box)
+        let note: String
+        if a.folder == defaultFolder {
+            note = "Claude's own account always uses the shared ~/.claude. To keep accounts apart, turn this on for the " +
+                "others."
+        } else if separate {
+            note = "Its sessions, memory, skills, CLAUDE.md, settings and MCP servers are its own, in " +
+                a.codeHome.replacingOccurrences(of: NSHomeDirectory(), with: "~") + ". Sessions in other accounts " +
+                "no longer list or message its sessions."
+        } else {
+            note = "Off: it shares ~/.claude with your other accounts, so their sessions can list and message each other." +
+                (a.ours ? "" : " This needs a launcher made here.")
+        }
+        detail.addArrangedSubview(small(note))
+    }
+
+    /// Ask, quit the account if it is open (Claude reads the folder only when it starts), switch, and open it again.
+    @objc func separateChanged(_ sender: NSButton) {
+        guard let a = current, a.ours, working == nil else { return }
+        let on = sender.state == .on
+        let ask = NSAlert()
+        let quits = a.isOpen ? " \(a.title) quits and opens again, which stops its running Claude Code sessions." : ""
+        let copy = checkbox("Start with a copy of my skills, CLAUDE.md, memory, settings and MCP servers")
+        copy.state = .on
+        if on {
+            ask.messageText = "Give \(a.title) its own Claude Code?"
+            ask.informativeText = "From then on its sessions, memory and setup are separate: a change in one account no " +
+                "longer reaches the other, and sessions cannot message across. Its own sessions come along; the " +
+                "originals stay in ~/.claude." + quits
+            if !FileManager.default.fileExists(atPath: a.codeHome) && !hadCodeHome(a) {
+                copy.sizeToFit()
+                ask.accessoryView = copy
+            }
+        } else {
+            ask.messageText = "Share Claude Code with your other accounts again?"
+            ask.informativeText = "\(a.title) goes back to ~/.claude, and its sessions are copied there, where your " +
+                "other accounts can see them. Its own skills, memory and settings stay in " +
+                a.codeHome.replacingOccurrences(of: NSHomeDirectory(), with: "~") + ", unused." + quits
+        }
+        ask.addButton(withTitle: on ? "Make Separate" : "Share Again")
+        ask.addButton(withTitle: "Cancel")
+        let go: (NSApplication.ModalResponse) -> Void = { [weak self] r in
+            guard let self = self else { return }
+            guard r == .alertFirstButtonReturn else {
+                self.shownSignature = ""
+                self.showDetail()   // back to how it is
+                return
+            }
+            let args = on ? ["separate", a.name] + (copy.state == .on ? [] : ["--empty"]) : ["share", a.name]
+            self.switchCode(a, args)
+        }
+        if let w = view.window { ask.beginSheetModal(for: w, completionHandler: go) } else { go(ask.runModal()) }
+    }
+
+    /// The account had a Claude Code of its own before; separate brings that back instead of making a new copy.
+    func hadCodeHome(_ a: Account) -> Bool {
+        let home = NSHomeDirectory()
+        let mine = (a.folder as NSString).lastPathComponent
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: home)) ?? []
+        return names.contains { n in
+            guard n.hasPrefix(".claude-"),
+                  let note = try? String(contentsOfFile: "\(home)/\(n)/.claude-multi-desktop", encoding: .utf8)
+            else { return false }
+            return note.components(separatedBy: "\n").first == mine
+        }
+    }
+
+    func switchCode(_ a: Account, _ args: [String]) {
+        working = a.isOpen ? "Quitting \(a.title)…" : "Switching…"
+        shownSignature = ""
+        reload()
+        // The app would otherwise take the quit for one that Claude did by itself, for an update.
+        bar.seenOpen[a.folder] = nil
+        DispatchQueue.global().async { [weak self] in
+            let closed = quitAndWait(a.pids, seconds: 20)
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.working = nil
+                guard closed else {
+                    self.shownSignature = ""
+                    self.reload()
+                    self.sheet("\(a.title) did not quit", "Close its window (answer it if it asks about unsaved work), " +
+                               "then try again. Nothing was changed.")
+                    return
+                }
+                self.run("Switching the Claude Code of \(a.title)…", args) { ok in
+                    if a.isOpen { self.bar.open(a) }
+                    let note = self.lastOutput.components(separatedBy: "\n").first { $0.hasPrefix("note: ") }
+                    if ok, let n = note { self.sheet("Another launcher opens this account", String(n.dropFirst(6))) }
+                }
+            }
         }
     }
 
@@ -746,6 +851,7 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
             let r = self.bar.tool.run(args)
             DispatchQueue.main.async {
                 self.working = nil
+                self.lastOutput = r.output
                 self.shownSignature = ""
                 self.listSignature = ""     // the command may have drawn a new icon: read the files again
                 if r.status != 0 {
@@ -922,7 +1028,8 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         var text = hasLauncher ? "Its launcher is removed from ~/Applications." :
             "No launcher opens this account any more. This deletes its folder from this Mac."
         if a.isOpen { text += " It is open now, so it quits first, as with ⌘Q." }
-        text += " Claude Code sessions stay: every account shares ~/.claude."
+        text += a.codeHome.isEmpty ? " Claude Code sessions stay: they are in ~/.claude, which your accounts share." :
+            " It has a Claude Code of its own; that is kept unless you tick the box, which deletes it as well."
         ask.informativeText = text
         let delete = checkbox("Also delete its sign-in and chats on this Mac")
         delete.state = .off
@@ -1245,8 +1352,8 @@ final class AboutPane: NSViewController {
         icon.widthAnchor.constraint(equalToConstant: 72).isActive = true
         icon.heightAnchor.constraint(equalToConstant: 72).isActive = true
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-        let what = label("Run several Claude Desktop accounts side by side on one Mac. Every account shares one " +
-                         "Claude Code setup, so sessions in different accounts can message each other.", wraps: true)
+        let what = label("Run several Claude Desktop accounts side by side on one Mac. Share one Claude Code " +
+                         "setup between them, or keep an account separate with its own sessions and setup.", wraps: true)
         what.alignment = .center
         what.widthAnchor.constraint(equalToConstant: 460).isActive = true
         let features = label([

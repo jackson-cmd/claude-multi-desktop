@@ -12,8 +12,8 @@
 <meta property="og:description" content="Open a work and a personal Claude Desktop account side by side, each with its own sign-in.">
 <meta property="og:url" content="https://jackson-cmd.github.io/claude-multi-desktop/guides/two-claude-accounts-on-mac.html">
 <meta property="og:image" content="https://jackson-cmd.github.io/claude-multi-desktop/assets/social.png">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="640">
+<meta property="og:image:width" content="2560">
+<meta property="og:image:height" content="1280">
 <meta property="og:image:alt" content="claude-multi-desktop: three Claude Desktop windows, one per account">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
@@ -80,7 +80,7 @@ Claude Work            open   ~/Library/Application Support/Claude-Work</code></
 
   <h2>What stays separate, what is shared</h2>
   <p>Each account keeps its own sign-in, plan, chats, projects, Desktop settings and connectors. Claude Code in every account reads the same <code>~/.claude</code>, so your skills, <code>CLAUDE.md</code>, memory and MCP servers are the same everywhere, and sessions in different accounts <a href="claude-code-sessions-across-accounts.html">can message each other</a>.</p>
-  <p>If work data must never reach a personal account, use a tool that isolates Claude Code too, such as <a href="https://github.com/jmdarre-v/claude-multiprofile">claude-multiprofile</a>.</p>
+  <p>If work data must stay in the work account, <a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate">keep that account separate</a>: tick <strong>Keep sessions and setup separate from my other accounts</strong> in Settings → Accounts.</p>
 
   <h2>Remove an account</h2>
 <pre><code>claude-multi-desktop remove Work                # keep its sign-in and chats

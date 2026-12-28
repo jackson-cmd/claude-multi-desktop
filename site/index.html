@@ -4,29 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Run multiple Claude Desktop accounts at once on Mac | claude-multi-desktop</title>
-<meta name="description" content="Free, open-source script to run two or more Claude Desktop accounts side by side on one Mac. Separate sign-ins, one shared Claude Code setup, and sessions that can message each other across accounts.">
+<meta name="description" content="Free, open-source script to run two or more Claude Desktop accounts side by side on one Mac. Separate sign-ins, and a choice per account: share one Claude Code setup, or keep it fully separate.">
 <link rel="canonical" href="https://jackson-cmd.github.io/claude-multi-desktop/">
 <link rel="stylesheet" href="style.css">
 <meta property="og:type" content="website">
 <meta property="og:title" content="claude-multi-desktop: multiple Claude Desktop accounts on one Mac">
-<meta property="og:description" content="Separate sign-ins, one shared Claude Code setup, and sessions that message each other across accounts. One bash script, no dependencies.">
+<meta property="og:description" content="Separate sign-ins. Share one Claude Code setup across accounts, or keep an account fully separate. One bash script, no dependencies.">
 <meta property="og:url" content="https://jackson-cmd.github.io/claude-multi-desktop/">
 <meta property="og:image" content="https://jackson-cmd.github.io/claude-multi-desktop/assets/social.png">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="claude-multi-desktop: three Claude Desktop windows, one per account, sharing one Claude Code setup">
+<meta property="og:image:width" content="2560">
+<meta property="og:image:height" content="1280">
+<meta property="og:image:alt" content="claude-multi-desktop: three Claude Desktop windows, one per account; two share one Claude Code setup and the third keeps its own">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "claude-multi-desktop",
-  "description": "Run two or more Claude Desktop accounts at the same time on one Mac, with separate sign-ins, one shared Claude Code setup, and Claude Code sessions that can message each other across accounts.",
+  "description": "Run two or more Claude Desktop accounts at the same time on one Mac, with separate sign-ins. Each account shares one Claude Code setup, with sessions that message each other across accounts, or keeps its own.",
   "applicationCategory": "DeveloperApplication",
   "operatingSystem": "macOS",
   "url": "https://jackson-cmd.github.io/claude-multi-desktop/",
   "downloadUrl": "https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg",
-  "softwareVersion": "0.1.7",
+  "softwareVersion": "0.1.8",
   "license": "https://opensource.org/licenses/MIT",
   "isAccessibleForFree": true,
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -44,7 +44,9 @@
     {"@type": "Question", "name": "Why does opening Claude a second time just bring the same window back?",
      "acceptedAnswer": {"@type": "Answer", "text": "Claude Desktop allows one running copy per data folder. A launcher from claude-multi-desktop starts Claude with a different data folder, so macOS opens a second, independent window."}},
     {"@type": "Question", "name": "Do my Claude Code skills, CLAUDE.md and MCP servers work in every account?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Yes. Every account reads the same ~/.claude, so skills, CLAUDE.md, memory, hooks and MCP servers are available everywhere."}},
+     "acceptedAnswer": {"@type": "Answer", "text": "Yes, by default: every account reads the same ~/.claude, so skills, CLAUDE.md, memory, hooks and MCP servers are available everywhere. An account you keep separate has its own."}},
+    {"@type": "Question", "name": "Can I keep the Claude Code sessions and memory of two accounts separate?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Yes. In Settings, Accounts, tick Keep sessions and setup separate from my other accounts, or run claude-multi-desktop separate Work. The account then has its own sessions, memory, skills, CLAUDE.md, settings and MCP servers. Untick it, or run share Work, to share again."}},
     {"@type": "Question", "name": "Can Claude Code sessions in different Claude accounts talk to each other?",
      "acceptedAnswer": {"@type": "Answer", "text": "Yes. A session's name is its address: copy the name of a session in one account (from the menu bar or claude-multi-desktop peers) and ask a session in another account to message it or take over its work. It uses Claude Code's ListAgents and SendMessage tools, and replies come back by themselves."}},
     {"@type": "Question", "name": "Does this modify, copy or re-sign Claude.app?",
@@ -82,19 +84,19 @@
   <section class="hero">
     <img class="icon" src="icons/icon.svg" width="88" height="88" alt="">
     <h1>Run multiple Claude Desktop accounts at once on one Mac</h1>
-    <p class="lead">Each account keeps its own window and sign-in, and all of them share one Claude Code setup. A small menu bar app shows every account's usage, switches between them and updates Claude for all of them in one click.</p>
+    <p class="lead">Each account keeps its own window and sign-in. Share one Claude Code setup between them, or keep an account fully separate: one checkbox decides. A small menu bar app shows every account's usage, switches between them and updates Claude for all of them in one click.</p>
     <div class="actions">
       <a class="button primary" href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg">Download for Mac</a>
       <a class="button" href="manual.html">Read the manual</a>
     </div>
     <p class="meta">Free and open source (MIT). For macOS 12 or later, with Claude Desktop installed. Homebrew: <code>brew install jackson-cmd/tap/claude-multi-desktop</code></p>
   </section>
-  <video class="demo" src="assets/demo.mp4" poster="assets/demo-poster.png" width="860" height="520" autoplay muted loop playsinline preload="metadata" aria-label="A one-minute demo: claude-multi-desktop add Work makes a launcher; the Work and Personal accounts open in two windows, each with its own sign-in, sharing one ~/.claude; the name of a Claude Code session in the Work account is copied from the menu bar and pasted into a session in the Personal account, which asks it where it stopped and takes over its work; the menu bar item shows each account's usage and offers a one-click Claude update; a hard usage limit is set for the Work account in Settings, and when it is reached a window says so and its Claude Code sessions pause, until they are resumed from the menu, opened with a keyboard shortcut. The accounts and figures are examples."></video>
+  <video class="demo" src="assets/demo.mp4" poster="assets/demo-poster.png" width="860" height="520" autoplay muted loop playsinline preload="metadata" aria-label="A 75-second demo: claude-multi-desktop add Work makes a launcher; the Work and Personal accounts open in two windows, each with its own sign-in, sharing one ~/.claude; the name of a Claude Code session in the Work account is copied from the menu bar and pasted into a session in the Personal account, which asks it where it stopped and takes over its work; a checkbox in Settings then keeps the Work account separate, and the one shared folder becomes two, ~/.claude-work for Work and ~/.claude for the others; the menu bar item shows each account's usage and offers a one-click Claude update; a hard usage limit is set for the Work account in Settings, and when it is reached a window says so and its Claude Code sessions pause, until they are resumed from the menu, opened with a keyboard shortcut. The accounts and figures are examples."></video>
   <p class="demo-note">Click the video to pause it. The accounts and figures in it are examples.</p>
   <script>(function(){var v=document.querySelector("video.demo");v.addEventListener("click",function(){v.paused?v.play():v.pause()});if(matchMedia("(prefers-reduced-motion: reduce)").matches){v.removeAttribute("autoplay");v.pause();v.controls=true}})()</script>
 
   <h2 id="what-it-does">What it does</h2>
-  <p class="intro">Other tools keep every account fully separate, Claude Code setup included. This one keeps the sign-ins separate and lets the accounts share the rest.</p>
+  <p class="intro">Other tools keep every account fully separate, Claude Code setup included. Here the sign-ins are always separate, and you choose for each account whether to share the rest.</p>
 
   <div class="feature">
     <div class="text">
@@ -114,13 +116,22 @@
   </div>
   <div class="feature">
     <div class="text">
+      <h3 id="shared-or-separate">Shared or separate, for each account</h3>
+      <p><strong>Shared</strong> is the default: skills, <code>CLAUDE.md</code>, memory and MCP servers are set up once and work in every account, and Claude Code sessions can message each other across accounts.</p>
+      <p><strong>Separate</strong> gives an account its own sessions, memory, skills, <code>CLAUDE.md</code>, settings and MCP servers, so from then on its work stays in that account. It starts from a copy of your setup or empty, its earlier sessions come along, and you can switch back at any time.</p>
+      <p><a href="manual.html#keep-an-account-separate">How to switch</a></p>
+    </div>
+    <img src="assets/manual/keep-separate.png" width="688" height="242" loading="lazy" alt="Settings, Accounts pane: the checkbox Keep sessions and setup separate from my other accounts, ticked for the Work account">
+  </div>
+  <div class="feature flip">
+    <div class="text">
       <h3 id="sessions">Hand work to a session in another account</h3>
-      <p>Skills, <code>CLAUDE.md</code>, memory and MCP servers are set up once and work in every account. Copy a Claude Code session's name from the menu bar and give it to a session in another account, which asks where the work stopped and carries on.</p>
+      <p>Between accounts that share, copy a Claude Code session's name from the menu bar and give it to a session in another account, which asks where the work stopped and carries on.</p>
       <p><a href="guides/claude-code-sessions-across-accounts.html">How sessions talk across accounts</a></p>
     </div>
     <img src="assets/manual/copy-session-name.png" width="701" height="466" loading="lazy" alt="Claude Code Sessions in the menu lists the running sessions of each account">
   </div>
-  <div class="feature flip">
+  <div class="feature">
     <div class="text">
       <h3 id="limits">Limits you set yourself</h3>
       <p>Each account can warn you at a share of its limit you choose, and can pause its Claude Code sessions at a hard limit until you resume them. Both are off until you turn them on.</p>
@@ -141,6 +152,7 @@
     <tr><th>Problem</th><th>Without it</th><th>With claude-multi-desktop</th></tr>
     <tr><td>Only one account at a time</td><td>Opening Claude again brings the same window back, so you sign out and in to switch</td><td>Each account gets its own launcher and window, and all of them stay signed in</td></tr>
     <tr><td>Setup copied by hand</td><td>Skills, <code>CLAUDE.md</code>, memory and MCP servers set up in one account are missing in the other</td><td>Every account reads the same <code>~/.claude</code>, so you set things up once</td></tr>
+    <tr><td>Work data in every account</td><td>Memory and <code>CLAUDE.md</code> either mix, or you set each account up by hand</td><td>One checkbox gives an account its own Claude Code, from a copy of your setup (<a href="manual.html#keep-an-account-separate">how</a>)</td></tr>
     <tr><td>Copy and paste between accounts</td><td>A session in one account cannot reach a session in another</td><td>Copy a session's name and give it to a session in another account, which messages it or takes over its work with Claude Code's <code>ListAgents</code> and <code>SendMessage</code> (<a href="guides/claude-code-sessions-across-accounts.html">how</a>)</td></tr>
     <tr><td>Claude does not update</td><td>Claude's installer gives up ("App Still Running") while another account's window is open</td><td><code>claude-multi-desktop update</code>, or one click in the menu bar, quits every account, installs the update and reopens them</td></tr>
     <tr><td>Usage you cannot see</td><td>Each account's limits are in its own settings window</td><td>The menu bar shows every account's 5-hour and weekly usage, live, with reset times</td></tr>
@@ -149,18 +161,18 @@
 
   <h2 id="how-it-works">How it works</h2>
   <div class="prose">
-    <p>Each launcher opens the Claude.app you already have with Electron's public <code>--user-data-dir</code> flag, which gives that window a folder of its own for the sign-in and chats. It makes no copy of Claude.app, re-signs nothing and runs nothing in the background. Claude Code in every window reads the same <code>~/.claude</code>.</p>
+    <p>Each launcher opens the Claude.app you already have with Electron's public <code>--user-data-dir</code> flag, which gives that window a folder of its own for the sign-in and chats. It makes no copy of Claude.app, re-signs nothing and runs nothing in the background. Claude Code in every window reads the same <code>~/.claude</code>, except in an account you keep separate: that one reads a folder of its own, such as <code>~/.claude-personal</code>.</p>
   </div>
-  <img class="diagram" src="assets/how-it-works.svg" width="900" height="430" alt="One Claude.app opens one window per account. Each window has its own sign-in and chats, all windows read one shared ~/.claude, and Claude Code sessions in different accounts can message each other.">
+  <img class="diagram" src="assets/how-it-works.svg" width="900" height="430" alt="One Claude.app opens one window per account. Each window has its own sign-in and chats. Main and Work read one shared ~/.claude, so their Claude Code sessions can message each other. Personal is kept separate and reads its own ~/.claude-personal.">
   <table>
-    <tr><th></th><th class="c">Separate per account</th><th class="c">Shared</th></tr>
-    <tr><td>Sign-in, plan, chats and projects</td><td class="c">✓</td><td></td></tr>
-    <tr><td>Desktop settings, connectors, extensions</td><td class="c">✓</td><td></td></tr>
-    <tr><td>Claude Code skills, commands, agents, hooks, settings</td><td></td><td class="c">✓</td></tr>
-    <tr><td><code>CLAUDE.md</code>, memory and MCP servers</td><td></td><td class="c">✓</td></tr>
-    <tr><td>List of running Claude Code sessions</td><td></td><td class="c">✓</td></tr>
+    <tr><th></th><th class="c">Shared account</th><th class="c">Separate account</th></tr>
+    <tr><td>Sign-in, plan, chats and projects</td><td class="c">its own</td><td class="c">its own</td></tr>
+    <tr><td>Desktop settings, connectors, extensions</td><td class="c">its own</td><td class="c">its own</td></tr>
+    <tr><td>Claude Code skills, commands, agents, hooks, settings</td><td class="c">shared</td><td class="c">its own</td></tr>
+    <tr><td><code>CLAUDE.md</code>, memory and MCP servers</td><td class="c">shared</td><td class="c">its own</td></tr>
+    <tr><td>Claude Code sessions, and who can message them</td><td class="c">shared</td><td class="c">its own</td></tr>
   </table>
-  <p class="prose">Shared means shared: memory or <code>CLAUDE.md</code> text written in one account is visible to the others. If work data must stay inside a work account, use a tool that isolates Claude Code as well, such as <a href="https://github.com/jmdarre-v/claude-multiprofile">claude-multiprofile</a>.</p>
+  <p class="prose">Shared means shared: memory or <code>CLAUDE.md</code> text written in one shared account is visible to the others. The account Claude opens the normal way always uses <code>~/.claude</code>, so separate the other ones. Separate keeps the data apart but is no security boundary, because all of it belongs to one Mac user (<a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate">details</a>).</p>
 
   <h2 id="install">Install</h2>
   <p class="intro">The <a href="manual.html">manual</a> takes you from here to your second account, step by step.</p>
@@ -214,6 +226,8 @@ cd claude-multi-desktop
     <tr><td><code>update</code></td><td>Install the update Claude has downloaded: quit every account, install it, reopen them</td></tr>
     <tr><td><code>quit --all</code></td><td>Quit Claude in every account</td></tr>
     <tr><td><code>peers</code></td><td>Show the Claude Code sessions running in every account; a session's name is its address</td></tr>
+    <tr><td><code>separate NAME</code></td><td>Give that account its own Claude Code sessions and setup (<code>--empty</code> starts without a copy of yours)</td></tr>
+    <tr><td><code>share NAME</code></td><td>Let it use the shared <code>~/.claude</code> again</td></tr>
     <tr><td><code>remove NAME</code></td><td>Delete a launcher and keep the account's sign-in and chats</td></tr>
     <tr><td><code>bar</code></td><td>Open the menu bar app (<code>--install</code> downloads it to <code>~/Applications</code>)</td></tr>
   </table>
@@ -244,7 +258,11 @@ cd claude-multi-desktop
   </details>
   <details class="faq">
     <summary>Do my Claude Code skills, CLAUDE.md and MCP servers work in every account?</summary>
-    <p>Yes. Every account reads the same <code>~/.claude</code>. If work data must stay inside a work account, use a tool that isolates Claude Code as well, such as <a href="https://github.com/jmdarre-v/claude-multiprofile">claude-multiprofile</a>.</p>
+    <p>Yes, by default: every account reads the same <code>~/.claude</code>. An account you keep separate has its own.</p>
+  </details>
+  <details class="faq">
+    <summary>Can I keep the Claude Code sessions and memory of two accounts separate?</summary>
+    <p>Yes. In Settings → Accounts, tick <strong>Keep sessions and setup separate from my other accounts</strong>, or run <code>claude-multi-desktop separate Work</code>. The account then has its own sessions, memory, skills, <code>CLAUDE.md</code>, settings and MCP servers. Untick it, or run <code>share Work</code>, to share again. <a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate">Details</a></p>
   </details>
   <details class="faq">
     <summary>Can Claude Code sessions in different accounts talk to each other?</summary>

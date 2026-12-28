@@ -20,6 +20,7 @@ struct Account {
     let recorded: Date?
     var icon = "letter"     // the launcher's icon style: letter, claude or image
     var ours = false        // this tool made the launcher, so it can rename, restyle or remove it
+    var codeHome = ""       // its own Claude Code folder, "" when it uses the shared ~/.claude
 
     var color: NSColor { claudeColor(fromHex: colorHex) }
 
@@ -36,6 +37,9 @@ struct Peer {
     let status: String      // busy or idle
     let name: String
     var pid: pid_t = 0      // the session's process, which a hard usage limit pauses (limits.swift)
+    var separate = false    // its account has a Claude Code of its own, so only that account's sessions reach it
+    /// Sessions that see each other: those of one separate account, or all the others.
+    var circle: String { separate ? folder : "" }
 
     /// What ⌥-click copies: a request that another session take over this one's work.
     var takeOver: String { "Take over from \(name): ask it where it stopped, tell it to stop, then continue." }
@@ -47,6 +51,7 @@ func parsePeers(_ text: String) -> [Peer] {
         guard f.first == "session", f.count >= 5 else { return nil }
         var p = Peer(folder: f[1], account: f[2], status: f[3], name: f[4])
         if f.count >= 6, let pid = Int32(f[5]) { p.pid = pid }
+        if f.count >= 7 { p.separate = f[6] == "1" }
         return p
     }
 }
@@ -95,6 +100,7 @@ func parseStatus(_ text: String) -> Snapshot {
                 colorHex: f[6], fiveHour: Int(f[7]), week: Int(f[8]),
                 recorded: Double(f[9]).map { Date(timeIntervalSince1970: $0) })
             if f.count >= 12 { a.icon = f[10]; a.ours = f[11] == "1" }
+            if f.count >= 13 { a.codeHome = f[12] }
             snap.accounts.append(a)
         }
     }
@@ -712,7 +718,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         var counts: [String: Int] = [:]
-        for p in peers { counts[p.name, default: 0] += 1 }
+        for p in peers { counts[p.circle + "\t" + p.name, default: 0] += 1 }
         // Accounts in the order the menu lists them, then sessions no listed account claims.
         var groups: [(String, [Peer])] = []
         var taken = Set<Int>()
@@ -732,17 +738,21 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
             .font: NSFont.menuFont(ofSize: NSFont.smallSystemFontSize), .foregroundColor: NSColor.secondaryLabelColor]
         for (gi, (title, list)) in groups.enumerated() {
             if gi > 0 { sub.addItem(.separator()) }
-            _ = add(title, nil, enabled: false, to: sub)
+            let separate = list.allSatisfy { $0.separate }
+            _ = add(title + (separate ? " · separate" : ""), nil, enabled: false, to: sub)
             for p in list {
                 let it = add(p.name, #selector(copySessionName(_:)), to: sub)
                 it.representedObject = p.name
                 it.indentationLevel = 1
                 let t = NSMutableAttributedString(string: p.name, attributes: [.font: NSFont.menuFont(ofSize: 0)])
                 var note = "  " + p.status
-                if (counts[p.name] ?? 0) > 1 { note += " · \(counts[p.name]!) sessions share this name, rename one" }
+                let same = counts[p.circle + "\t" + p.name] ?? 0
+                if same > 1 { note += " · \(same) sessions share this name, rename one" }
                 t.append(NSAttributedString(string: note, attributes: small))
                 it.attributedTitle = t
-                it.toolTip = "Copies \u{201C}\(p.name)\u{201D}. Paste it into a session in another account, for example: " +
+                it.toolTip = "Copies \u{201C}\(p.name)\u{201D}. Paste it into " + (p.separate ?
+                    "another session of this account (a separate account's sessions reach only each other)" :
+                    "a session in another account") + ", for example: " +
                     "Send \(p.name) the plan, or Take over from \(p.name)."
                 let alt = add("Copy \u{201C}Take over from \(p.name)\u{2026}\u{201D}", #selector(copyTakeOver(_:)), to: sub)
                 alt.representedObject = p.takeOver
@@ -907,7 +917,9 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else {
             // No launcher: open Claude.app with the account's folder, as a launcher would (a new instance, so another
             // account's window is not just brought forward).
-            p.arguments = ["-n", "-a", snap.claudePath, "--args", "--user-data-dir=\(a.folder)"]
+            p.arguments = ["-n", "-a", snap.claudePath] +
+                (a.codeHome.isEmpty ? [] : ["--env", "CLAUDE_CONFIG_DIR=\(a.codeHome)"]) +
+                ["--args", "--user-data-dir=\(a.folder)"]
         }
         try? p.run()
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.refresh() }

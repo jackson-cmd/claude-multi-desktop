@@ -118,6 +118,21 @@ hs "About checks for updates" "[Check for Updates…]"
 hs "and copies what a bug report needs" "[Copy Diagnostic Info]"
 hs "About lists what the app does" "Usage limits per account"
 
+# A separate account: Settings says so, its session is listed as separate, and a name is only a duplicate among sessions
+# that can reach each other.
+hs "every account made here can get a Claude Code of its own, off at first" "[ ] Keep sessions and setup separate from my other accounts"
+"$TOOL" separate Spare --empty >/dev/null
+mkdir -p "$HOME/.claude-spare/sessions" "$SUP/Claude-Spare/claude-code-sessions"
+printf '{"pid":%s,"hostSessionId":"local_s1","status":"idle","name":"blog redesign"}' "$w" > "$HOME/.claude-spare/sessions/$w.json"
+settings="$("$T/bin/bar" --print-settings)"; menu="$("$T/bin/bar" --print-menu)"
+hs "Settings shows an account that is separate" "[x] Keep sessions and setup separate from my other accounts"
+hs "and where its Claude Code is" ".claude-spare. Sessions in other accounts no longer list or message its sessions."
+has "its sessions are listed as separate" "    Claude Spare · separate  (disabled)"
+if ! grep -q "blog redesign.*share this name" <<< "$menu"; then ok "a name used on both sides is no duplicate"; else bad "a name used on both sides is no duplicate"; fi
+has "while two sessions that see each other still are" "release notes  idle · 2 sessions share this name, rename one"
+"$TOOL" share Spare >/dev/null; rm -rf "$HOME/.claude-spare" "$SUP/Claude-Spare/claude-code-sessions"
+settings="$("$T/bin/bar" --print-settings)"; menu="$("$T/bin/bar" --print-menu)"
+
 # The order of the accounts, as dragged in Settings: the menu, its ⌘1–⌘9 and the Settings list all follow it.
 first_of() { grep -oE "^(-- )?Claude (Work|Spare)" | head -1 | sed 's/^-- //'; }
 before="$(first_of <<< "$menu")"
