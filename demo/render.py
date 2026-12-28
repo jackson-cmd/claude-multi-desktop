@@ -8,6 +8,7 @@ twice that resolution so the text stays sharp on Retina screens. Edit the text o
     python3 demo/render.py stills 4 8 10 12 13.3 15.2 18.6 20.6 24.5 28.3 31.1 32.3   # scene seconds, in demo/out/stills
     python3 demo/render.py                       # site/assets/demo.gif (README), demo.mp4 and demo-poster.png (website)
     python3 demo/render.py shots                 # the pictures in the manual, site/assets/manual/*.png
+    python3 demo/render.py card                  # the share card, site/assets/social.png, from .github/social-card.html
 
 Needs Python with Playwright (pip install playwright, then: playwright install chromium) and ffmpeg.
 The README loads the GIF from the website, so a new GIF shows there once the change is on main.
@@ -92,6 +93,16 @@ def shots(pad=14):
         browser.close()
 
 
+def card():
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 1280, "height": 640}, device_scale_factor=2)
+        page.goto((HERE.parent / ".github" / "social-card.html").as_uri())
+        page.screenshot(path=str(ASSETS / "social.png"))
+        browser.close()
+    print("site/assets/social.png 2560 x 1280")
+
+
 def video():
     OUT.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as gtmp:
@@ -139,5 +150,7 @@ if __name__ == "__main__":
         stills(sys.argv[2:])
     elif len(sys.argv) > 1 and sys.argv[1] == "shots":
         shots()
+    elif len(sys.argv) > 1 and sys.argv[1] == "card":
+        card()
     else:
         video()
