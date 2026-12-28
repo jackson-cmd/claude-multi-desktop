@@ -66,7 +66,14 @@ to get around usage limits or to share accounts.
 
 # ---- Claude Desktop
 
-function Get-Package { if (-not $script:Package) { $script:Package = Get-AppxPackage -Name Claude | Sort-Object { [version]$_.Version } | Select-Object -Last 1 }; $script:Package }
+function Get-Package {
+  if (-not $script:Package) {
+    # PowerShell 7 cannot load Windows' Appx module itself on Windows 10; it can borrow it from Windows PowerShell.
+    if ($PSVersionTable.PSVersion.Major -ge 7 -and -not (Get-Module Appx)) { Import-Module Appx -UseWindowsPowerShell -WarningAction SilentlyContinue }
+    $script:Package = Get-AppxPackage -Name Claude | Sort-Object { [version]$_.Version } | Select-Object -Last 1
+  }
+  $script:Package
+}
 function Find-Claude { # the path has Claude's version in it, so it is looked up each time an account opens
   if ($env:CLAUDE_APP) { if (Test-Path -LiteralPath $env:CLAUDE_APP) { return $env:CLAUDE_APP } else { return $null } }
   $p = Get-Package

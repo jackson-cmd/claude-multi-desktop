@@ -108,9 +108,9 @@ try {
   Result 'MCP servers were copied, sign-in details were not' (($j | ConvertFrom-Json).mcpServers.files.args[1] -eq 'a&b' -and $j -notmatch 'secret')
   Result 'plugin paths point at the copy' ((Get-Content "$S\plugins\known.json" -Raw | ConvertFrom-Json).path -eq "$S\plugins\x")
   Remove-Item "$D\Claude-Work\started-with"; Check 'open the separate account' open Work
-  Result 'it started with its own Claude Code folder' ((Wait-File "$D\Claude-Work\started-with") -and (Start-Sleep -Milliseconds 300; Get-Content "$D\Claude-Work\started-with") -eq $S)
+  Result 'it started with its own Claude Code folder' ((Wait-File "$D\Claude-Work\started-with") -and $(Start-Sleep -Milliseconds 300; Get-Content "$D\Claude-Work\started-with") -eq $S)
   Remove-Item "$D\Claude-Client A\started-with"; $env:CLAUDE_CONFIG_DIR = $S; Check 'open a shared account from a separate one''s session' open 'Client A'; $env:CLAUDE_CONFIG_DIR = $null
-  Result 'it started with the shared one' ((Wait-File "$D\Claude-Client A\started-with") -and (Start-Sleep -Milliseconds 300; Get-Content "$D\Claude-Client A\started-with") -eq 'shared')
+  Result 'it started with the shared one' ((Wait-File "$D\Claude-Client A\started-with") -and $(Start-Sleep -Milliseconds 300; Get-Content "$D\Claude-Client A\started-with") -eq 'shared')
   New-Item -ItemType Directory "$S\sessions" | Out-Null
   [IO.File]::WriteAllText("$S\sessions\$PID.json", '{"hostSessionId":"local_1111","status":"busy","name":"plan trip"}')
   [IO.File]::WriteAllText("$D\Claude-Work\claude-code-sessions\a\b\local_1111.json", '{"sessionId":"local_1111"}')

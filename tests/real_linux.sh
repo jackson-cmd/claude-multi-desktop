@@ -12,10 +12,10 @@ eval "$(dbus-launch --sh-syntax)"
 fail=0
 check() { local name="$1"; shift; if "$@" >"$out/last" 2>&1; then echo "  ok    $name"; else echo "  FAIL  $name"; tail -5 "$out/last" | sed 's/^/        /'; fail=1; fi; }
 until_true() { local _; for _ in $(seq 60); do if "$@" >/dev/null 2>&1; then return 0; fi; sleep 0.5; done; "$@"; }
-state() { "$TOOL" list | grep -q "^Claude $1  *$2 "; }
+state() { local l; l="$("$TOOL" list)"; grep -q "^Claude $1  *$2 " <<< "$l"; }
 window() { local w; for w in $(xdotool search --onlyvisible --class . 2>/dev/null); do if xprop -id "$w" _NET_WM_PID 2>/dev/null | grep -q "= $1\$"; then return 0; fi; done; return 1; }
 pid() { "$TOOL" status --tsv | awk -F'\t' -v n="$1" '$2 == n { print $6 }'; }
-code_is() { [ "$(sudo python3 "$ROOT/tests/claude_env.py" "$(pid "$1")")" = "$2" ]; }
+code_is() { local c; c="$(sudo python3 "$ROOT/tests/claude_env.py" "$(pid "$1")")"; echo "found: $c"; [ "$c" = "$2" ]; }
 
 echo "Claude Desktop $(dpkg-query -W -f '${Version}' claude-desktop) on $(. /etc/os-release; echo "$PRETTY_NAME") $(uname -m)"
 check "add Main, Work and Client A" bash -c '"$1" add Main --default && "$1" add Work && "$1" add "Client A" --color 2E9D6A' _ "$TOOL"

@@ -3,6 +3,7 @@
 param([string]$Out = 'real-out')
 $ErrorActionPreference = 'Continue'
 if (-not $env:CI) { 'set CI=1 to run this; it makes and deletes accounts in your user folder'; exit 1 }
+if ($PSVersionTable.PSVersion.Major -ge 7) { Import-Module Appx -UseWindowsPowerShell -WarningAction SilentlyContinue }
 $tool = Join-Path (Split-Path $PSScriptRoot) 'claude-multi-desktop.ps1'; $D = "$env:LOCALAPPDATA\Claude-Data"
 [void](New-Item -ItemType Directory -Force $Out); $script:fail = 0
 function Tool { (powershell -NoProfile -ExecutionPolicy Bypass -File $tool @args 2>&1 | ForEach-Object { "$_" }) -join "`n" }
@@ -22,6 +23,8 @@ Invoke-Item (Join-Path ([Environment]::GetFolderPath('Programs')) 'Claude Client
 foreach ($n in 'Work', 'Client A', 'Main') { Check "$n is open" (Until { State $n open }) (Tool list) }
 Check 'each has a window' (Until { @(Get-Process claude | Where-Object MainWindowHandle -ne 0).Count -eq 3 }) (Get-Process claude | Format-Table Id, MainWindowHandle | Out-String)
 Start-Sleep 6; $t = Tool status; $t; [IO.File]::WriteAllText((Join-Path (Resolve-Path $Out) 'status.txt'), $t)
+$seven = (pwsh -NoProfile -File $tool status 2>&1 | ForEach-Object { "$_" }) -join "`n"
+Check 'PowerShell 7 says the same' ($seven -eq $t) $seven
 Check 'the data is where the tool says' ((Test-Path "$D\Claude-Work\Local State") -and (Test-Path "$D\Claude-Client A\Local State")) (Get-ChildItem $D | Out-String)
 Check 'Client A has its own Claude Code folder' ((Code 'Claude-Client A') -eq "$env:USERPROFILE\.claude-client-a") (Code 'Claude-Client A')
 Check 'Work has the shared one' ((Code 'Claude-Work') -eq 'none') (Code 'Claude-Work')
