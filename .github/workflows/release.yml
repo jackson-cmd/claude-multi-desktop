@@ -101,6 +101,7 @@ jobs:
           v="${TAG#v}"
           cp "dist/claude-multi-desktop-$v.pkg" dist/claude-multi-desktop.pkg
           cp "dist/claude-multi-desktop-$v.dmg" dist/claude-multi-desktop.dmg
+          cp claude-multi-desktop claude-multi-desktop.ps1 dist/   # the command by itself, for Linux and for Windows
           gh release upload "$TAG" dist/* --clobber
       - uses: actions/upload-artifact@v7
         with:

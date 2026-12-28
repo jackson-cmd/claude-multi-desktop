@@ -25,7 +25,9 @@ check "start Work from its menu entry" gio launch ~/.local/share/applications/cl
 check "start Client A from its menu entry" gio launch ~/.local/share/applications/claude-multi-desktop.Client.A.desktop
 check "open Main" "$TOOL" open Main
 for n in Work "Client A" Main; do check "$n is open" until_true state "$n" open; check "$n has a window" until_true window "$(pid "$n")"; done
-sleep 5; import -window root "$out/three.png"; "$TOOL" status | tee "$out/status.txt"
+drawn() { import -window root "$out/three.png"; [ "$(identify -format %k "$out/three.png")" -gt 200 ]; }   # more than a blank window
+check "Claude shows its first page" until_true drawn
+"$TOOL" status | tee "$out/status.txt"
 check "Client A has its own Claude Code folder" code_is "Client A" "$HOME/.claude-client-a"
 check "Work has the shared one" code_is Work none
 check "quit Work" "$TOOL" quit Work

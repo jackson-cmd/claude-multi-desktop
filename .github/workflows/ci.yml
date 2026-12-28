@@ -59,6 +59,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: Tests on Linux
         run: bash tests/test_linux.sh
+      - name: Install the Python package and run it
+        run: pipx install . && claude-multi-desktop version
 
   windows:
     needs: changes
@@ -74,6 +76,13 @@ jobs:
       - name: Tests on Windows
         shell: pwsh
         run: tests/test_windows.ps1 -Shell ${{ matrix.shell }}
+      - name: Install the Python package and run it
+        shell: pwsh
+        run: |
+          pipx install .
+          $env:CLAUDE_APP = "$env:SystemRoot\System32\notepad.exe"
+          claude-multi-desktop add "Client A"
+          if ((claude-multi-desktop list --names) -ne 'Client A') { throw 'the name did not arrive in one piece' }
 
   macos:
     needs: changes

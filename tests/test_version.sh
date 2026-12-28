@@ -13,6 +13,7 @@ check() { if [ "$2" = "$v" ]; then printf '  ok    %-34s %s\n' "$1" "$2"; else p
 json() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(eval(sys.argv[2], {"d": d}))' "$1" "$2"; }
 
 echo "version $v"
+check claude-multi-desktop.ps1 "$(sed -n "s/^\$Version = '\(.*\)'\$/\1/p" claude-multi-desktop.ps1)"
 check package.json "$(json package.json 'd["version"]')"
 check pyproject.toml "$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)"
 check "python __version__" "$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' packaging/python/claude_multi_desktop/__init__.py)"
