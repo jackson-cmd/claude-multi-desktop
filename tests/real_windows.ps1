@@ -8,7 +8,7 @@ $tool = Join-Path (Split-Path $PSScriptRoot) 'claude-multi-desktop.ps1'; $D = "$
 [void](New-Item -ItemType Directory -Force $Out); $script:fail = 0
 function Tool { (powershell -NoProfile -ExecutionPolicy Bypass -File $tool @args 2>&1 | ForEach-Object { "$_" }) -join "`n" }
 function Check($name, $good, $more) { if ($good) { "  ok    $name" } else { $script:fail = 1; "  FAIL  $name"; $more } }
-function Until($test) { foreach ($i in 1..60) { if (& $test) { return $true }; Start-Sleep -Milliseconds 500 }; $false }
+function Until($test) { foreach ($i in 1..30) { if (& $test) { return $true }; Start-Sleep -Milliseconds 500 }; $false }
 function State($n, $s) { (Tool list) -match "(?m)^Claude $n +$s " }
 function Main($n) { Get-CimInstance Win32_Process -Filter "Name='claude.exe'" | Where-Object { $_.CommandLine -notmatch '--type=' -and $_.CommandLine -match $n } | Select-Object -First 1 }
 function Code($n) { python (Join-Path $PSScriptRoot 'claude_env.py') (Main $n).ProcessId }
@@ -19,8 +19,9 @@ Check 'three accounts are in the Start menu' (@(Get-ChildItem ([Environment]::Ge
 $t = Tool separate 'Client A'; Check 'make Client A separate' ($t -match 'now has its own') $t
 Invoke-Item (Join-Path ([Environment]::GetFolderPath('Programs')) 'Claude Work.lnk')
 Invoke-Item (Join-Path ([Environment]::GetFolderPath('Programs')) 'Claude Client A.lnk')
-[void](Tool open Main)
+$t = Tool open Main; $t
 foreach ($n in 'Work', 'Client A', 'Main') { Check "$n is open" (Until { State $n open }) (Tool list) }
+if ($script:fail) { 'Claude did not open, so the rest cannot be checked'; exit 1 }
 Check 'each has a window' (Until { @(Get-Process claude | Where-Object MainWindowHandle -ne 0).Count -eq 3 }) (Get-Process claude | Format-Table Id, MainWindowHandle | Out-String)
 Start-Sleep 6; $t = Tool status; $t; [IO.File]::WriteAllText((Join-Path (Resolve-Path $Out) 'status.txt'), $t)
 $seven = (pwsh -NoProfile -File $tool status 2>&1 | ForEach-Object { "$_" }) -join "`n"

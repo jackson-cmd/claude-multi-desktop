@@ -40,7 +40,7 @@ try {
   Refuse 'refuse an unknown command' frobnicate
 
   Check 'add Work' add Work
-  Result 'the shortcut opens that account' ((Lnk 'Work').Arguments -like '*claude-multi-desktop.ps1" open "Work"')
+  Result 'the shortcut opens that account' ((Lnk 'Work').Arguments -like '*claude-multi-desktop.ps1" open "Work" --shortcut')
   Result 'it runs a copy that stays' (Test-Path "$U\.claude-multi-desktop\claude-multi-desktop.ps1")
   Result 'it has an icon' ((Get-Item "$U\.claude-multi-desktop\icons\Work.ico").Length -gt 1000)
   Check 'add a name with a space and a colour' add 'Client A' --color '#2E9D6A'
@@ -68,6 +68,10 @@ try {
   Check 'add an account whose name begins another''s' add Client
   $s = Lnk 'Client A'; Start-Process $s.TargetPath -ArgumentList $s.Arguments -WindowStyle Hidden
   Result 'the shortcut of Client A starts it' (Wait-File "$D\Claude-Client A\started-with")
+  $s = Lnk 'Client'; $env:CLAUDE_APP = "$T\gone.exe"; $p = Start-Process $s.TargetPath -ArgumentList $s.Arguments -WindowStyle Hidden -PassThru; $env:CLAUDE_APP = "$T\app\claude.exe"
+  foreach ($i in 1..100) { $p.Refresh(); if ($p.HasExited -or $p.MainWindowTitle -eq 'claude-multi-desktop') { break }; Start-Sleep -Milliseconds 100 }
+  $script:out = "exited: $($p.HasExited), window: $($p.MainWindowTitle)"; Result 'a shortcut that cannot open Claude says so in a window' ($p.MainWindowTitle -eq 'claude-multi-desktop')
+  if (-not $p.HasExited) { $p.Kill() }
   Check 'open the default account' open Main
   Result 'it started without a folder of its own' (Wait-File "$D\claude_pzs8sxrjxfjjc\started-with")
   Says 'list shows Work open' '^Claude Work +open' list

@@ -20,7 +20,13 @@ if ($env:CLAUDE_CONFIG_DIR -and (Test-Path -LiteralPath (Join-Path $env:CLAUDE_C
 $Shared = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $Home_ '.claude' }
 $SharedJson = if ($env:CLAUDE_CONFIG_DIR) { Join-Path $env:CLAUDE_CONFIG_DIR '.claude.json' } else { Join-Path $Home_ '.claude.json' }
 
-function Die($text) { [Console]::Error.WriteLine("claude-multi-desktop: $text"); exit 1 }
+function Die($text) {
+  if ($script:FromShortcut) { # it has no console to read
+    Add-Type -AssemblyName System.Windows.Forms
+    [void][Windows.Forms.MessageBox]::Show($text, 'claude-multi-desktop')
+  } else { [Console]::Error.WriteLine("claude-multi-desktop: $text") }
+  exit 1
+}
 function Short($path) { if ($path -and $path.StartsWith("$Home_\", 'OrdinalIgnoreCase')) { '~' + $path.Substring($Home_.Length) } else { $path } }
 function Save-Text($path, $text) { [IO.File]::WriteAllText($path, $text, (New-Object Text.UTF8Encoding $false)) }
 
@@ -216,13 +222,20 @@ function Test-Open($account) { (Select-Running (Get-Running) $account).Count -gt
 function Set-Env($name, $value) { # no value removes it; [Environment]::SetEnvironmentVariable would leave an empty one behind in PowerShell 7
   if ($value) { Set-Item -LiteralPath "env:$name" $value } else { Remove-Item -LiteralPath "env:$name" -ErrorAction SilentlyContinue }
 }
+function Start-Claude($exe, $argument) {
+  $start = @{ FilePath = $exe }; if ($argument) { $start.ArgumentList = $argument }
+  try { Start-Process @start; return } catch { if ($env:CLAUDE_APP) { throw } }
+  # Windows 10 refuses to start a program inside an app package by its path. Claude comes with a second name for that.
+  $start.FilePath = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\claude-desktop.exe'
+  try { Start-Process @start } catch { Die "Windows did not start Claude: $($_.Exception.Message) Check that claude-desktop.exe is on in Settings, under App execution aliases." }
+}
 function Start-Account($account) {
   $exe = Require-Claude; $code = Get-CodeHome $account
   # The new window gets this process's variables: the account's Claude Code folder, and nothing that marks a Claude Code session.
   $set = @{ CLAUDE_CONFIG_DIR = $(if ($code) { $code } else { $env:CLAUDE_CONFIG_DIR }); CLAUDECODE = $null; CLAUDE_CODE_ENTRYPOINT = $null; ELECTRON_RUN_AS_NODE = $null }
   $before = @{}
   foreach ($k in $set.Keys) { $before[$k] = [Environment]::GetEnvironmentVariable($k); Set-Env $k $set[$k] }
-  try { $a = Get-Argument $account; if ($a) { Start-Process -FilePath $exe -ArgumentList $a } else { Start-Process -FilePath $exe } }
+  try { Start-Claude $exe (Get-Argument $account) }
   finally { foreach ($k in $before.Keys) { Set-Env $k $before[$k] } }
 }
 
@@ -265,7 +278,7 @@ function Write-Shortcut($account) {
   [void](New-Item -ItemType Directory -Force $Shortcuts)
   $s = (New-Object -ComObject WScript.Shell).CreateShortcut((Get-ShortcutPath $account.name))
   $s.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-  $s.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}" open "{1}"' -f $script, $account.name
+  $s.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}" open "{1}" --shortcut' -f $script, $account.name
   $s.WorkingDirectory = $Home_; $s.WindowStyle = 7; $s.Description = "Claude Desktop with the account $($account.name)"
   $icon = Get-IconPath $account.name; if (Test-Path -LiteralPath $icon) { $s.IconLocation = "$icon,0" }
   $s.Save()
@@ -433,7 +446,10 @@ function Invoke-List($rest) {
   if (-not $accounts) { '(no accounts yet: claude-multi-desktop add Work)' }
 }
 
-function Invoke-Open($rest) { Start-Account (Require-Account (One-Name (Read-Options $rest @() @()) 'open NAME')) }
+function Invoke-Open($rest) {
+  $o = Read-Options $rest @('--shortcut') @(); $script:FromShortcut = $o['--shortcut']
+  Start-Account (Require-Account (One-Name $o 'open NAME'))
+}
 
 function Invoke-Quit($rest) {
   $o = Read-Options $rest @('--all') @(); $secs = if ($env:CMD_QUIT_WAIT) { [int]$env:CMD_QUIT_WAIT } else { 20 }
@@ -561,7 +577,7 @@ function Invoke-Install {
 
 $command = if ($args.Count) { [string]$args[0] } else { 'help' }
 $rest = @($args | Select-Object -Skip 1)
-switch ($command) {
+try { switch ($command) {
   'add' { Invoke-Add $rest }
   { $_ -in 'list', 'ls' } { Invoke-List $rest }
   'icon' { Invoke-Icon $rest }
@@ -580,4 +596,4 @@ switch ($command) {
   { $_ -in 'version', '--version', '-v' } { "claude-multi-desktop $Version" }
   { $_ -in 'help', '--help', '-h' } { $Usage }
   default { [Console]::Error.WriteLine($Usage); exit 2 }
-}
+} } catch { Die $_.Exception.Message }
