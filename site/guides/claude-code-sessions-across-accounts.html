@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Let Claude Code sessions in different Claude accounts message each other | claude-multi-desktop</title>
-<meta name="description" content="Run Claude Desktop with several accounts on one Mac and let their Claude Code sessions find and message each other with ListAgents and SendMessage, sharing one set of skills, CLAUDE.md and memory.">
+<meta name="description" content="Run Claude Desktop with several accounts on one computer and let their Claude Code sessions find and message each other with ListAgents and SendMessage, sharing one set of skills, CLAUDE.md and memory.">
 <link rel="canonical" href="https://jackson-cmd.github.io/claude-multi-desktop/guides/claude-code-sessions-across-accounts.html">
 <link rel="stylesheet" href="../style.css">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Let Claude Code sessions in different Claude accounts message each other">
-<meta property="og:description" content="Sessions in different Claude Desktop accounts on one Mac can find and message each other while the accounts share one Claude Code setup, which is the default.">
+<meta property="og:description" content="Sessions in different Claude Desktop accounts on one computer can find and message each other while the accounts share one Claude Code setup, which is the default.">
 <meta property="og:url" content="https://jackson-cmd.github.io/claude-multi-desktop/guides/claude-code-sessions-across-accounts.html">
 <meta property="og:image" content="https://jackson-cmd.github.io/claude-multi-desktop/assets/social.png">
 <meta property="og:image:width" content="2560">
@@ -21,7 +21,7 @@
   "@context": "https://schema.org",
   "@type": "TechArticle",
   "headline": "Let Claude Code sessions in different Claude accounts message each other",
-  "description": "Run Claude Desktop with several accounts on one Mac and let their Claude Code sessions find and message each other.",
+  "description": "Run Claude Desktop with several accounts on one computer and let their Claude Code sessions find and message each other.",
   "url": "https://jackson-cmd.github.io/claude-multi-desktop/guides/claude-code-sessions-across-accounts.html",
   "about": "Claude Code multiple accounts",
   "proficiencyLevel": "Intermediate",
@@ -51,9 +51,9 @@
 <!-- /site-header -->
 <main class="article alone">
   <h1>Let Claude Code sessions in different Claude accounts message each other</h1>
-  <p class="lead">With claude-multi-desktop, every Claude Desktop account on your Mac shares one Claude Code setup. Sessions in one account can therefore see the sessions in another account and send them messages.</p>
+  <p class="lead">With claude-multi-desktop, every Claude Desktop account on your computer shares one Claude Code setup. Sessions in one account can therefore see the sessions in another account and send them messages.</p>
   <h2>Why it works</h2>
-  <p>Claude Desktop keeps each account in its own folder, but the Claude Code sessions it starts all use <code>~/.claude</code>. That folder holds your skills, <code>CLAUDE.md</code>, memory and settings, and also the list of Claude Code sessions running on this Mac. Because every account writes to the same list, a session in one account finds sessions in the others, and Claude Code's <code>ListAgents</code> and <code>SendMessage</code> tools can reach them.</p>
+  <p>Claude Desktop keeps each account in its own folder, but the Claude Code sessions it starts all use <code>~/.claude</code>. That folder holds your skills, <code>CLAUDE.md</code>, memory and settings, and also the list of Claude Code sessions running on this computer. Because every account writes to the same list, a session in one account finds sessions in the others, and Claude Code's <code>ListAgents</code> and <code>SendMessage</code> tools can reach them.</p>
   <p>Tools that give every account its own Claude Code folder keep accounts apart on purpose. That is the right choice when accounts must never meet, and this tool is for when you want them to work together.</p>
 
   <h2>Set it up</h2>
@@ -78,7 +78,7 @@ Work           idle   release notes</code></pre>
   <ul>
     <li>“Take over from blog redesign: ask it where it stopped, tell it to stop, then continue.”</li>
     <li>“Send release notes the plan above and ask it to start on section 2.”</li>
-    <li>“List the other Claude sessions running on this Mac.”</li>
+    <li>“List the other Claude sessions running on this computer.”</li>
   </ul>
   <p>The message arrives in the other account's session as a new turn and carries the name of the session that sent it, so the answer comes back to your session by itself. A side project started in the wrong account's window moves to the right account this way, and a plan drafted in one account can go to a session in another for the work.</p>
   <ul>
@@ -105,11 +105,11 @@ Work           idle   release notes</code></pre>
   <div class="cols">
     <div>
       <p><strong>claude-multi-desktop</strong></p>
-      <p>Several Claude Desktop accounts side by side on one Mac. Free and open source under the MIT license.</p>
+      <p>Several Claude Desktop accounts side by side on macOS, Windows and Linux. Free and open source under the MIT license.</p>
     </div>
     <div>
       <p><strong>Learn</strong></p>
-      <p><a href="../manual.html">Manual</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md">Full guide</a><br><a href="../guides/two-claude-accounts-on-mac.html">Two accounts on a Mac</a><br><a href="../guides/claude-code-sessions-across-accounts.html">Sessions across accounts</a></p>
+      <p><a href="../manual.html">Manual</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md">Full guide</a><br><a href="../guides/two-claude-accounts-on-mac.html">Two accounts on a Mac</a><br><a href="../guides/two-claude-accounts-on-windows-and-linux.html">Two accounts on Windows or Linux</a><br><a href="../guides/claude-code-sessions-across-accounts.html">Sessions across accounts</a></p>
     </div>
     <div>
       <p><strong>Project</strong></p>

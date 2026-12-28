@@ -1,7 +1,7 @@
 {
   "name": "claude-multi-desktop",
-  "version": "0.1.8",
-  "description": "Run multiple Claude Desktop accounts at once on a Mac, with Claude Code shared between them or separate",
+  "version": "0.2.0",
+  "description": "Run multiple Claude Desktop accounts at once on macOS and Linux, with Claude Code shared between them or separate",
   "keywords": [
     "claude",
     "claude-desktop",
@@ -10,7 +10,8 @@
     "multi-account",
     "profiles",
     "launcher",
-    "macos"
+    "macos",
+    "linux"
   ],
   "homepage": "https://jackson-cmd.github.io/claude-multi-desktop/",
   "bugs": {
@@ -29,6 +30,7 @@
     "claude-multi-desktop"
   ],
   "os": [
-    "darwin"
+    "darwin",
+    "linux"
   ]
 }

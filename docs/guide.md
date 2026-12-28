@@ -1,12 +1,12 @@
 # claude-multi-desktop: the full guide
 
-The [README](../README.md) has the short version: quick start, what is different, other tools and the FAQ. The [manual](manual.md) walks through everyday use step by step, with pictures. This page has everything else.
+The [README](../README.md) has the short version: quick start, what is different, other tools and the FAQ. The [manual](manual.md) walks through everyday use step by step, with pictures. This page has everything else. Where it does not name a system, it describes macOS; [Windows and Linux](#windows-and-linux) lists what is different there.
 
-**On this page:** [What it does](#what-it-does) · [Menu bar](#menu-bar) · [Sessions across accounts](#sessions-talk-across-accounts) · [What is shared](#what-is-shared-and-what-is-not) · [Keep an account separate](#keep-an-account-separate) · [Commands](#commands) · [Install](#install) · [Sign-in and updates](#sign-in-and-updates) · [Icons and names](#icons-and-names) · [How it works](#how-it-works) · [Who it is for](#who-it-is-for)
+**On this page:** [What it does](#what-it-does) · [Menu bar](#menu-bar) · [Sessions across accounts](#sessions-talk-across-accounts) · [What is shared](#what-is-shared-and-what-is-not) · [Keep an account separate](#keep-an-account-separate) · [Windows and Linux](#windows-and-linux) · [Commands](#commands) · [Install](#install) · [Sign-in and updates](#sign-in-and-updates) · [Icons and names](#icons-and-names) · [How it works](#how-it-works) · [Who it is for](#who-it-is-for)
 
 ## What it does
 
-Other tools keep every account fully separate, Claude Code setup included. Here the sign-ins are always separate, and you choose for each account whether its Claude Code is shared or [separate](#keep-an-account-separate).
+Most other tools decide for you what accounts share. Here the sign-ins are always separate, and you choose for each account whether its Claude Code is shared or [separate](#keep-an-account-separate).
 
 | Problem | Without it | With claude-multi-desktop |
 |---|---|---|
@@ -151,6 +151,31 @@ Good to know:
 - `claude` in Terminal uses `~/.claude`. For the account's own, run `CLAUDE_CONFIG_DIR=~/.claude-work claude`; it asks you to log in once.
 - It keeps the accounts' data apart, but it is no security boundary: everything still belongs to your Mac user, so a session you ask to look can still read the other folder, or find the other account's sessions in the Mac's process list. To rule that out, use a second macOS user.
 
+## Windows and Linux
+
+The commands, the choice between shared and separate, and the sign-in are the same as on a Mac. These things differ:
+
+| | macOS | Windows | Linux |
+|---|---|---|---|
+| Your accounts appear in | `~/Applications` | the Start menu | the applications menu |
+| An account's sign-in and chats | `~/Library/Application Support/Claude-NAME` | `%LOCALAPPDATA%\Claude-Data\Claude-NAME` (Windows 11) | `~/.config/Claude-NAME` |
+| A separate account's Claude Code | `~/.claude-NAME` | `%USERPROFILE%\.claude-NAME` | `~/.claude-NAME` |
+| Icon | letter, your Claude icon or a picture | letter or a picture | letter, your Claude icon or a picture |
+| Updating Claude | `update`, or one click | Claude updates itself; if it does not, run `quit --all` first | your package manager, then open the accounts again |
+| Menu bar app, live usage, usage limits | yes | no | no |
+
+**What you need.** Windows 10 (version 2004) or 11 with Claude Desktop from [claude.ai/download](https://claude.ai/download). On Linux, [Claude Desktop from Anthropic's package](https://code.claude.com/docs/en/desktop-linux) and `python3`, which Ubuntu and Debian desktops come with.
+
+**What has been tested.** Changes to these scripts are tested with the real Claude Desktop on Ubuntu 22.04 and 24.04, and on Windows Server 2022 and 2025, the closest that GitHub offers to Windows 10 and 11. The test opens three accounts at once, one of them separate, checks that each has its own data, then quits and removes them. It never signs in. So signing in, sessions that message each other across accounts, and Cowork in an added account are not covered on these systems yet. If something does not work, please [open an issue](https://github.com/jackson-cmd/claude-multi-desktop/issues).
+
+Good to know:
+
+- **Signing in** works as [described below](#signing-in): type the code from your phone. A link clicked on the computer goes to the account Claude opens the normal way.
+- **Open windows look alike.** They all show the normal Claude icon, and the taskbar or dock can group them under one icon.
+- **Closing a window does not quit that account on Windows.** Claude stays in the notification area. `claude-multi-desktop quit NAME` ends it.
+- **On Windows 10, uninstalling Claude deletes every account's sign-in and chats.** Windows 10 keeps them inside Claude's app package, under `%LOCALAPPDATA%\Packages`; `list` shows where. On Windows 11 they stay in `Claude-Data`.
+- **On Windows, add accounts from your own terminal,** not from a Claude Code session in Claude Desktop. Windows would hide the new shortcut from the Start menu, so the command stops and says so.
+
 ## Commands
 
 | Command | What it does |
@@ -195,10 +220,31 @@ Launchers go to `~/Applications`; set `CMD_APPS_DIR` to put them elsewhere. If C
 | **Homebrew** (shortest) | `brew install jackson-cmd/tap/claude-multi-desktop`, then `claude-multi-desktop bar --install` for the [menu bar app](#menu-bar) |
 | **Disk image (.dmg)** | [Download the disk image](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg), open it, drag **Claude Multi Desktop Bar** to Applications and double-click it there. You never need Terminal: its menu and Settings window add, open, quit, rename, restyle and remove accounts, install a Claude update and repair launchers. |
 | **Mac installer (.pkg)** | [Download the installer](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.pkg) and open it. It installs the [menu bar app](#menu-bar) **Claude Multi Desktop Bar** to `/Applications`, starts it, and installs the command to `/usr/local/bin`. |
-| **PyPI** | `uvx claude-multi-desktop add Work` runs it without installing; `pipx install claude-multi-desktop` (or `uv tool install`) installs the command; `claude-multi-desktop bar --install` adds the menu bar app |
+| **PyPI** | `uvx claude-multi-desktop add Work` runs it without installing; `pipx install claude-multi-desktop` (or `uv tool install`) installs the command; `claude-multi-desktop bar --install` adds the menu bar app on a Mac. `uvx` and `pipx` work on Windows and Linux too. |
+| **Windows** | In PowerShell, the two lines [below](#windows). They add the command to every new terminal. |
+| **Linux** | The three lines [below](#linux) |
 | **Claude Code plugin** | `/plugin marketplace add jackson-cmd/claude-multi-desktop`, then `/plugin install account-handoff@multi-desktop`. It adds the hand-over skill only, not the command. |
 
 The installer and the app are not signed with an Apple Developer ID, so macOS blocks them the first time you open them; see below. Homebrew, and the app installed with `bar --install`, need no extra step. Releases before 0.1.5 also carried a small window app, **Claude Multi Desktop**; the menu bar app does everything it did, and the installer removes it.
+
+### Windows
+
+```powershell
+irm https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.ps1 -OutFile "$env:TEMP\claude-multi-desktop.ps1"
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\claude-multi-desktop.ps1" install
+```
+
+`install` copies the script to `%USERPROFILE%\.claude-multi-desktop` and puts that folder on your `Path`, so `claude-multi-desktop` works in every new terminal. It needs no administrator rights. Run the same lines again to update it. To uninstall, remove your accounts, then delete that folder and take it off your `Path`.
+
+### Linux
+
+```bash
+mkdir -p ~/.local/bin
+curl -fsSL https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop -o ~/.local/bin/claude-multi-desktop
+chmod +x ~/.local/bin/claude-multi-desktop
+```
+
+If your shell does not find the command, log out and in again: Ubuntu and Debian put `~/.local/bin` on the `PATH` at login once it exists. Run the same lines again to update it. To uninstall, remove your accounts and delete that file.
 
 ### If macOS blocks the app or installer
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 (2026-12-28)
+
+- **Windows and Linux.** `add`, `open`, `quit`, `separate`, `share`, `list`, `status`, `peers`, `doctor`, `icon`, `rename` and `remove` now work on Windows 10 and 11 and on Linux. Each account gets its own entry in the Start menu or the applications menu, with its own icon. Windows has its own PowerShell script, `claude-multi-desktop.ps1`; Linux uses the same bash script as macOS. The menu bar app, live usage, usage limits and `update` stay macOS only. [What is different](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#windows-and-linux)
+- **Tested with the real Claude Desktop** on Ubuntu 22.04 and 24.04 and on Windows Server 2022 and 2025, without signing in. Sessions that message each other and Cowork are not covered by those tests yet.
+- **`pipx install claude-multi-desktop` and `uvx`** work on all three systems. Each release also carries the two scripts by themselves.
+- **An account named like the start of another** ("Client" and "Client A") is no longer taken for it when both are open.
+
 ## 0.1.8 (2026-12-28)
 
 - **Keep an account's Claude Code separate.** Every account shares one `~/.claude`, so its sessions, memory and `CLAUDE.md` are visible to the others. Settings → Accounts now has **Keep sessions and setup separate from my other accounts**. It gives that account a Claude Code folder of its own, `~/.claude-NAME`, with a copy of your skills, `CLAUDE.md`, memory, settings and MCP servers, or empty if you prefer. The account's own sessions and scheduled tasks come along. Untick it to share again; sessions made meanwhile are copied back. In Terminal: `separate NAME [--empty]` and `share NAME`. [Details](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)

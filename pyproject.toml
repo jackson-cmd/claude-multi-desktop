@@ -4,21 +4,22 @@ build-backend = "hatchling.build"
 
 [project]
 name = "claude-multi-desktop"
-version = "0.1.8"
-description = "Run multiple Claude Desktop accounts at once on a Mac, with Claude Code shared between them or separate"
+version = "0.2.0"
+description = "Run multiple Claude Desktop accounts at once on macOS, Windows and Linux, with Claude Code shared between them or separate"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.8"
 authors = [{ name = "claude-multi-desktop contributors" }]
-keywords = ["claude", "claude-desktop", "claude-code", "multiple-accounts", "profiles", "launcher", "macos"]
+keywords = ["claude", "claude-desktop", "claude-code", "multiple-accounts", "profiles", "launcher", "macos", "windows", "linux"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Environment :: Console",
-  "Environment :: MacOS X",
   "Intended Audience :: Developers",
   "Intended Audience :: End Users/Desktop",
   "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
   "Programming Language :: Python :: 3",
   "Programming Language :: Unix Shell",
   "Topic :: Utilities",
@@ -33,12 +34,13 @@ Changelog = "https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANG
 [project.scripts]
 claude-multi-desktop = "claude_multi_desktop:main"
 
-# The wheel is a thin wrapper: the bash script at the repository root is copied in and run with /bin/bash.
+# The wheel is a thin wrapper around the two scripts at the repository root, which are copied in.
 [tool.hatch.build.targets.wheel]
 packages = ["packaging/python/claude_multi_desktop"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "claude-multi-desktop" = "claude_multi_desktop/claude-multi-desktop"
+"claude-multi-desktop.ps1" = "claude_multi_desktop/claude-multi-desktop.ps1"
 
 [tool.hatch.build.targets.sdist]
-include = ["claude-multi-desktop", "packaging/python", "README.md", "LICENSE", "CHANGELOG.md"]
+include = ["claude-multi-desktop", "claude-multi-desktop.ps1", "packaging/python", "README.md", "LICENSE", "CHANGELOG.md"]

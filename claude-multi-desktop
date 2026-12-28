@@ -1,13 +1,25 @@
 #!/usr/bin/env bash
-# claude-multi-desktop: run several Claude Desktop accounts side by side on one Mac.
+# claude-multi-desktop: run several Claude Desktop accounts side by side, on macOS and Linux.
+# On Windows, claude-multi-desktop.ps1 next to this file does the same.
 # Every account keeps its own sign-in and chats; Claude Code in every account shares one ~/.claude, except in the
 # accounts you make separate, which get a Claude Code folder of their own.
 # https://github.com/jackson-cmd/claude-multi-desktop  ·  MIT License  ·  not affiliated with Anthropic
 set -euo pipefail
 
-VERSION="0.1.8"
-SUPPORT="$HOME/Library/Application Support"
-APPS_DIR="${CMD_APPS_DIR:-$HOME/Applications}"
+VERSION="0.2.0"
+OS="$(uname -s)"
+if [ "$OS" = Linux ]; then
+  SHARE="${XDG_DATA_HOME:-$HOME/.local/share}"
+  SUPPORT="${XDG_CONFIG_HOME:-$HOME/.config}"               # where Claude Desktop keeps its account folder
+  APPS_DIR="${CMD_APPS_DIR:-$SHARE/applications}"           # launchers are .desktop files, listed with your other apps
+  CLAUDE_WORD="Claude Desktop"; HERE="this computer"; FORCE="with: kill -9 PID (claude-multi-desktop status --tsv shows it)"
+  NO_CLAUDE="Claude Desktop is not installed: https://code.claude.com/docs/en/desktop-linux (or set CLAUDE_APP=/path/to/claude-desktop)"
+else
+  SUPPORT="$HOME/Library/Application Support"
+  APPS_DIR="${CMD_APPS_DIR:-$HOME/Applications}"
+  CLAUDE_WORD="Claude.app"; HERE="this Mac"; FORCE="with Option-Command-Esc"
+  NO_CLAUDE="Claude.app not found in /Applications or ~/Applications (set CLAUDE_APP=/path/to/Claude.app)"
+fi
 CODE_NOTE=".claude-multi-desktop"   # in a separate account's Claude Code folder; see code_home_of
 # In a session of a separate account, CLAUDE_CONFIG_DIR names that account's own folder. The one the others share is
 # still ~/.claude, and `open` would hand the variable on to the account it opens, so it is dropped here.
@@ -17,13 +29,14 @@ CLAUDE_JSON="${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"
 MARKER="# claude-multi-desktop launcher"
 PALETTE=(3B6FD8 2E9D6A 7A5AE0 1F9AA8 D2504B C98A12 C8508A 5C6470)
 PLISTBUDDY=/usr/libexec/PlistBuddy
+TILDE='~'   # for "${path/#$HOME/$TILDE}": bash 5 would turn a bare ~ there back into the home folder
 
 die() { printf 'claude-multi-desktop: %s\n' "$*" >&2; exit 1; }
 say() { printf '%s\n' "$*"; }
 
 usage() {
   cat <<'EOF'
-claude-multi-desktop: run several Claude Desktop accounts side by side on one Mac.
+claude-multi-desktop: run several Claude Desktop accounts side by side, on macOS and Linux.
 
 Usage:
   claude-multi-desktop add NAME [--icon ICON] [--color HEX]
@@ -45,10 +58,10 @@ Usage:
                                     Quit Claude in those accounts, or in every account (do this
                                     before you update Claude Desktop)
   claude-multi-desktop update [--check] [--yes]
-                                    Install the Claude update Claude has downloaded: quit every
+                                    (macOS) Install the update Claude has downloaded: quit every
                                     account, install it, then reopen the accounts that were open
   claude-multi-desktop update --if-closed-for-update FOLDER [--since SECONDS]
-                                    When Claude closed that account to install an update (its log
+                                    (macOS) When Claude closed that account to install an update (its log
                                     says so, since SECONDS or in the last 3 minutes): update every
                                     account and reopen them all, that one too. The menu bar app
                                     runs this when an account closes by itself
@@ -56,7 +69,7 @@ Usage:
                                     Claude's version, a downloaded update, and for every account
                                     whether it is open and the usage Claude last recorded for it
   claude-multi-desktop doctor [--fix]
-                                    Check every launcher; --fix repairs launchers whose Claude.app
+                                    Check every launcher; --fix repairs launchers whose Claude
                                     has moved, and finds account folders that lost their launcher
   claude-multi-desktop peers [--tsv]
                                     Show the Claude Code sessions running in every account. A
@@ -66,17 +79,18 @@ Usage:
                                     Remove a launcher; --delete-data also deletes its sign-in and
                                     chats (also for an account whose launcher was removed earlier)
   claude-multi-desktop bar [--install]
-                                    Open the menu bar app, where all of this is a click away;
+                                    (macOS) Open the menu bar app, where all of this is a click away;
                                     --install downloads it to ~/Applications (or updates it)
   claude-multi-desktop version | help
 
 ICON is one of:
   letter          a coloured square with the first letter of the name (the default)
-  claude          your own Claude icon with a coloured letter badge, drawn on this Mac
-  /path/to/image  any picture (PNG, JPEG, HEIC, ICNS, ...)
+  claude          your own Claude icon with a coloured letter badge, drawn on your computer
+  /path/to/image  any picture (PNG or JPEG; on macOS also HEIC, ICNS, ...; on Linux also SVG)
 
-Launchers go to ~/Applications (set CMD_APPS_DIR to change it). Each new account keeps its
-sign-in and chats in ~/Library/Application Support/Claude-NAME. Claude Code in every account
+Launchers go to ~/Applications on macOS and to the applications menu (~/.local/share/applications)
+on Linux; set CMD_APPS_DIR to change it. Each new account keeps its sign-in and chats in
+~/Library/Application Support/Claude-NAME, on Linux ~/.config/Claude-NAME. Claude Code in every account
 reads the same ~/.claude, so skills, CLAUDE.md, memory and MCP servers are shared and sessions
 in different accounts can message each other. An account you make separate has all of that to
 itself, in ~/.claude-NAME.
@@ -105,6 +119,15 @@ check_name() {
 }
 
 app_path() { printf '%s/Claude %s.app' "$APPS_DIR" "$1"; }
+launcher_name() { local n; n="$(basename "$1" .app)"; printf '%s' "${n#Claude }"; } # APP -> NAME
+all_launchers() { local a; for a in "$APPS_DIR"/Claude\ *.app; do [ ! -e "$a" ] || printf '%s\n' "$a"; done; } # anyone's
+make_app() { mkdir -p "$1/Contents/MacOS" "$1/Contents/Resources"; }
+move_app() { mv "$1" "$2.tmp-rename" && mv "$2.tmp-rename" "$2"; } # FROM TO, in two steps, so a change of case also works
+drop_app() { rm -rf "$1"; }
+can_run() { [ -x "$1/Contents/MacOS/launcher" ]; }
+icon_of() { printf '%s/Contents/Resources/icon.icns' "$1"; }
+start_launcher() { open "$1"; }
+clock() { date -r "$1" "$2"; } # SECONDS-SINCE-1970 FORMAT
 slug() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9' '-' | sed 's/-*$//'; }
 
 # Folder (under ~/Library/Application Support) that a launcher points at, read from the launcher itself.
@@ -173,6 +196,19 @@ merge() { # FROM TO: the same for a folder that may be there already; files of t
   mkdir -p "$2" && { cp -cRp "$1/." "$2/" 2>/dev/null || cp -Rp "$1/." "$2/"; }
 }
 
+mcp_servers() { # FROM TO: write the mcpServers of one .claude.json to another
+  osascript -l JavaScript - "$1" "$2" >/dev/null <<'JXA'
+ObjC.import('Foundation');
+function run(argv) {
+  const text = $.NSString.stringWithContentsOfFileEncodingError(argv[0], $.NSUTF8StringEncoding, null).js;
+  const servers = JSON.parse(text).mcpServers || {};
+  if (!Object.keys(servers).length) return;
+  const out = $.NSString.alloc.initWithUTF8String(JSON.stringify({ mcpServers: servers }, null, 2));
+  if (!out.writeToFileAtomicallyEncodingError(argv[1], true, $.NSUTF8StringEncoding, null)) throw new Error('not written');
+}
+JXA
+}
+copy_files() { cpio -0pdm --quiet "$1"; } # TO < NAMES, each ended by a zero byte
 # Give a new Claude Code folder a copy of the shared setup: everything but sessions, history and sign-ins.
 copy_setup() { # TO
   local i f to
@@ -188,21 +224,11 @@ copy_setup() { # TO
   if [ -n "$(find -H "$CLAUDE_HOME/projects" -mindepth 2 -maxdepth 2 -type d -name memory -print 2>/dev/null | head -1)" ]; then
     mkdir -p "$1/projects"; to="$(cd "$1/projects" && pwd -P)"   # cpio does not write through a link
     ( cd "$CLAUDE_HOME/projects" && find . -mindepth 2 -maxdepth 2 -type d -name memory -print0 |
-        xargs -0 sh -c 'exec find "$@" -type f -print0' sh | cpio -0pdm --quiet "$to" ) || return 1
+        xargs -0 sh -c 'exec find "$@" -type f -print0' sh | copy_files "$to" ) || return 1
   fi
   # MCP servers added for every project are in .claude.json, among sign-in details that stay out of the copy.
   if [ -f "$CLAUDE_JSON" ]; then
-    ( umask 077; osascript -l JavaScript - "$CLAUDE_JSON" "$1/.claude.json" >/dev/null <<'JXA'
-ObjC.import('Foundation');
-function run(argv) {
-  const text = $.NSString.stringWithContentsOfFileEncodingError(argv[0], $.NSUTF8StringEncoding, null).js;
-  const servers = JSON.parse(text).mcpServers || {};
-  if (!Object.keys(servers).length) return;
-  const out = $.NSString.alloc.initWithUTF8String(JSON.stringify({ mcpServers: servers }, null, 2));
-  if (!out.writeToFileAtomicallyEncodingError(argv[1], true, $.NSUTF8StringEncoding, null)) throw new Error('not written');
-}
-JXA
-    ) || return 1
+    ( umask 077; mcp_servers "$CLAUDE_JSON" "$1/.claude.json" ) || return 1
     [ ! -f "$1/.claude.json" ] || chmod 600 "$1/.claude.json"
   fi
 }
@@ -253,7 +279,8 @@ account_pids() {
   [ -n "$procs" ] || return 0
   esc="$(re_escape "$1")"
   {
-    grep -E -- "/Contents/MacOS/Claude .*--user-data-dir=${esc}( |\$)" <<< "$procs" || true
+    # The folder ends the command or an option follows it: "Client" must not match the account "Client A".
+    grep -E -- "/Contents/MacOS/Claude .*--user-data-dir=${esc}( (-|claude:)|\$)" <<< "$procs" || true
     # The default account also runs when Claude.app is opened the normal way, with no flag at all.
     if [ "$1" = "$SUPPORT/Claude" ]; then
       if app="$(find_claude)"; then esc="$(re_escape "$app")"; else esc='[^ ]*/Claude\.app'; fi
@@ -402,7 +429,7 @@ cmd_add() {
   [ -n "$name" ] || die "usage: claude-multi-desktop add NAME [--default] [--icon ICON] [--color HEX]"
   check_name "$name"
   [ -n "$icon" ] || exit 1
-  local claude; claude="$(find_claude)" || die "Claude.app not found in /Applications or ~/Applications (set CLAUDE_APP=/path/to/Claude.app)"
+  local claude; claude="$(find_claude)" || die "$NO_CLAUDE"
   color="${color#\#}"
   [ -n "$color" ] || color="$(default_color "$name")"
   check_color "$color"
@@ -411,16 +438,16 @@ cmd_add() {
   app="$(app_path "$name")"
   [ ! -e "$app" ] || die "'$app' already exists (remove it first)"
   # shellcheck disable=SC2016  # $HOME is written into the launcher literally and expands when it runs
-  if [ "$default" = 1 ]; then dir_expr='$HOME/Library/Application Support/Claude'
-  else dir_expr="\$HOME/Library/Application Support/Claude-$name"; fi
+  local home='$HOME'
+  dir_expr="${SUPPORT/#$HOME/$home}/Claude"; [ "$default" = 1 ] || dir_expr+="-$name"
   dir="${dir_expr/\$HOME/$HOME}"
   local other
-  for other in "$APPS_DIR"/Claude\ *.app; do
-    [ -e "$other" ] || continue
+  while IFS= read -r other; do
+    [ -n "$other" ] || continue
     if [ "$(launcher_dir "$other" || true)" = "$dir" ]; then die "'$other' already opens that account"; fi
-  done
+  done < <(all_launchers)
 
-  mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+  make_app "$app"
   write_launcher "$app" "$claude" "$dir_expr"
   write_plist "$app" "$name" "$icon" "$color"
   draw_icon "$app" "$name" "$icon" "$color" "$pic"
@@ -429,16 +456,16 @@ cmd_add() {
   say "Created  $app"
   say "Account  $dir"
   other="$(code_home_of "$dir")"
-  [ -z "$other" ] || say "Its own Claude Code in ${other/#$HOME/~} is used again (share \"$name\" goes back to the shared one)."
+  [ -z "$other" ] || say "Its own Claude Code in ${other/#$HOME/$TILDE} is used again (share \"$name\" goes back to the shared one)."
   if [ "$default" = 1 ]; then
     say "This launcher opens the account you already use, even while other accounts are open."
   else
     say "Next: claude-multi-desktop open \"$name\"   (or double-click it) and log in with the other account's email."
     say "      Claude emails a link: open it on your phone and type the code that page shows into the new window"
-    say "      (the link clicked on this Mac, or Continue with Google, can land in another account's window)."
+    say "      (the link clicked on $HERE, or Continue with Google, can land in another account's window)."
   fi
   # Someone who installed only the command (Homebrew, PyPI, curl) may not know the menu bar app exists.
-  find_bar >/dev/null || say "Tip: the menu bar app shows each account's usage and renames, restyles or removes accounts:
+  [ "$OS" = Linux ] || find_bar >/dev/null || say "Tip: the menu bar app shows each account's usage and renames, restyles or removes accounts:
      claude-multi-desktop bar --install"
 }
 
@@ -475,7 +502,7 @@ cmd_icon() {
   draw_icon "$app" "$name" "$icon" "${color:-$old_color}" "$pic"
   refresh_app "$app"
   say "New icon for $app"
-  say "If the Dock still shows the old one, remove the launcher from the Dock and drag it back."
+  [ "$OS" = Linux ] || say "If the Dock still shows the old one, remove the launcher from the Dock and drag it back."
 }
 
 # The launcher, account folder and checks that separate and share have in common; sets app and dir.
@@ -485,7 +512,7 @@ own_code_target() { # COMMAND NAME
   dir="$(launcher_dir "$app" || true)"
   [ -n "$dir" ] || die "the launcher of '$2' is damaged; remove it and add it again (its account folder is kept)"
   [ "$dir" != "$SUPPORT/Claude" ] ||
-    die "the account Claude opens the normal way always uses ${CLAUDE_HOME/#$HOME/~}; make your other accounts separate instead"
+    die "the account Claude opens the normal way always uses ${CLAUDE_HOME/#$HOME/$TILDE}; make your other accounts separate instead"
   ! is_open "$dir" || die "that account is open; quit it first (its running Claude Code sessions stop), then run $1 again"
 }
 
@@ -508,7 +535,7 @@ cmd_separate() {
   [ -n "$name" ] || die "usage: claude-multi-desktop separate NAME [--empty]"
   own_code_target separate "$name"
   home="$(code_home_of "$dir")"
-  if [ -n "$home" ]; then say "Claude $name already has its own Claude Code in ${home/#$HOME/~}"; return 0; fi
+  if [ -n "$home" ]; then say "Claude $name already has its own Claude Code in ${home/#$HOME/$TILDE}"; return 0; fi
   home="$(code_home_of "$dir" any)"
   if [ -z "$home" ]; then
     # A name someone uses already (~/.claude-team made by hand, say) is left alone.
@@ -523,13 +550,13 @@ cmd_separate() {
   fi
   write_note "$home" "$dir" separate
   own_code_launcher "$app" "$dir"
-  say "Separate  Claude $name now has its own Claude Code in ${home/#$HOME/~}"
+  say "Separate  Claude $name now has its own Claude Code in ${home/#$HOME/$TILDE}"
   if [ "$new" = 0 ]; then say "Setup     the one it had there before"
   elif [ "$empty" = 1 ]; then say "Setup     empty"
-  else say "Setup     a copy of ${CLAUDE_HOME/#$HOME/~}; from now on a change in one does not reach the other"; fi
-  say "Sessions  $n of its own copied (the originals stay in ${CLAUDE_HOME/#$HOME/~})"
+  else say "Setup     a copy of ${CLAUDE_HOME/#$HOME/$TILDE}; from now on a change in one does not reach the other"; fi
+  say "Sessions  $n of its own copied (the originals stay in ${CLAUDE_HOME/#$HOME/$TILDE})"
   hand="$(hand_launcher "$dir")"
-  [ -z "$hand" ] || say "note: $hand opens this account too, but with the shared ${CLAUDE_HOME/#$HOME/~}. Use $app instead."
+  [ -z "$hand" ] || say "note: $hand opens this account too, but with the shared ${CLAUDE_HOME/#$HOME/$TILDE}. Use $app instead."
 }
 
 cmd_share() {
@@ -537,15 +564,15 @@ cmd_share() {
   local app dir home n
   own_code_target share "$1"
   home="$(code_home_of "$dir")"
-  [ -n "$home" ] || { say "Claude $1 already uses the shared ${CLAUDE_HOME/#$HOME/~}"; return 0; }
+  [ -n "$home" ] || { say "Claude $1 already uses the shared ${CLAUDE_HOME/#$HOME/$TILDE}"; return 0; }
   mkdir -p "$CLAUDE_HOME"
   n="$(bring_sessions "$dir" "$home" "$CLAUDE_HOME")" ||
     die "could not copy the account's sessions to $CLAUDE_HOME; it stays separate"
   write_note "$home" "$dir" shared
   own_code_launcher "$app" "$dir"
-  say "Shared    Claude $1 uses ${CLAUDE_HOME/#$HOME/~} again, with your other accounts"
+  say "Shared    Claude $1 uses ${CLAUDE_HOME/#$HOME/$TILDE} again, with your other accounts"
   say "Sessions  $n copied back"
-  say "Its own skills, memory and settings stay in ${home/#$HOME/~}, unused, in case you separate it again."
+  say "Its own skills, memory and settings stay in ${home/#$HOME/$TILDE}, unused, in case you separate it again."
 }
 
 cmd_rename() {
@@ -561,22 +588,21 @@ cmd_rename() {
   dir="$(launcher_dir "$from" || true)"
   local lsreg=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
   [ -x "$lsreg" ] && "$lsreg" -u "$from" >/dev/null 2>&1 || true
-  mv "$from" "$to.tmp-rename" && mv "$to.tmp-rename" "$to"   # two steps, so a change of case also works
+  move_app "$from" "$to"
   write_plist "$to" "$new" "$style" "$color"
   [ "$style" = image ] || draw_icon "$to" "$new" "$style" "$color"
   refresh_app "$to"
   say "Renamed  $from"
   say "     to  $to"
-  say "Account  ${dir/#$HOME/~} (unchanged, so its sign-in and chats are kept)"
-  say "If the old launcher was in the Dock, drag the new one there."
+  say "Account  ${dir/#$HOME/$TILDE} (unchanged, so its sign-in and chats are kept)"
+  [ "$OS" = Linux ] || say "If the old launcher was in the Dock, drag the new one there."
 }
 
 launchers() { # prints one launcher path per line
   local a
-  for a in "$APPS_DIR"/Claude\ *.app; do
-    is_ours "$a" && printf '%s\n' "$a"
-  done
-  return 0
+  while IFS= read -r a; do
+    if [ -n "$a" ] && is_ours "$a"; then printf '%s\n' "$a"; fi
+  done < <(all_launchers)
 }
 
 # Account folders that no launcher made by this tool opens, as "NAME<TAB>FOLDER": made by hand, by an older tool,
@@ -595,28 +621,28 @@ other_folders() { # KNOWN
 cmd_list() {
   local found=0 broken=0 a name dir state
   if [ "${1:-}" = --names ]; then # one NAME per line, for scripts and the Claude Multi Desktop app
-    while IFS= read -r a; do [ -z "$a" ] || { a="$(basename "$a" .app)"; say "${a#Claude }"; }; done < <(launchers)
+    while IFS= read -r a; do [ -z "$a" ] || say "$(launcher_name "$a")"; done < <(launchers)
     return 0
   fi
   printf '%-22s %-6s %s\n' "LAUNCHER" "STATE" "ACCOUNT FOLDER"
   while IFS= read -r a; do
     [ -n "$a" ] || continue
     found=1
-    name="$(basename "$a" .app)"; dir="$(launcher_dir "$a" || true)"
+    name="Claude $(launcher_name "$a")"; dir="$(launcher_dir "$a" || true)"
     if is_open "$dir"; then state="open"
     elif ! is_claude "$(launcher_target "$a" || true)"; then state="broken"; broken=1
     else state="-"; fi
-    printf '%-22s %-6s %s\n' "$name" "$state" "${dir/#$HOME/~}"
+    printf '%-22s %-6s %s\n' "$name" "$state" "${dir/#$HOME/$TILDE}"
   done < <(launchers)
   [ "$found" = 1 ] || say "(no launchers yet: claude-multi-desktop add Work)"
-  [ "$broken" = 0 ] || say "A broken launcher opens a Claude.app that is no longer there. Repair it: claude-multi-desktop doctor --fix"
+  [ "$broken" = 0 ] || say "A broken launcher opens a $CLAUDE_WORD that is no longer there. Repair it: claude-multi-desktop doctor --fix"
 }
 
 cmd_open() {
   [ $# -ge 1 ] || die "usage: claude-multi-desktop open NAME"
   local app; app="$(app_path "$1")"
-  [ -d "$app" ] || die "no launcher named '$1' (see: claude-multi-desktop list)"
-  open "$app"
+  [ -e "$app" ] || die "no launcher named '$1' (see: claude-multi-desktop list)"
+  start_launcher "$app"
 }
 
 # Ask Claude in one account, several, or every account to quit, as Cmd-Q does, and wait until each has closed.
@@ -636,7 +662,7 @@ cmd_quit() {
   if [ "$all" = 1 ] && [ -z "$names" ]; then
     while IFS= read -r a; do
       [ -n "$a" ] || continue
-      targets+="$(basename "$a" .app)"$'\t'"$(launcher_dir "$a" || true)"$'\n'
+      targets+="Claude $(launcher_name "$a")"$'\t'"$(launcher_dir "$a" || true)"$'\n'
     done < <(launchers)
     # Claude opened the normal way uses the default folder, whether or not a launcher points at it.
     cut -f2 <<< "$targets" | grep -qxF -- "$SUPPORT/Claude" || targets+="Claude (default account)"$'\t'"$SUPPORT/Claude"$'\n'
@@ -675,7 +701,7 @@ cmd_quit() {
     else closed=1; say "Quit     $label"; fi
   done <<< "$rows"
   [ "$all" = 0 ] || [ "$closed" = 1 ] || [ "$stuck" = 1 ] || say "No Claude window was open."
-  [ "$stuck" = 0 ] || die "a window may be asking you something (unsaved work, a running task); answer it and run quit again, or force it with Option-Command-Esc"
+  [ "$stuck" = 0 ] || die "a window may be asking you something (unsaved work, a running task); answer it and run quit again, or force it $FORCE"
 }
 
 report_line() { printf '  %-7s %s\n' "$1" "$2"; }
@@ -688,24 +714,24 @@ cmd_doctor() {
   case "${1:-}" in --fix) fix=1 ;; "") ;; *) die "usage: claude-multi-desktop doctor [--fix]" ;; esac
   local claude="" problems=0 fixable=0 fixed=0 a name short dir expr target other style color issues dirs="" d n code
 
-  if claude="$(find_claude)"; then report_line ok "Claude.app at $claude"
+  if claude="$(find_claude)"; then report_line ok "$CLAUDE_WORD at $claude"
   else
     claude=""; problems=$((problems + 1))
-    report_line PROBLEM "Claude.app not found in /Applications or ~/Applications (set CLAUDE_APP=/path/to/Claude.app)"
+    report_line PROBLEM "$NO_CLAUDE"
   fi
-  if [ -d "$CLAUDE_HOME" ]; then report_line ok "Claude Code settings at ${CLAUDE_HOME/#$HOME/~}, shared by every account that is not separate"
-  else report_line note "no ${CLAUDE_HOME/#$HOME/~} yet; Claude Code makes it the first time it runs"; fi
+  if [ -d "$CLAUDE_HOME" ]; then report_line ok "Claude Code settings at ${CLAUDE_HOME/#$HOME/$TILDE}, shared by every account that is not separate"
+  else report_line note "no ${CLAUDE_HOME/#$HOME/$TILDE} yet; Claude Code makes it the first time it runs"; fi
 
   while IFS= read -r a; do
     [ -n "$a" ] || continue
-    name="$(basename "$a" .app)"; short="${name#Claude }"; issues=0
+    short="$(launcher_name "$a")"; name="Claude $short"; issues=0
     expr="$(launcher_dir_expr "$a" || true)"; dir="${expr/\$HOME/$HOME}"; target="$(launcher_target "$a" || true)"
     if [ -z "$expr" ] || [ -z "$target" ]; then
       problems=$((problems + 1))
       report_line PROBLEM "$name: the launcher is damaged; remove it and add it again (its account folder is kept)"
       continue
     fi
-    if [ ! -x "$a/Contents/MacOS/launcher" ]; then
+    if ! can_run "$a"; then
       issues=1
       if [ "$fix" = 1 ]; then
         chmod +x "$a/Contents/MacOS/launcher"; fixed=$((fixed + 1))
@@ -739,7 +765,7 @@ cmd_doctor() {
       report_line PROBLEM "$name and $other open the same account; remove one of them"
     fi
     dirs+="$dir"$'\t'"$name"$'\n'
-    [ "$issues" = 1 ] || report_line ok "$name opens ${dir/#$HOME/~}${code:+, with its own Claude Code in ${code/#$HOME/~}}"
+    [ "$issues" = 1 ] || report_line ok "$name opens ${dir/#$HOME/$TILDE}${code:+, with its own Claude Code in ${code/#$HOME/$TILDE}}"
     if [ -n "$code" ] && other="$(hand_launcher "$dir")" && [ -n "$other" ]; then
       report_line note "$other opens $name too, but with the shared Claude Code"
     fi
@@ -747,13 +773,13 @@ cmd_doctor() {
       report_line note "$name starts $target, not $claude"
     fi
     if [ ! -d "$dir" ]; then report_line note "$name has not been opened yet; its folder is made the first time it opens"; fi
-    if [ ! -s "$a/Contents/Resources/icon.icns" ]; then
+    if [ ! -s "$(icon_of "$a")" ]; then
       IFS=$'\t' read -r style color < <(icon_settings "$a" "$short"; printf '\n')
       if [ "$style" = image ]; then
         report_line note "$name has no icon; give it one: claude-multi-desktop icon \"$short\" --icon /path/to/picture"
       elif [ "$fix" = 1 ]; then
-        mkdir -p "$a/Contents/Resources"
-        if draw_icon "$a" "$short" "$style" "$color" >/dev/null && [ -s "$a/Contents/Resources/icon.icns" ]; then
+        make_app "$a"
+        if draw_icon "$a" "$short" "$style" "$color" >/dev/null && [ -s "$(icon_of "$a")" ]; then
           refresh_app "$a"; fixed=$((fixed + 1)); report_line fixed "$name: its icon was missing and is drawn again"
         else report_line note "$name has no icon and none could be drawn; the launcher works without one"; fi
       else report_line note "$name has no icon (doctor --fix draws it again)"; fi
@@ -766,8 +792,8 @@ cmd_doctor() {
     n="${d#"$SUPPORT/Claude-"}"
     { [[ "$n" =~ ^[A-Za-z0-9][A-Za-z0-9\ _-]{0,29}$ ]] && [[ ! "$n" =~ [-\ ]?3[pP]$ ]]; } || continue
     if cut -f1 <<< "$dirs" | grep -qxF -- "$d"; then continue; fi
-    if [ -e "$(app_path "$n")" ]; then report_line note "${d/#$HOME/~} keeps a sign-in and chats but no launcher opens it"
-    else report_line note "${d/#$HOME/~} keeps a sign-in and chats but has no launcher; bring it back: claude-multi-desktop add \"$n\""; fi
+    if [ -e "$(app_path "$n")" ]; then report_line note "${d/#$HOME/$TILDE} keeps a sign-in and chats but no launcher opens it"
+    else report_line note "${d/#$HOME/$TILDE} keeps a sign-in and chats but has no launcher; bring it back: claude-multi-desktop add \"$n\""; fi
   done
 
   say ""
@@ -919,7 +945,7 @@ cmd_update() {
     shift
   done
   [ -z "$since" ] || [ -n "$closed" ] || die "--since goes with --if-closed-for-update"
-  claude="$(find_claude)" || die "Claude.app not found in /Applications or ~/Applications (set CLAUDE_APP=/path/to/Claude.app)"
+  claude="$(find_claude)" || die "$NO_CLAUDE"
   bid="$(plist_get "$claude" CFBundleIdentifier)"
 
   if [ -n "$closed" ]; then
@@ -1045,7 +1071,7 @@ cmd_status() {
   PROCS_SNAPSHOT="$(ps -axo pid=,command= 2>/dev/null || true)"; PROCS_SNAPSHOT="${PROCS_SNAPSHOT:- }"
   while IFS= read -r a; do
     [ -n "$a" ] || continue
-    name="$(basename "$a" .app)"; name="${name#Claude }"; dir="$(launcher_dir "$a" || true)"
+    name="$(launcher_name "$a")"; dir="$(launcher_dir "$a" || true)"
     [ "$dir" != "$SUPPORT/Claude" ] || default_has=1
     pids="$(account_pids "$dir" | tr '\n' ' ')"; pids="${pids% }"
     if [ -n "$pids" ]; then state=open
@@ -1061,7 +1087,7 @@ cmd_status() {
   while IFS=$'\t' read -r name dir; do
     [ -n "$name" ] || continue
     a="$(hand_launcher "$dir")"
-    if [ -n "$a" ]; then name="$(basename "$a" .app)"; name="${name#Claude }"; fi
+    if [ -n "$a" ]; then name="$(launcher_name "$a")"; fi
     pids="$(account_pids "$dir" | tr '\n' ' ')"; pids="${pids% }"
     if [ -n "$pids" ]; then state=open; else state=closed; fi
     rows+="account"$'\t'"$name"$'\t'"$state"$'\t'"$a"$'\t'"$dir"$'\t'"$pids"$'\t'"$(default_color "$name")"$'\t'"$(usage_of "$dir")"$'\t'"letter"$'\t0\t'"$(code_home_of "$dir")"$'\n'
@@ -1073,7 +1099,7 @@ cmd_status() {
     printf '%s' "$rows"
     return 0
   fi
-  if [ -n "$claude" ]; then say "Claude ${cur:-?} at $claude"; else say "Claude.app not found"; fi
+  if [ -n "$claude" ]; then say "Claude ${cur:-?} at $claude"; else say "$CLAUDE_WORD not found"; fi
   [ -z "$v" ] || say "Claude $v has been downloaded. Install it and reopen your accounts: claude-multi-desktop update"
   say ""
   if [ -z "$rows" ]; then say "(no launchers yet: claude-multi-desktop add Work)"; return 0; fi
@@ -1081,7 +1107,7 @@ cmd_status() {
   while IFS=$'\x1f' read -r _ name state _ _ _ _ fh sd t _ _; do
     [ -n "$name" ] || continue
     if [ "$name" = "(default)" ]; then name="Claude (default)"; else name="Claude $name"; fi
-    when="-"; [ -z "$t" ] || when="$(date -r "$t" '+%b %e %H:%M')"
+    when="-"; [ -z "$t" ] || when="$(clock "$t" '+%b %e %H:%M')"
     printf '%-22s %-7s %-7s %-6s %s\n' "$name" "${state/closed/-}" "$(pct "$fh")" "$(pct "$sd")" "$when"
   done < <(tr '\t' '\037' <<< "$rows")
   say ""
@@ -1179,7 +1205,7 @@ cmd_remove() {
       [ "$reply" = "$name" ] || die "not deleted"
     fi
   fi
-  if [ "$launcher" = 1 ]; then rm -rf "$app"; say "Removed  $app"; fi
+  if [ "$launcher" = 1 ]; then drop_app "$app"; say "Removed  $app"; fi
   [ "$del" = 1 ] || { say "Kept the account folder $dir (sign-in and chats). Add --delete-data to delete it."; return 0; }
   if [ -n "$code" ]; then rm -rf "$code"; say "Deleted  $code"; fi
   [ -d "$dir" ] || { say "Nothing to delete at $dir"; return 0; }
@@ -1203,6 +1229,23 @@ account_label() { # HOST-SESSION-ID FOLDER -> Work, default, terminal (no Deskto
   if [ -z "${1#local_}" ]; then printf 'terminal'
   elif [ -z "$2" ]; then printf '?'
   else label="$(basename "$2")"; label="${label#Claude-}"; [ "$label" = "Claude" ] && label="default"; printf '%s' "$label"; fi
+}
+
+session_rows() { # SESSION-FILE... -> "FILE HOST-SESSION-ID STATUS NAME", with \x1f between them
+  osascript -l JavaScript - "$@" 2>/dev/null <<'JXA'
+ObjC.import('Foundation');
+function run(argv) {
+  const rows = [];
+  for (const p of argv) {
+    try {
+      const d = JSON.parse($.NSString.stringWithContentsOfFileEncodingError(p, $.NSUTF8StringEncoding, null).js);
+      const clean = (v) => String(v || '').replace(/[\t\n\x1f]/g, ' ');
+      rows.push([p, clean(d.hostSessionId), clean(d.status), clean(d.name)].join('\x1f'));
+    } catch (e) {}
+  }
+  return rows.join('\n');
+}
+JXA
 }
 
 # The running Claude Code sessions of every account. A session's name is its address: another session sends it a message
@@ -1231,21 +1274,7 @@ cmd_peers() {
     folder="$(awk -F'\t' -v h="$dir" '$1 == h { print $2; exit }' <<< "$homes")"
     if [ -n "$folder" ]; then sep=1; [ -n "${host#local_}" ] || folder=""; else folder="$(profile_dir_of "$host")"; fi
     rows+="session"$'\t'"$folder"$'\t'"$(account_label "$host" "$folder")"$'\t'"${status:--}"$'\t'"${name:-(unnamed)}"$'\t'"$spid"$'\t'"$sep"$'\n'
-  done < <(osascript -l JavaScript - "${files[@]}" 2>/dev/null <<'JXA'
-ObjC.import('Foundation');
-function run(argv) {
-  const rows = [];
-  for (const p of argv) {
-    try {
-      const d = JSON.parse($.NSString.stringWithContentsOfFileEncodingError(p, $.NSUTF8StringEncoding, null).js);
-      const clean = (v) => String(v || '').replace(/[\t\n\x1f]/g, ' ');
-      rows.push([p, clean(d.hostSessionId), clean(d.status), clean(d.name)].join('\x1f'));
-    } catch (e) {}
-  }
-  return rows.join('\n');
-}
-JXA
-  )
+  done < <(session_rows "${files[@]}")
   rows="$(sort -t $'\t' -s -k3,3 -k5,5 <<< "${rows%$'\n'}")"
   if [ "$tsv" = 1 ]; then printf '%s\n' "$rows"; return 0; fi
   printf '%-14s %-6s %s\n' "ACCOUNT" "STATUS" "SESSION"
@@ -1258,8 +1287,189 @@ JXA
   say "for example: Take over from trip planning: ask it where it stopped, tell it to stop, then continue."
 }
 
+# Linux. The commands above are the same; what differs is below. A launcher is a .desktop file in the applications
+# menu, its icon an SVG, and python3, which Ubuntu and Debian desktops come with, reads the JSON files.
+if [ "$OS" = Linux ]; then
+  ICONS="$SHARE/claude-multi-desktop/icons"
+
+  is_claude() { [ -n "$1" ] && [ -f "$1" ] && [ -x "$1" ]; }
+  find_claude() {
+    local p
+    for p in "${CLAUDE_APP:-}" "$(command -v claude-desktop || true)" /usr/bin/claude-desktop; do
+      if is_claude "$p"; then printf '%s' "$p"; return 0; fi
+    done
+    return 1
+  }
+
+  # A space in the account's name is a dot in the file's name; an account's name cannot have a dot.
+  app_path() { printf '%s/claude-multi-desktop.%s.desktop' "$APPS_DIR" "${1// /.}"; }
+  launcher_name() { local n; n="$(basename "$1" .desktop)"; n="${n#claude-multi-desktop.}"; printf '%s' "${n//./ }"; }
+  all_launchers() { local a; for a in "$APPS_DIR"/claude-multi-desktop.*.desktop; do [ ! -e "$a" ] || printf '%s\n' "$a"; done; }
+  icon_of() { printf '%s/%s.svg' "$ICONS" "$(basename "$1" .desktop)"; }
+  make_app() { mkdir -p "$APPS_DIR" "$ICONS"; }
+  move_app() { mv "$1" "$2"; if [ -f "$(icon_of "$1")" ]; then mv "$(icon_of "$1")" "$(icon_of "$2")"; fi; }
+  drop_app() { rm -f "$1" "$(icon_of "$1")"; refresh_app "$1"; }
+  can_run() { true; }   # the applications menu does not ask for the executable bit
+  is_ours() { [ -f "$1" ] && grep -qF "$MARKER" "$1"; }
+  hand_launcher() { true; }
+  refresh_app() { if command -v update-desktop-database >/dev/null; then update-desktop-database -q "$APPS_DIR" 2>/dev/null || true; fi; }
+  clock() { date -d "@$1" "$2"; }
+
+  # The menu entry: Exec starts Claude with the account's folder and, for a separate account, its Claude Code folder.
+  exec_of() { sed -n 's/^Exec=//p' "$1" 2>/dev/null | head -1; }
+  launcher_dir_expr() {
+    local e; e="$(exec_of "$1")"; [[ "$e" == *'"--user-data-dir='*'"' ]] || return 1
+    e="${e##*\"--user-data-dir=}"; printf '%s' "${e%\"}"
+  }
+  launcher_target() {
+    local e; e="$(exec_of "$1")"; [[ "$e" == *'" "--user-data-dir='* ]] || return 1
+    e="${e%\" \"--user-data-dir=*}"; printf '%s' "${e##*\"}"
+  }
+  launcher_separate() { [[ "$(exec_of "$1")" == 'env "CLAUDE_CONFIG_DIR='* ]]; }
+  plist_get() { sed -n "s/^X-$2=//p" "$1" 2>/dev/null | head -1; }
+  write_entry() { # APP NAME STYLE COLOR CLAUDE FOLDER
+    local code; code="$(code_home_of "$6")"
+    # Characters a menu entry would need escaped; no home folder should have them.
+    [[ "$5$6$code" != *[\"\\\`\$%]* ]] || die "cannot make a menu entry for a path with a quote, backslash, dollar or percent sign: $6"
+    [ -z "$code" ] || code="env \"CLAUDE_CONFIG_DIR=$code\" "
+    cat > "$1.tmp" <<EOT
+[Desktop Entry]
+$MARKER (https://github.com/jackson-cmd/claude-multi-desktop)
+Type=Application
+Name=Claude $2
+Comment=Claude Desktop with the account $2
+Exec=$code"$5" "--user-data-dir=$6"
+Icon=$(icon_of "$1")
+Terminal=false
+Categories=Utility;Development;
+X-ClaudeMultiDesktopIcon=$3
+X-ClaudeMultiDesktopColor=$4
+EOT
+    mv "$1.tmp" "$1"
+  }
+  write_launcher() { # APP CLAUDE FOLDER-EXPRESSION
+    write_entry "$1" "$(launcher_name "$1")" "$(plist_get "$1" ClaudeMultiDesktopIcon)" "$(plist_get "$1" ClaudeMultiDesktopColor)" \
+      "$2" "${3/\$HOME/$HOME}"
+  }
+  write_plist() { write_entry "$1" "$2" "$3" "$4" "$(launcher_target "$1")" "$(launcher_dir "$1")"; } # APP NAME STYLE COLOR
+
+  start_launcher() { # APP
+    local target dir code run=(env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT -u ELECTRON_RUN_AS_NODE)
+    target="$(launcher_target "$1" || true)"; dir="$(launcher_dir "$1" || true)"; code="$(code_home_of "$dir")"
+    if [ -z "$dir" ] || ! is_claude "$target"; then die "that launcher does not work; see: claude-multi-desktop doctor"; fi
+    [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || die "there is no desktop here to open a window on; run this in your desktop session"
+    [ -z "$code" ] || run+=("CLAUDE_CONFIG_DIR=$code")
+    setsid "${run[@]}" "$target" "--user-data-dir=$dir" >/dev/null 2>&1 </dev/null &
+  }
+
+  account_pids() { # ACCOUNT-FOLDER -> PIDs of its Claude main process
+    local procs app any=""
+    procs="${PROCS_SNAPSHOT:-$(ps -axo pid=,command= 2>/dev/null || true)}"
+    for app in "$(find_claude || true)" /usr/lib/claude-desktop/claude-desktop; do
+      [ -z "$app" ] || any+="|$(re_escape "$app")|$(re_escape "$(readlink -f "$app" || true)")"
+    done
+    procs="$(grep -E -- "^ *[0-9]+ ([^ ]*sh )?(${any#|})( |\$)" <<< "$procs" | grep -vF -- ' --type=' || true)"
+    [ -n "$procs" ] || return 0
+    {
+      grep -E -- " --user-data-dir=$(re_escape "$1")( (-|claude:)|\$)" <<< "$procs" || true
+      # Claude opened the normal way has no such option.
+      if [ "$1" = "$SUPPORT/Claude" ]; then grep -vF -- ' --user-data-dir=' <<< "$procs" || true; fi
+    } | awk '{ print $1 }' | sort -un
+  }
+
+  picture_type() { # FILE -> png, jpeg or svg+xml
+    case "$(head -c 4 "$1" | od -An -tx1 | tr -d ' \n')" in
+      89504e47) printf png ;;
+      ffd8ff*) printf jpeg ;;
+      *) if head -c 1000 "$1" | tr -d '\0' | grep -q '<svg'; then printf 'svg+xml'; else return 1; fi ;;
+    esac
+  }
+  parse_icon() {
+    case "$1" in
+      letter|claude) printf '%s\t' "$1" ;;
+      "") die "--icon takes letter, claude or the path of a picture" ;;
+      *)
+        local pic="${1/#\~/$HOME}"
+        [ -f "$pic" ] || die "--icon: no such picture '$1' (or use letter or claude)"
+        picture_type "$pic" >/dev/null || die "--icon: '$1' is not a PNG, JPEG or SVG picture"
+        printf 'image\t%s' "$(readlink -f "$pic")" ;;
+    esac
+  }
+  make_icon() { # STYLE LETTER HEX OUT.svg [SRC]
+    local type="" src="${5:-}" font='font-family="Ubuntu, Cantarell, DejaVu Sans, sans-serif" font-weight="700" fill="#fff" text-anchor="middle"'
+    if [ "$1" = claude ]; then # the icon the Claude package put on this computer
+      for src in /usr/share/icons/hicolor/256x256/apps/claude-desktop.png /usr/share/icons/hicolor/128x128/apps/claude-desktop.png; do
+        [ ! -f "$src" ] || break
+      done
+    fi
+    if [ "$1" != letter ]; then type="$(picture_type "$src" 2>/dev/null)" || return 1; fi
+    {
+      printf '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024" width="256" height="256">\n'
+      case "$1" in
+        letter) printf '<rect x="100" y="100" width="824" height="824" rx="185" fill="#%s"/>\n<text x="512" y="692" font-size="500" %s>%s</text>\n' "$3" "$font" "$2" ;;
+        *)
+          printf '<image x="100" y="100" width="824" height="824" xlink:href="data:image/%s;base64,' "$type"; base64 -w0 "$src"; printf '"/>\n'
+          [ "$1" != claude ] || printf '<circle cx="776" cy="768" r="210" fill="#fff"/>\n<circle cx="776" cy="768" r="188" fill="#%s"/>\n<text x="776" y="858" font-size="250" %s>%s</text>\n' "$3" "$font" "$2" ;;
+      esac
+      printf '</svg>\n'
+    } > "$4"
+  }
+  draw_icon() { # APP NAME STYLE COLOR [PICTURE]
+    local letter; letter="$(printf '%s' "$2" | cut -c1 | tr '[:lower:]' '[:upper:]')"
+    mkdir -p "$ICONS"; rm -f "$(icon_of "$1")"
+    make_icon "$3" "$letter" "$4" "$(icon_of "$1")" "${5:-}" && return 0
+    say "note: could not read the picture for the icon, so it is a coloured letter"
+    make_icon letter "$letter" "$4" "$(icon_of "$1")"
+  }
+
+  need_python() { command -v python3 >/dev/null || die "this needs python3: sudo apt install python3"; }
+  mcp_servers() { # FROM TO
+    need_python
+    python3 -I - "$1" "$2" <<'PY'
+import json, sys
+servers = json.load(open(sys.argv[1], encoding="utf-8")).get("mcpServers") or {}
+if servers:
+    with open(sys.argv[2], "w", encoding="utf-8") as f:
+        json.dump({"mcpServers": servers}, f, indent=2, ensure_ascii=False)
+PY
+  }
+  copy_files() { tar --null -cf - -T - | tar -xpf - -C "$1"; }
+  session_rows() {
+    need_python
+    python3 -I - "$@" <<'PY'
+import json, re, sys
+for p in sys.argv[1:]:
+    try:
+        d = json.load(open(p, encoding="utf-8"))
+        print("\x1f".join([p] + [re.sub(r"[\t\n\x1f]", " ", str(d.get(k) or "")) for k in ("hostSessionId", "status", "name")]))
+    except (OSError, ValueError, AttributeError):
+        pass
+PY
+  }
+  usage_of() { # ACCOUNT-FOLDER -> "5-HOUR<TAB>WEEK<TAB>WHEN"
+    python3 -I - "$1/plan-usage-history.json" 2>/dev/null <<'PY' || printf '\t\t'
+import json, sys
+last = json.load(open(sys.argv[1], encoding="utf-8"))["samples"][-1]
+number = lambda v: "" if isinstance(v, bool) or not isinstance(v, (int, float)) else "%.0f" % v
+used, when = last.get("u") or {}, last.get("t")
+print(number(used.get("fh")), number(used.get("sd")), number(when // 1000 if isinstance(when, int) else None), sep="\t", end="")
+PY
+  }
+
+  app_version() { dpkg-query -W -f '${Version}' claude-desktop 2>/dev/null || true; }
+  staged_update() { true; }
+  find_bar() { return 1; }
+  cmd_bar() { die "the menu bar app is for macOS; on Linux your accounts are in the applications menu"; }
+  cmd_update() {
+    say "On Linux, Claude Desktop is updated with your other packages:"
+    say "  sudo apt update && sudo apt install --only-upgrade claude-desktop"
+    say "Then close your accounts with claude-multi-desktop quit --all and open them again."
+  }
+fi
+
+
 main() {
-  [ "$(uname -s)" = "Darwin" ] || die "Claude Desktop launchers need macOS"
+  case "$OS" in Darwin|Linux) ;; *) die "this script is for macOS and Linux; on Windows use claude-multi-desktop.ps1" ;; esac
   local cmd="${1:-help}"; [ $# -gt 0 ] && shift
   case "$cmd" in
     add) cmd_add "$@" ;;
