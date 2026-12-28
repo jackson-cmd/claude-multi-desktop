@@ -13,10 +13,7 @@ CLAUDE_CONFIG_DIR="$HOME/.claude-personal" claude-desktop --user-data-dir="$HOME
 sleep 25
 dpkg-query -W claude-desktop
 echo "== main processes"; mains
-echo "== CLAUDE_CONFIG_DIR"; mains | while read -r p _; do echo "$p [$(tr '\0' '\n' < "/proc/$p/environ" | grep ^CLAUDE_CONFIG_DIR)]"; done
-echo "== the variable in each main process's children"; mains | while read -r p _; do for c in $(pgrep -P "$p"); do echo "$p -> $c $(ps -o comm= -p "$c") [$(tr '\0' '\n' < "/proc/$c/environ" 2>/dev/null | grep ^CLAUDE_CONFIG_DIR)]"; done; done
-echo "== start of each main process's environ"; mains | while read -r p _; do echo "$p $(head -c 120 "/proc/$p/environ" | tr '\0' ' ')"; done
-echo "== tools a desktop has"; for t in python3 gio update-desktop-database gtk-update-icon-cache notify-send cpio xdg-open; do printf '%s ' "$t=$(command -v $t || echo none)"; done; echo
+echo "== CLAUDE_CONFIG_DIR, from memory"; mains; sudo python3 "$(dirname "$0")/env.py" $(mains | awk '{print $1}')
 echo "== folders"; ls -d ~/.config/Claude* ~/.claude* 2>&1; ls ~/.config/Claude-Work
 echo "== windows"; for w in $(xdotool search --onlyvisible --class . 2>/dev/null); do xprop -id "$w" WM_CLASS _NET_WM_PID WM_NAME 2>/dev/null | tr '\n' ' '; echo; done
 import -window root "$out/three.png"

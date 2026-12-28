@@ -32,29 +32,14 @@ $b = [Windows.Forms.SystemInformation]::VirtualScreen
 $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
 [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
 $bmp.Save((Join-Path (Resolve-Path $Out) 'three.png'))
-"== the same account again"; $n = @(Mains).Count
-Start-Process $exe -ArgumentList "--user-data-dir=`"$env:APPDATA\Claude-Work`""; Start-Sleep 8; "main processes before $n after $(@(Mains).Count)"
-Add-Type @'
-using System; using System.Collections.Generic; using System.Runtime.InteropServices;
-public static class W {
-  delegate bool P(IntPtr h, IntPtr l);
-  [DllImport("user32.dll")] static extern bool EnumWindows(P p, IntPtr l);
-  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
-  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
-  [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r);
-  public static List<string> End(uint pid) {
-    var o = new List<string>();
-    EnumWindows((h, l) => { uint q; GetWindowThreadProcessId(h, out q); if (q == pid) {
-      var c = new System.Text.StringBuilder(200); GetClassName(h, c, 200); IntPtr r, r2;
-      SendMessageTimeout(h, 0x11, IntPtr.Zero, (IntPtr)1, 2, 3000, out r); SendMessageTimeout(h, 0x16, (IntPtr)1, (IntPtr)1, 2, 3000, out r2);
-      o.Add(c + " query=" + r); } return true; }, IntPtr.Zero);
-    return o; } }
-'@
-function Gone($id, $secs) { $t = 0; while ((Get-Process -Id $id -ErrorAction SilentlyContinue) -and $t -lt $secs) { Start-Sleep 1; $t++ }; "after $t s, still there: $([bool](Get-Process -Id $id -ErrorAction SilentlyContinue))" }
-"== end-of-session message to Work"
-$w = Mains | Where-Object CommandLine -match 'Claude-Work' | Select-Object -First 1
-[W]::End([uint32]$w.ProcessId); Gone $w.ProcessId 10
-"== its helpers left: $(@(Get-CimInstance Win32_Process -Filter "Name='claude.exe'" | Where-Object CommandLine -match 'Claude-Work').Count)"
-"== Work opens again"; Start-Process $exe -ArgumentList "--user-data-dir=`"$env:APPDATA\Claude-Work`""; Start-Sleep 8
-"== left"; Mains | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }
-"== versions: $([Environment]::OSVersion.Version) ; Windows PowerShell $(powershell -NoProfile -Command '$PSVersionTable.PSVersion.ToString()')"
+"== Claude-Data"; Get-Content "$env:LOCALAPPDATA\Claude-Data\README.txt"; Get-ChildItem "$env:LOCALAPPDATA\Claude-Data" -Recurse -Depth 1 -Force | Select-Object -First 12 -ExpandProperty FullName
+"== where Cowork's service looks"
+$svc = [IO.File]::ReadAllBytes((Join-Path $pkg.InstallLocation 'app\resources\cowork-svc.exe'))
+foreach ($enc in [Text.Encoding]::ASCII, [Text.Encoding]::Unicode) { $t = $enc.GetString($svc)
+  [regex]::Matches($t, '[ -~]{0,70}(Claude-Data|vm_bundles|AppData|rootfs\.vhdx|LocalCache|user-data-dir|not under|outside)[ -~]{0,90}') | Select-Object -First 25 | ForEach-Object { $_.Value.Trim() } }
+"== an account outside AppData"
+Start-Process $exe -ArgumentList "--user-data-dir=`"$env:USERPROFILE\Claude Accounts\Claude-Out`""; Start-Sleep 12
+"seen from outside: $(Test-Path "$env:USERPROFILE\Claude Accounts\Claude-Out\Local State")"
+Start-Process $exe -ArgumentList "--user-data-dir=`"$env:LOCALAPPDATA\Claude-Data\Claude-In`""; Start-Sleep 12
+"seen from outside: $(Test-Path "$env:LOCALAPPDATA\Claude-Data\Claude-In\Local State")"
+Mains | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }
