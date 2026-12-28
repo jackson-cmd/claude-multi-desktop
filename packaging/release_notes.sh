@@ -8,6 +8,8 @@ cat <<NOTES
 
 ### Install
 
+**macOS**
+
 \`\`\`bash
 brew install jackson-cmd/tap/claude-multi-desktop
 claude-multi-desktop bar --install    # adds the menu bar app to ~/Applications
@@ -15,6 +17,24 @@ claude-multi-desktop bar --install    # adds the menu bar app to ~/Applications
 
 - **Mac installer:** \`claude-multi-desktop-$v.pkg\` below installs the menu bar app Claude Multi Desktop Bar and the command, and starts the app.
 - **Disk image:** \`claude-multi-desktop-$v.dmg\` below; drag Claude Multi Desktop Bar to Applications and double-click it.
+
+**Windows 10 and 11**, in PowerShell; then open a new terminal:
+
+\`\`\`powershell
+irm https://github.com/jackson-cmd/claude-multi-desktop/releases/download/v$v/claude-multi-desktop.ps1 -OutFile "\$env:TEMP\\claude-multi-desktop.ps1"
+powershell -ExecutionPolicy Bypass -File "\$env:TEMP\\claude-multi-desktop.ps1" install
+\`\`\`
+
+**Linux**, with Claude Desktop from [Anthropic's package](https://code.claude.com/docs/en/desktop-linux):
+
+\`\`\`bash
+mkdir -p ~/.local/bin
+curl -fsSL https://github.com/jackson-cmd/claude-multi-desktop/releases/download/v$v/claude-multi-desktop -o ~/.local/bin/claude-multi-desktop
+chmod +x ~/.local/bin/claude-multi-desktop
+\`\`\`
+
+**Any system**
+
 - **PyPI:** \`uvx claude-multi-desktop add Work\` or \`pipx install claude-multi-desktop\`
 - **Claude Code plugin:** \`/plugin marketplace add jackson-cmd/claude-multi-desktop\`, then \`/plugin install account-handoff@multi-desktop\`
 

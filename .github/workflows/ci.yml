@@ -13,9 +13,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # A change that touches only the docs, the website, the demo or Markdown files skips the two macOS jobs below,
-  # which can wait a long time for a free macOS runner; GitHub counts a job skipped this way as passed. The version
-  # and website checks run in the shellcheck job either way. If this job fails, the macOS jobs run.
+  # A change that touches only the docs, the website, the demo, Markdown files or the text of the release notes skips
+  # the two macOS jobs below, which can wait a long time for a free macOS runner; GitHub counts a job skipped this way
+  # as passed. The version and website checks run in the shellcheck job either way. If this job fails, the macOS jobs run.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -33,7 +33,7 @@ jobs:
           if [ "$EVENT" = pull_request ]; then base=HEAD^1; else base="$BEFORE"; fi
           if ! files="$(git diff --name-only "$base" HEAD)" || [ -z "$files" ]; then echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           printf '%s\n' "$files"
-          if grep -qvE '^(docs/|site/|demo/|[^/]+\.md$|\.github/[^/]+\.md$|\.github/ISSUE_TEMPLATE/)' <<< "$files"; then
+          if grep -qvE '^(docs/|site/|demo/|packaging/release_notes\.sh$|[^/]+\.md$|\.github/[^/]+\.md$|\.github/ISSUE_TEMPLATE/)' <<< "$files"; then
             echo "code=true" >> "$GITHUB_OUTPUT"
           else
             echo "code=false" >> "$GITHUB_OUTPUT"; echo "Only docs and the website changed: the macOS jobs are skipped."
