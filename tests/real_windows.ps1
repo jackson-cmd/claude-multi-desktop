@@ -43,5 +43,8 @@ $t = Tool quit --all; Check 'quit --all' (([regex]::Matches($t, '(?m)^Quit ')).C
 Check 'no window is left' (-not (Main '.')) (Tool list)
 $t = Tool doctor; Check 'doctor' ($t -match 'No problems found') $t
 Copy-Item "$env:USERPROFILE\.claude-multi-desktop\icons\*.ico" $Out
+[void](Tool install); $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + $env:Path   # what a new terminal gets
+$t = (claude-multi-desktop quit "Client A" 2>&1 | ForEach-Object { "$_" }) -join "`n"
+Check 'after install, the command works in a new terminal' ($t -match 'Not open Claude Client A') $t
 Start-Sleep 3; $dir = Folder Work; $t = Tool remove Work --delete-data --yes; Check 'remove with its data' ($dir -and -not (Test-Path $dir)) $t
 exit $script:fail

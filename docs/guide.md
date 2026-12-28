@@ -158,7 +158,7 @@ The commands, the choice between shared and separate, and the sign-in are the sa
 | | macOS | Windows | Linux |
 |---|---|---|---|
 | Your accounts appear in | `~/Applications` | the Start menu | the applications menu |
-| An account's sign-in and chats | `~/Library/Application Support/Claude-NAME` | `%LOCALAPPDATA%\Claude-Data\Claude-NAME` | `~/.config/Claude-NAME` |
+| An account's sign-in and chats | `~/Library/Application Support/Claude-NAME` | `%LOCALAPPDATA%\Claude-Data\Claude-NAME` (Windows 11) | `~/.config/Claude-NAME` |
 | A separate account's Claude Code | `~/.claude-NAME` | `%USERPROFILE%\.claude-NAME` | `~/.claude-NAME` |
 | Icon | letter, your Claude icon or a picture | letter or a picture | letter, your Claude icon or a picture |
 | Updating Claude | `update`, or one click | Claude updates itself; if it does not, run `quit --all` first | your package manager, then open the accounts again |
@@ -173,6 +173,7 @@ Good to know:
 - **Signing in** works as [described below](#signing-in): type the code from your phone. A link clicked on the computer goes to the account Claude opens the normal way.
 - **Open windows look alike.** They all show the normal Claude icon, and the taskbar or dock can group them under one icon.
 - **Closing a window does not quit that account on Windows.** Claude stays in the notification area. `claude-multi-desktop quit NAME` ends it.
+- **On Windows 10, uninstalling Claude deletes every account's sign-in and chats.** Windows 10 keeps them inside Claude's app package, under `%LOCALAPPDATA%\Packages`; `list` shows where. On Windows 11 they stay in `Claude-Data`.
 - **On Windows, add accounts from your own terminal,** not from a Claude Code session in Claude Desktop. Windows would hide the new shortcut from the Start menu, so the command stops and says so.
 
 ## Commands

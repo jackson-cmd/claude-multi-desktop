@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $Version = '0.2.0'
 
 $Home_ = $env:USERPROFILE
-$Data = Join-Path $env:LOCALAPPDATA 'Claude-Data'      # Claude's own data folder; uninstalling Claude leaves it alone
+$Data = Join-Path $env:LOCALAPPDATA 'Claude-Data'      # Claude's own data folder; see Get-Folder for Windows 10
 $Own = Join-Path $Home_ '.claude-multi-desktop'        # this script's copy for the shortcuts, the icons, the list of accounts
 $List = Join-Path $Own 'accounts.json'
 $Shortcuts = if ($env:CMD_APPS_DIR) { $env:CMD_APPS_DIR } else { [Environment]::GetFolderPath('Programs') }
@@ -62,7 +62,7 @@ Usage:
   claude-multi-desktop install      Make the command claude-multi-desktop work in every new terminal
   claude-multi-desktop version | help
 
-Each new account keeps its sign-in and chats in %LOCALAPPDATA%\Claude-Data\Claude-NAME. Claude Code in every account
+Each new account keeps its sign-in and chats in a folder Claude-NAME, which "list" shows. Claude Code in every account
 reads the same .claude folder in your user folder, so skills, CLAUDE.md, memory and MCP servers are shared and sessions
 in different accounts can message each other. An account you make separate has all of that to itself, in .claude-NAME.
 
@@ -118,7 +118,7 @@ function Get-Folder($account) { # where the account's data is
   if (-not $account.folder) { $places += Join-Path $cache 'Roaming\Claude' }
   foreach ($d in $places) { if (Test-Path -LiteralPath (Join-Path $d 'Local State')) { return $d } }
   foreach ($d in $places) { if (Test-Path -LiteralPath $d) { return $d } }
-  $places[0]
+  if ($p -and [Environment]::OSVersion.Version.Build -lt 22000) { $places[1] } else { $places[0] }   # where Claude is going to put it
 }
 function Get-Argument($account) { if ($account.folder) { '--user-data-dir="{0}"' -f (Join-Path $Data $account.folder) } }
 

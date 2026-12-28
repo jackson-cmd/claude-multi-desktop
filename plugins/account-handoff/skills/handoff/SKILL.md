@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Hand a task, a question or a summary to a Claude Code session running in another Claude Desktop account on this Mac (accounts opened with claude-multi-desktop), and relay its reply. Use when the user asks to send work to, ask, or check on a session in another account, for example "ask the session in my Work account to run the tests", "send this plan to my personal account's session", or "which sessions are running in my other accounts". Refuses to move work to another account because an account has reached a usage or rate limit.
+description: Hand a task, a question or a summary to a Claude Code session running in another Claude Desktop account on this computer (accounts opened with claude-multi-desktop), and relay its reply. Use when the user asks to send work to, ask, or check on a session in another account, for example "ask the session in my Work account to run the tests", "send this plan to my personal account's session", or "which sessions are running in my other accounts". Refuses to move work to another account because an account has reached a usage or rate limit.
 argument-hint: "[session or account] [what to hand over]"
 ---
 

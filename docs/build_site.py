@@ -64,13 +64,14 @@ def footer(prefix):
             '  <div class="cols">\n'
             "    <div>\n"
             "      <p><strong>claude-multi-desktop</strong></p>\n"
-            "      <p>Several Claude Desktop accounts side by side on one Mac. Free and open source under the MIT "
+            "      <p>Several Claude Desktop accounts side by side on macOS, Windows and Linux. Free and open source under the MIT "
             "license.</p>\n"
             "    </div>\n"
             "    <div>\n"
             "      <p><strong>Learn</strong></p>\n"
             f'      <p><a href="{prefix}manual.html">Manual</a><br><a href="{REPO}/blob/main/docs/guide.md">Full guide</a>'
             f'<br><a href="{prefix}guides/two-claude-accounts-on-mac.html">Two accounts on a Mac</a>'
+            f'<br><a href="{prefix}guides/two-claude-accounts-on-windows-and-linux.html">Two accounts on Windows or Linux</a>'
             f'<br><a href="{prefix}guides/claude-code-sessions-across-accounts.html">Sessions across accounts</a></p>\n'
             "    </div>\n"
             "    <div>\n"

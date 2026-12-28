@@ -6,8 +6,6 @@ on:
   workflow_dispatch:
   pull_request:
     paths: [claude-multi-desktop, claude-multi-desktop.ps1, 'tests/real_*', tests/claude_env.py, .github/workflows/real-app.yml]
-  push:
-    branches: [feat/linux-windows]
 
 permissions:
   contents: read

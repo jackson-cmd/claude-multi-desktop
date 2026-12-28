@@ -1,7 +1,7 @@
 {
   "name": "account-handoff",
   "version": "0.2.0",
-  "description": "Hand a task or a question to a Claude Code session running in another Claude Desktop account on this Mac, and relay its reply",
+  "description": "Hand a task or a question to a Claude Code session running in another Claude Desktop account on this computer, and relay its reply",
   "author": {
     "name": "claude-multi-desktop contributors",
     "url": "https://github.com/jackson-cmd/claude-multi-desktop"
@@ -14,7 +14,9 @@
     "multiple-accounts",
     "sessions",
     "handoff",
-    "macos"
+    "macos",
+    "windows",
+    "linux"
   ],
   "icon": ".claude-plugin/icon.png"
 }
