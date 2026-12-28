@@ -112,9 +112,13 @@ Several free tools run more than one Claude Desktop account. They make different
 
 Run `claude-multi-desktop add Work`, open **Claude Work** and log in with the second account's email address. Open the emailed link on your phone and type the code it shows into the Claude Work window. Your first account keeps working in its own window, and both stay open side by side.
 
-### Does it work on Windows and Linux?
+### How do I run two Claude Desktop accounts on Windows?
 
-Yes. Windows 10 and 11, and Linux from Ubuntu 22.04 on, run the same commands, with the accounts in the Start menu or the applications menu. The menu bar app, live usage and one-click updates are for macOS only. [What is different](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#windows-and-linux)
+Run the [install lines](#quick-start) in PowerShell, open a new terminal and run `claude-multi-desktop add Work`. Claude Work is then in the Start menu and opens in its own window with its own sign-in. It works on Windows 10 and 11. The menu bar app, live usage and one-click updates are for macOS only. [Step by step](https://jackson-cmd.github.io/claude-multi-desktop/guides/two-claude-accounts-on-windows.html)
+
+### How do I run two Claude Desktop accounts on Linux?
+
+Run the [install lines](#quick-start) in a terminal, then `claude-multi-desktop add Work`. Claude Work is then in the applications menu and opens in its own window with its own sign-in. It is tested on Ubuntu 22.04 and 24.04 with Claude Desktop from Anthropic's package. The menu bar app, live usage and one-click updates are for macOS only. [Step by step](https://jackson-cmd.github.io/claude-multi-desktop/guides/two-claude-accounts-on-linux.html)
 
 ### Why does opening Claude a second time just bring the same window back?
 

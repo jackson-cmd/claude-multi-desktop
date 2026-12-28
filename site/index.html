@@ -41,8 +41,10 @@
   "mainEntity": [
     {"@type": "Question", "name": "How do I use two Claude accounts at the same time?",
      "acceptedAnswer": {"@type": "Answer", "text": "Run claude-multi-desktop add Work, open Claude Work and log in with the second account's email address. Open the emailed link on your phone and type the code it shows into the Claude Work window. Your first account keeps working in its own window, and both stay open side by side."}},
-    {"@type": "Question", "name": "Does it work on Windows and Linux?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Yes. Windows 10 and 11, and Linux from Ubuntu 22.04 on, run the same commands, with the accounts in the Start menu or the applications menu. The menu bar app, live usage and one-click updates are for macOS only."}},
+    {"@type": "Question", "name": "How do I run two Claude Desktop accounts on Windows?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Run the two install lines in PowerShell, open a new terminal and run claude-multi-desktop add Work. Claude Work is then in the Start menu and opens in its own window with its own sign-in. It works on Windows 10 and 11. The menu bar app, live usage and one-click updates are for macOS only."}},
+    {"@type": "Question", "name": "How do I run two Claude Desktop accounts on Linux?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Run the install lines in a terminal, then claude-multi-desktop add Work. Claude Work is then in the applications menu and opens in its own window with its own sign-in. It is tested on Ubuntu 22.04 and 24.04 with Claude Desktop from Anthropic's package. The menu bar app, live usage and one-click updates are for macOS only."}},
     {"@type": "Question", "name": "Why does opening Claude a second time just bring the same window back?",
      "acceptedAnswer": {"@type": "Answer", "text": "Claude Desktop allows one running copy per data folder. A launcher from claude-multi-desktop starts Claude with a different data folder, so a second, independent window opens."}},
     {"@type": "Question", "name": "Do my Claude Code skills, CLAUDE.md and MCP servers work in every account?",
@@ -191,7 +193,7 @@ powershell -ExecutionPolicy Bypass -File "$env:TEMP\claude-multi-desktop.ps1" in
 curl -fsSL https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop -o ~/.local/bin/claude-multi-desktop
 chmod +x ~/.local/bin/claude-multi-desktop</code></pre>
 
-  <p>On both, <code>claude-multi-desktop add Work</code> then puts <em>Claude Work</em> in your menu. The <a href="guides/two-claude-accounts-on-windows-and-linux.html">guide for Windows and Linux</a> goes on from here.</p>
+  <p>On both, <code>claude-multi-desktop add Work</code> then puts <em>Claude Work</em> in your menu. Step by step: <a href="guides/two-claude-accounts-on-windows.html">Windows</a>, <a href="guides/two-claude-accounts-on-linux.html">Linux</a>.</p>
 
   <h3 id="macos">macOS</h3>
   <p>The <a href="manual.html">manual</a> takes you from here to your second account, step by step.</p>
@@ -269,11 +271,15 @@ cd claude-multi-desktop
   <h2 id="faq">Questions</h2>
   <details class="faq">
     <summary>How do I use two Claude accounts at the same time?</summary>
-    <p>Run <code>claude-multi-desktop add Work</code>, open <em>Claude Work</em> and log in with the second account's email address. Open the emailed link on your phone and type the code it shows into the Claude Work window. Your first account keeps working in its own window. Step by step: <a href="guides/two-claude-accounts-on-mac.html">on a Mac</a>, <a href="guides/two-claude-accounts-on-windows-and-linux.html">on Windows and Linux</a>.</p>
+    <p>Run <code>claude-multi-desktop add Work</code>, open <em>Claude Work</em> and log in with the second account's email address. Open the emailed link on your phone and type the code it shows into the Claude Work window. Your first account keeps working in its own window. Step by step: <a href="guides/two-claude-accounts-on-mac.html">on a Mac</a>, <a href="guides/two-claude-accounts-on-windows.html">on Windows</a>, <a href="guides/two-claude-accounts-on-linux.html">on Linux</a>.</p>
   </details>
   <details class="faq">
-    <summary>Does it work on Windows and Linux?</summary>
-    <p>Yes. Windows 10 and 11, and Linux from Ubuntu 22.04 on, run the same commands. The menu bar app, live usage and one-click updates are for macOS only. <a href="guides/two-claude-accounts-on-windows-and-linux.html#differences">What is different</a>.</p>
+    <summary>How do I run two Claude Desktop accounts on Windows?</summary>
+    <p>Run the <a href="#windows">install lines</a> in PowerShell, open a new terminal and run <code>claude-multi-desktop add Work</code>. Claude Work is then in the Start menu and opens in its own window with its own sign-in. It works on Windows 10 and 11. The menu bar app, live usage and one-click updates are for macOS only. <a href="guides/two-claude-accounts-on-windows.html">Step by step</a>.</p>
+  </details>
+  <details class="faq">
+    <summary>How do I run two Claude Desktop accounts on Linux?</summary>
+    <p>Run the <a href="#linux">install lines</a> in a terminal, then <code>claude-multi-desktop add Work</code>. Claude Work is then in the applications menu and opens in its own window with its own sign-in. It is tested on Ubuntu 22.04 and 24.04 with Claude Desktop from Anthropic's package. The menu bar app, live usage and one-click updates are for macOS only. <a href="guides/two-claude-accounts-on-linux.html">Step by step</a>.</p>
   </details>
   <details class="faq">
     <summary>Why does opening Claude a second time just bring the same window back?</summary>
@@ -339,7 +345,7 @@ cd claude-multi-desktop
     </div>
     <div>
       <p><strong>Learn</strong></p>
-      <p><a href="manual.html">Manual</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md">Full guide</a><br><a href="guides/two-claude-accounts-on-mac.html">Two accounts on a Mac</a><br><a href="guides/two-claude-accounts-on-windows-and-linux.html">Two accounts on Windows or Linux</a><br><a href="guides/claude-code-sessions-across-accounts.html">Sessions across accounts</a></p>
+      <p><a href="manual.html">Manual</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md">Full guide</a><br><a href="guides/two-claude-accounts-on-mac.html">Two accounts on a Mac</a><br><a href="guides/two-claude-accounts-on-windows.html">Two accounts on Windows</a><br><a href="guides/two-claude-accounts-on-linux.html">Two accounts on Linux</a><br><a href="guides/claude-code-sessions-across-accounts.html">Sessions across accounts</a></p>
     </div>
     <div>
       <p><strong>Project</strong></p>

@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How to use two Claude accounts at the same time on Windows or Linux | claude-multi-desktop</title>
-<meta name="description" content="Step by step: open a work and a personal Claude Desktop account side by side on Windows 10, Windows 11 or Linux, each with its own sign-in, using a free open-source script.">
-<link rel="canonical" href="https://jackson-cmd.github.io/claude-multi-desktop/guides/two-claude-accounts-on-windows-and-linux.html">
+<title>How to run two Claude Desktop accounts at once on Linux | claude-multi-desktop</title>
+<meta name="description" content="Step by step: run two or more Claude Desktop accounts side by side on Ubuntu, Debian and other Linux desktops, each with its own sign-in and menu entry. Free, open-source bash script.">
+<link rel="canonical" href="https://jackson-cmd.github.io/claude-multi-desktop/guides/two-claude-accounts-on-linux.html">
 <link rel="stylesheet" href="../style.css">
 <meta property="og:type" content="article">
-<meta property="og:title" content="How to use two Claude accounts at the same time on Windows or Linux">
-<meta property="og:description" content="Open a work and a personal Claude Desktop account side by side on Windows or Linux, each with its own sign-in.">
-<meta property="og:url" content="https://jackson-cmd.github.io/claude-multi-desktop/guides/two-claude-accounts-on-windows-and-linux.html">
+<meta property="og:title" content="How to run two Claude Desktop accounts at once on Linux">
+<meta property="og:description" content="Run a work and a personal Claude Desktop account side by side on Linux, each with its own sign-in and menu entry.">
+<meta property="og:url" content="https://jackson-cmd.github.io/claude-multi-desktop/guides/two-claude-accounts-on-linux.html">
 <meta property="og:image" content="https://jackson-cmd.github.io/claude-multi-desktop/assets/social.png">
 <meta property="og:image:width" content="2560">
 <meta property="og:image:height" content="1280">
@@ -20,9 +20,9 @@
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
-  "headline": "How to use two Claude accounts at the same time on Windows or Linux",
-  "description": "Open a work and a personal Claude Desktop account side by side on Windows or Linux, each with its own sign-in.",
-  "url": "https://jackson-cmd.github.io/claude-multi-desktop/guides/two-claude-accounts-on-windows-and-linux.html",
+  "headline": "How to run two Claude Desktop accounts at once on Linux",
+  "description": "Run a work and a personal Claude Desktop account side by side on Linux, each with its own sign-in and menu entry.",
+  "url": "https://jackson-cmd.github.io/claude-multi-desktop/guides/two-claude-accounts-on-linux.html",
   "about": "Claude Desktop multiple accounts",
   "proficiencyLevel": "Beginner",
   "image": "https://jackson-cmd.github.io/claude-multi-desktop/assets/social.png"
@@ -50,23 +50,19 @@
 </header>
 <!-- /site-header -->
 <main class="article alone">
-  <h1>How to use two Claude accounts at the same time on Windows or Linux</h1>
-  <p class="lead">Claude Desktop signs in to one account at a time, and opening it again only brings the same window forward. Here is how to keep a work account and a personal account open side by side. On a Mac, see <a href="two-claude-accounts-on-mac.html">the guide for macOS</a>.</p>
+  <h1>How to run two Claude Desktop accounts at once on Linux</h1>
+  <p class="lead">Claude Desktop for Linux signs in to one account at a time, and opening it again only brings the same window forward. Here is how to keep a work account and a personal account open side by side. Other systems: <a href="two-claude-accounts-on-windows.html">Windows</a>, <a href="two-claude-accounts-on-mac.html">macOS</a>.</p>
 
   <h2 id="install">Step 1: install it</h2>
-  <p>You need Claude Desktop: on Windows from <a href="https://claude.ai/download">claude.ai/download</a>, on Linux from <a href="https://code.claude.com/docs/en/desktop-linux">Anthropic's package</a>.</p>
-  <p><strong>Windows 10 and 11.</strong> Run these two lines in PowerShell, then open a new terminal:</p>
-<pre><code>irm https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.ps1 -OutFile "$env:TEMP\claude-multi-desktop.ps1"
-powershell -ExecutionPolicy Bypass -File "$env:TEMP\claude-multi-desktop.ps1" install</code></pre>
-  <p><strong>Linux.</strong> If the command is not found afterwards, log out and in again:</p>
+  <p>You need Claude Desktop from <a href="https://code.claude.com/docs/en/desktop-linux">Anthropic's package</a>, and <code>python3</code>, which Ubuntu and Debian desktops come with.</p>
 <pre><code>mkdir -p ~/.local/bin
 curl -fsSL https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop -o ~/.local/bin/claude-multi-desktop
 chmod +x ~/.local/bin/claude-multi-desktop</code></pre>
-  <p>Each is one script, and you can read all of it before you run it. With Python tools, <code>pipx install claude-multi-desktop</code> works too.</p>
+  <p>If the command is not found afterwards, log out and in again. It is one bash script, and you can read all of it before you run it. <code>pipx install claude-multi-desktop</code> works too.</p>
 
   <h2 id="add">Step 2: add your second account</h2>
 <pre><code>claude-multi-desktop add Work</code></pre>
-  <p><em>Claude Work</em> is now in the Start menu on Windows, or in the applications menu on Linux. It has an icon with the first letter of its name. Add <code>--color HEX</code> or <code>--icon PICTURE</code> for another look. On Windows, run this in your own terminal, not in a Claude Code session inside Claude Desktop.</p>
+  <p><em>Claude Work</em> is now in the applications menu, with the first letter of its name as its icon. Add <code>--color HEX</code> or <code>--icon PICTURE</code> for another look, or <code>--icon claude</code> for your own Claude icon with a coloured letter.</p>
 
   <h2 id="sign-in">Step 3: open it and sign in</h2>
   <p>Click <em>Claude Work</em>, or run <code>claude-multi-desktop open Work</code>. A second Claude window opens with no account.</p>
@@ -77,11 +73,16 @@ chmod +x ~/.local/bin/claude-multi-desktop</code></pre>
   <p><em>Claude Main</em> always opens the account you were already using, also while others are open.</p>
 
   <h2 id="check">Step 5: check what is open</h2>
-<pre><code>&gt; claude-multi-desktop list
+<pre><code>$ claude-multi-desktop list
 ACCOUNT                STATE  FOLDER
-Claude Main            open   ~\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc
-Claude Work            open   ~\AppData\Local\Claude-Data\Claude-Work</code></pre>
-  <p>This is Windows 11. Windows 10 keeps the folders inside Claude's app package, so uninstalling Claude there deletes them. On Linux the folders are <code>~/.config/Claude</code> and <code>~/.config/Claude-Work</code>.</p>
+Claude Main            open   ~/.config/Claude
+Claude Work            open   ~/.config/Claude-Work</code></pre>
+  <p>The dock can group all Claude windows under one icon. <code>claude-multi-desktop quit Work</code> quits one account.</p>
+
+  <h2 id="how">How it works, and how to do it by hand</h2>
+  <p>Claude Desktop lets one copy run per data folder. With another folder, a second copy opens and signs in on its own:</p>
+<pre><code>claude-desktop --user-data-dir="$HOME/.config/Claude-Work"</code></pre>
+  <p><code>claude-multi-desktop add</code> puts that command in a <code>.desktop</code> file with an icon, so the account is in your menu. Nothing in Claude is changed or copied.</p>
 
   <h2 id="shared-or-separate">Share Claude Code, or keep an account separate</h2>
   <p>Every account reads the same <code>.claude</code> folder in your home folder, so your skills, <code>CLAUDE.md</code>, memory and MCP servers are the same everywhere. To give one account its own, quit it and make it separate:</p>
@@ -89,13 +90,11 @@ Claude Work            open   ~\AppData\Local\Claude-Data\Claude-Work</code></pr
 claude-multi-desktop separate Work   # "share Work" goes back</code></pre>
   <p>It starts with a copy of your setup. <a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate">What separate means</a></p>
 
-  <h2 id="differences">What is different from the Mac version</h2>
-  <ul>
-    <li>There is no menu bar app, so no live usage, usage limits or one-click updates. <code>claude-multi-desktop status</code> shows the usage Claude last recorded.</li>
-    <li>Closing a window on Windows keeps that account running in the notification area. <code>claude-multi-desktop quit Work</code> ends it.</li>
-    <li>If a Claude update does not install, run <code>claude-multi-desktop quit --all</code> first.</li>
-  </ul>
-  <p>It is tested with the real Claude Desktop on Ubuntu 22.04 and 24.04 and on Windows Server 2022 and 2025: opening, quitting, separating and removing accounts. Those tests do not sign in, so messages between sessions in different accounts, and Cowork in an added account, are not covered yet. If something does not work, please <a href="https://github.com/jackson-cmd/claude-multi-desktop/issues">report it</a>.</p>
+  <h2 id="updates">When Claude updates</h2>
+  <p>Update Claude with your package manager, then quit and open the accounts again. The menu bar app with live usage and one-click updates is for macOS only; <code>claude-multi-desktop status</code> shows the usage Claude last recorded.</p>
+
+  <h2 id="tested">What has been tested</h2>
+  <p>It is tested with the real Claude Desktop on Ubuntu 22.04 and 24.04, on x86 and ARM: opening three accounts at once, quitting, separating and removing them. Those tests do not sign in, so messages between sessions in different accounts, and Cowork in an added account, are not covered yet. If something does not work, please <a href="https://github.com/jackson-cmd/claude-multi-desktop/issues">report it</a>.</p>
 
   <h2 id="remove">Remove an account</h2>
 <pre><code>claude-multi-desktop remove Work                # keep its sign-in and chats
@@ -111,7 +110,7 @@ claude-multi-desktop remove Work --delete-data  # delete its folder too</code></
     </div>
     <div>
       <p><strong>Learn</strong></p>
-      <p><a href="../manual.html">Manual</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md">Full guide</a><br><a href="../guides/two-claude-accounts-on-mac.html">Two accounts on a Mac</a><br><a href="../guides/two-claude-accounts-on-windows-and-linux.html">Two accounts on Windows or Linux</a><br><a href="../guides/claude-code-sessions-across-accounts.html">Sessions across accounts</a></p>
+      <p><a href="../manual.html">Manual</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md">Full guide</a><br><a href="../guides/two-claude-accounts-on-mac.html">Two accounts on a Mac</a><br><a href="../guides/two-claude-accounts-on-windows.html">Two accounts on Windows</a><br><a href="../guides/two-claude-accounts-on-linux.html">Two accounts on Linux</a><br><a href="../guides/claude-code-sessions-across-accounts.html">Sessions across accounts</a></p>
     </div>
     <div>
       <p><strong>Project</strong></p>
