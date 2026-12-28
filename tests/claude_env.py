@@ -1,4 +1,6 @@
-"""Print the CLAUDE_CONFIG_DIR a running process was started with, or "none": claude_env.py PID (as root on Linux)."""
+"""Print the CLAUDE_CONFIG_DIR a running process was started with, or "none": claude_env.py PID (as root on Linux).
+
+On Linux it prints every value it finds, one per line: next to the real one there can be pieces of it."""
 import re
 import sys
 
@@ -20,4 +22,4 @@ else:  # Chromium writes its title over /proc/PID/environ, so look for the varia
             except (OSError, ValueError, OverflowError):
                 continue
             found |= {x.decode() for x in re.findall(rb"CLAUDE_CONFIG_DIR=([\x21-\x7e]{1,200})", data)}
-    print(" ".join(sorted(found)) or "none")
+    print("\n".join(sorted(found)) or "none")

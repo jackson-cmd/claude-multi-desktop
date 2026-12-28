@@ -213,14 +213,17 @@ function Select-Running($running, $account) {
 }
 function Test-Open($account) { (Select-Running (Get-Running) $account).Count -gt 0 }
 
+function Set-Env($name, $value) { # no value removes it; [Environment]::SetEnvironmentVariable would leave an empty one behind in PowerShell 7
+  if ($value) { Set-Item -LiteralPath "env:$name" $value } else { Remove-Item -LiteralPath "env:$name" -ErrorAction SilentlyContinue }
+}
 function Start-Account($account) {
   $exe = Require-Claude; $code = Get-CodeHome $account
   # The new window gets this process's variables: the account's Claude Code folder, and nothing that marks a Claude Code session.
   $set = @{ CLAUDE_CONFIG_DIR = $(if ($code) { $code } else { $env:CLAUDE_CONFIG_DIR }); CLAUDECODE = $null; CLAUDE_CODE_ENTRYPOINT = $null; ELECTRON_RUN_AS_NODE = $null }
   $before = @{}
-  foreach ($k in $set.Keys) { $before[$k] = [Environment]::GetEnvironmentVariable($k); [Environment]::SetEnvironmentVariable($k, $set[$k]) }
+  foreach ($k in $set.Keys) { $before[$k] = [Environment]::GetEnvironmentVariable($k); Set-Env $k $set[$k] }
   try { $a = Get-Argument $account; if ($a) { Start-Process -FilePath $exe -ArgumentList $a } else { Start-Process -FilePath $exe } }
-  finally { foreach ($k in $before.Keys) { [Environment]::SetEnvironmentVariable($k, $before[$k]) } }
+  finally { foreach ($k in $before.Keys) { Set-Env $k $before[$k] } }
 }
 
 function Stop-Gently($ids) { # what Windows tells a program when you sign out: save your work and end. Closing the window would only hide Claude.
