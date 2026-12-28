@@ -14,12 +14,13 @@ The pictures show example accounts called Work, Personal and Main; yours carry t
 6. [Switch between accounts](#switch-between-accounts)
 7. [Read the usage in the menu bar](#read-the-usage-in-the-menu-bar)
 8. [Hand work to a session in another account](#hand-work-to-a-session-in-another-account)
-9. [Get a warning before an account runs out](#get-a-warning-before-an-account-runs-out)
-10. [Update Claude for every account](#update-claude-for-every-account)
-11. [Keep the app up to date](#keep-the-app-up-to-date)
-12. [Rename, reorder, restyle or remove an account](#rename-reorder-restyle-or-remove-an-account)
-13. [Uninstall](#uninstall)
-14. [If something goes wrong](#if-something-goes-wrong)
+9. [Keep an account separate](#keep-an-account-separate)
+10. [Get a warning before an account runs out](#get-a-warning-before-an-account-runs-out)
+11. [Update Claude for every account](#update-claude-for-every-account)
+12. [Keep the app up to date](#keep-the-app-up-to-date)
+13. [Rename, reorder, restyle or remove an account](#rename-reorder-restyle-or-remove-an-account)
+14. [Uninstall](#uninstall)
+15. [If something goes wrong](#if-something-goes-wrong)
 
 ## Before you start
 
@@ -118,7 +119,7 @@ The figures come from what Claude Desktop last saved, which can be hours old. Fo
 
 ## Hand work to a session in another account
 
-Claude Code sessions in different accounts can message each other, because every account shares one Claude Code setup. A session's name, its title in the Claude sidebar, is its address. Rename a session in the sidebar to give it a short name.
+Claude Code sessions in different accounts can message each other, because the accounts share one Claude Code setup. (To keep one apart, see [Keep an account separate](#keep-an-account-separate).) A session's name, its title in the Claude sidebar, is its address. Rename a session in the sidebar to give it a short name.
 
 To let a session in one account take over the work of a session in another:
 
@@ -135,6 +136,21 @@ To let a session in one account take over the work of a session in another:
 ![The Work session answers and stops; the Personal session gets the reply and carries on with the footer](../site/assets/manual/take-over.png)
 
 Both sessions have to be running in their windows. Other requests work the same way, such as *Send release notes the plan above* or *List the other Claude sessions running on this Mac*. In Terminal, `claude-multi-desktop peers` lists the running sessions with their accounts.
+
+## Keep an account separate
+
+The accounts share Claude Code's sessions, memory, skills and `CLAUDE.md`. To give one account its own, for example so that work data stays in the work account:
+
+1. Open **Settings…**, then **Accounts**, and select the account.
+2. Under *Claude Code*, tick **Keep sessions and setup separate from my other accounts**.
+
+![Settings, Accounts pane: Claude Work selected, with Keep sessions and setup separate from my other accounts ticked](../site/assets/manual/keep-separate.png)
+
+3. Choose whether it starts with a copy of your setup, then click **Make Separate**. If the account is open, it quits and opens again.
+
+![Claude Work now reads its own ~/.claude-work, and the other accounts share ~/.claude](../site/assets/manual/separate-accounts.png)
+
+Its earlier sessions are still there. Sessions in other accounts no longer list or message them. Untick the box to share again.
 
 ## Get a warning before an account runs out
 
@@ -180,7 +196,7 @@ Open **Settings…**, then **Accounts**, and select the account.
 - **Rename** gives the launcher a new name. Its sign-in and chats stay.
 - **Drag** an account up or down in the list to change its place in the menu and in the menu bar, and so its ⌘ number. Right-click it for **Move Up** and **Move Down**.
 - *Icon* changes the style, the colour or the picture.
-- **Remove Account…** deletes the launcher. Tick **Also delete its sign-in and chats on this Mac** to delete the account's folder too; leave it unticked to keep them, and **Make a Launcher…** brings the account back later. Claude Code sessions are never deleted, because every account shares them.
+- **Remove Account…** deletes the launcher. Tick **Also delete its sign-in and chats on this Mac** to delete the account's folder too; leave it unticked to keep them, and **Make a Launcher…** brings the account back later. Claude Code sessions in the shared `~/.claude` are never deleted; an account you kept separate has its own, and the tick deletes those too.
 
 **Logged in to the wrong account?** Remove the account with **Also delete its sign-in and chats on this Mac** ticked, then add it again and log in with the right email.
 

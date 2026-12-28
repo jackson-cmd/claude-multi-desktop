@@ -2,16 +2,17 @@
 
 The [README](../README.md) has the short version: quick start, what is different, other tools and the FAQ. The [manual](manual.md) walks through everyday use step by step, with pictures. This page has everything else.
 
-**On this page:** [What it does](#what-it-does) · [Menu bar](#menu-bar) · [Sessions across accounts](#sessions-talk-across-accounts) · [What is shared](#what-is-shared-and-what-is-not) · [Commands](#commands) · [Install](#install) · [Sign-in and updates](#sign-in-and-updates) · [Icons and names](#icons-and-names) · [How it works](#how-it-works) · [Who it is for](#who-it-is-for)
+**On this page:** [What it does](#what-it-does) · [Menu bar](#menu-bar) · [Sessions across accounts](#sessions-talk-across-accounts) · [What is shared](#what-is-shared-and-what-is-not) · [Keep an account separate](#keep-an-account-separate) · [Commands](#commands) · [Install](#install) · [Sign-in and updates](#sign-in-and-updates) · [Icons and names](#icons-and-names) · [How it works](#how-it-works) · [Who it is for](#who-it-is-for)
 
 ## What it does
 
-Other tools keep every account fully separate, Claude Code setup included. This one keeps the sign-ins separate and lets the accounts share the rest.
+Other tools keep every account fully separate, Claude Code setup included. Here the sign-ins are always separate, and you choose for each account whether its Claude Code is shared or [separate](#keep-an-account-separate).
 
 | Problem | Without it | With claude-multi-desktop |
 |---|---|---|
 | Only one account at a time | Opening Claude again brings the same window back, so you sign out and in to switch accounts | Each account gets its own launcher and window, and all of them stay signed in |
 | Setup copied by hand | Skills, `CLAUDE.md`, memory and MCP servers set up in one account are missing in the other | Every account reads the same `~/.claude`, so you set things up once ([what is shared](#what-is-shared-and-what-is-not)) |
+| Work data in every account | Memory and `CLAUDE.md` either mix, or you set each account up by hand | One checkbox gives an account its own Claude Code, from a copy of your setup ([how](#keep-an-account-separate)) |
 | Copy and paste between accounts | A session in one account cannot reach a session in another | Sessions see each other and message across accounts ([how](#sessions-talk-across-accounts)) |
 | Claude does not update | Claude downloads an update, but its installer gives up ("App Still Running") while another account's window is open | `claude-multi-desktop update`, or one click in the [menu bar](#menu-bar), quits every account, installs the update and reopens the accounts |
 | Usage you cannot see | Each account's limits are in its own settings window, and the figures Claude saves on disk can be a day old | The menu bar shows every account's 5-hour and weekly usage, live, with reset times |
@@ -83,7 +84,7 @@ The keychain question comes back only when a release changes the helper itself, 
 
 ## Sessions talk across accounts
 
-Every account records its running Claude Code sessions in the same place, so a session in one account can see the sessions in another and send one a message with Claude Code's built-in `ListAgents` and `SendMessage` tools. This works in the **Code** tab of Claude Desktop (tested with Claude Code 2.1).
+Every account that is not [kept separate](#keep-an-account-separate) records its running Claude Code sessions in the same place, so a session in one account can see the sessions in another and send one a message with Claude Code's built-in `ListAgents` and `SendMessage` tools. This works in the **Code** tab of Claude Desktop (tested with Claude Code 2.1).
 
 ### A session's name is its address
 
@@ -115,6 +116,8 @@ A side project started in the wrong account's window moves to the right account 
 
 ## What is shared and what is not
 
+This is the default. An account you [keep separate](#keep-an-account-separate) has its own version of everything in the right-hand column.
+
 | | Separate in each account | Shared by every account |
 |---|:---:|:---:|
 | Sign-in, plan, chats and projects | ✓ | |
@@ -126,7 +129,27 @@ A side project started in the wrong account's window moves to the right account 
 
 Claude Desktop keeps each account in its own folder under `~/Library/Application Support/` (`Claude` for your first account, `Claude-Work`, `Claude-Personal`, …). Claude Code keeps its setup in `~/.claude` (and `~/.claude.json`), and the launchers leave both alone, so every account uses the same ones.
 
-**Shared means shared.** Memory or `CLAUDE.md` text written in one account is visible to the others. If work data must stay inside the work account, use a tool that isolates Claude Code too (see [Other tools](../README.md#other-tools)).
+**Shared means shared.** Memory or `CLAUDE.md` text written in one account is visible to the others. If work data must stay inside the work account, keep that account separate.
+
+### Keep an account separate
+
+Open **Settings → Accounts**, select the account and tick **Keep sessions and setup separate from my other accounts**. If the account is open, it quits and opens again, which stops its running Claude Code sessions. In Terminal, quit the account and run `claude-multi-desktop separate Work`.
+
+Everything in the right-hand column of the table above is then the account's own, in `~/.claude-work`:
+
+- **Setup.** It starts with a copy of your skills, commands, agents, hooks, plugins, `CLAUDE.md`, memory, `settings.json` and the MCP servers you added for every project. Untick the copy, or add `--empty`, to start with nothing. After that, a change in one place does not reach the other.
+- **Sessions.** The account's own sessions and scheduled tasks are copied, so they open as before. The originals stay in `~/.claude`; delete them there if other accounts must not be able to read them.
+- **Messages.** Its sessions and those of other accounts no longer appear in each other's `ListAgents` and cannot message each other, so work cannot be handed across.
+
+Untick the box, or run `share Work`, to go back. The account's sessions are copied to `~/.claude`; its own skills, memory and settings stay in `~/.claude-work`, unused, and come back if you separate it again.
+
+Good to know:
+
+- The account Claude opens the normal way always uses `~/.claude`. Keep the other accounts separate instead.
+- The launcher passes the folder on with Claude Code's `CLAUDE_CONFIG_DIR` setting. A launcher made by hand for the same account does not, and opens it with the shared folder; `doctor` points such a launcher out.
+- A hook or status line in `settings.json` that names a script in `~/.claude` keeps running that script.
+- `claude` in Terminal uses `~/.claude`. For the account's own, run `CLAUDE_CONFIG_DIR=~/.claude-work claude`; it asks you to log in once.
+- It keeps the accounts' data apart, but it is no security boundary: everything still belongs to your Mac user, so a session you ask to look can still read the other folder, or find the other account's sessions in the Mac's process list. To rule that out, use a second macOS user.
 
 ## Commands
 
@@ -139,6 +162,8 @@ Claude Desktop keeps each account in its own folder under `~/Library/Application
 | `status` | Claude's version, a downloaded update, and each account's state and recorded usage (`--tsv` for scripts) |
 | `update` | Install the Claude update Claude has downloaded: quit every account, install it, reopen them (`--check` only reports; `--yes` skips the question) |
 | `quit --all` | Quit Claude in every account, including one opened the normal way or by a launcher made by hand |
+| `separate NAME` | Give that account its own Claude Code sessions and setup ([details](#keep-an-account-separate); `--empty` starts without a copy of yours) |
+| `share NAME` | Let it use the shared `~/.claude` again |
 | `peers` | Show the Claude Code sessions running in every account; a session's name is its address (`--tsv` for scripts) |
 | `remove NAME` | Delete the launcher and keep the account's sign-in and chats |
 | `bar` | Open the menu bar app (`--install` downloads it to `~/Applications`, or updates it) |
@@ -157,7 +182,7 @@ Claude Desktop keeps each account in its own folder under `~/Library/Application
 | `quit NAME` | Quit Claude in that account, as ⌘Q does (several names work too) |
 | `doctor` | Check every launcher, and list account folders whose launcher was removed |
 | `doctor --fix` | Also repair launchers: point them at Claude.app after it moved, make them runnable, redraw lost icons |
-| `remove NAME --delete-data` | Also delete that account's folder (asks you to type the name; never touches your first account). Works too for an account whose launcher was removed earlier |
+| `remove NAME --delete-data` | Also delete that account's folder, and its own Claude Code folder if it has one (asks you to type the name; never touches your first account). Works too for an account whose launcher was removed earlier |
 
 Launchers go to `~/Applications`; set `CMD_APPS_DIR` to put them elsewhere. If Claude.app is not in `/Applications` or `~/Applications`, set `CLAUDE_APP=/path/to/Claude.app`.
 
@@ -295,7 +320,7 @@ claude-multi-desktop rename Work Office                      # rename a launcher
 
 ## How it works
 
-<p align="center"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/how-it-works.svg" alt="One Claude.app opens one window per account. Each window has its own sign-in and chats, all windows read one shared ~/.claude, and Claude Code sessions in different accounts can message each other." width="860"></p>
+<p align="center"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/how-it-works.svg" alt="One Claude.app opens one window per account. Each window has its own sign-in and chats. Main and Work read one shared ~/.claude, so their Claude Code sessions can message each other. Personal is kept separate and reads its own ~/.claude-personal." width="860"></p>
 
 Claude Desktop is an Electron app. Electron lets one app run several times if each copy keeps its data in a different folder, which the `--user-data-dir` flag sets. A launcher made by `add Work` contains this one line:
 
@@ -303,7 +328,7 @@ Claude Desktop is an Electron app. Electron lets one app run several times if ea
 exec open -n -a "/Applications/Claude.app" --args --user-data-dir="$HOME/Library/Application Support/Claude-Work"
 ```
 
-`open -n` starts a new copy even when Claude is already running, and the flag gives that copy its own sign-in and chats. Claude Code sessions started from any copy still use `~/.claude`, which is why the setup and the session list are shared. The default icon is a coloured square with the first letter of the name, drawn on your Mac when you run `add`. Nothing from Anthropic is shipped; `--icon claude` uses the icon of the Claude you have installed, locally.
+`open -n` starts a new copy even when Claude is already running, and the flag gives that copy its own sign-in and chats. Claude Code sessions started from any copy still use `~/.claude` (unless the account is [kept separate](#keep-an-account-separate)), which is why the setup and the session list are shared. The default icon is a coloured square with the first letter of the name, drawn on your Mac when you run `add`. Nothing from Anthropic is shipped; `--icon claude` uses the icon of the Claude you have installed, locally.
 
 ## Who it is for
 

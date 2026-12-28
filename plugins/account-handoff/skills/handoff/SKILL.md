@@ -65,7 +65,8 @@ and ask the user before anything that changes things outside this session (pushi
 - **Two sessions have the same name.** `ListAgents` shows a short code after each name, such as
   `release notes [3f9a21]`; address it with the code, or ask the user to rename one.
 - **The other session is not listed.** It has to be running: open its account from its launcher and start or resume
-  the session there. `claude-multi-desktop peers` lists the live ones.
+  the session there. `claude-multi-desktop peers` lists the live ones. One marked `(separate)` belongs to an account
+  that keeps its own Claude Code, so it cannot be messaged from here; `claude-multi-desktop share NAME` undoes that.
 - **`claude-multi-desktop` is not installed.** Hand-overs still work when `ListAgents` shows the session; only the
   account column of `peers` is missing. Install it with `brew install jackson-cmd/tap/claude-multi-desktop` or see
   https://jackson-cmd.github.io/claude-multi-desktop/#install for other ways.

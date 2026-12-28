@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.8 (2026-12-28)
+
+- **Keep an account's Claude Code separate.** Every account shares one `~/.claude`, so its sessions, memory and `CLAUDE.md` are visible to the others. Settings → Accounts now has **Keep sessions and setup separate from my other accounts**. It gives that account a Claude Code folder of its own, `~/.claude-NAME`, with a copy of your skills, `CLAUDE.md`, memory, settings and MCP servers, or empty if you prefer. The account's own sessions and scheduled tasks come along. Untick it to share again; sessions made meanwhile are copied back. In Terminal: `separate NAME [--empty]` and `share NAME`. [Details](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
+- **The website, the README and the demo show both.** The demo has a new step that makes the Work account separate, and the manual has pictures of it.
+- **`peers` labels sessions started in a terminal correctly.** It used to show their name in the wrong column and call them unnamed.
+
 ## 0.1.7 (2026-12-25)
 
 - **See when Claude Code needs a new sign-in.** claude.ai gives Claude Code its long-lived token only while an account's sign-in is recent, and at times wants you to approve Claude first. Until then Claude keeps asking you to sign in, and it gives the reason only in its log. The menu bar app now reads that log. The menu bar shows a red !, the account's line turns red, and the first menu item is **Sign In Again to Claude NAME for Claude Code…** or **Approve Claude in Claude NAME…**. You get one notification for each change. After you sign in again, the app opens a new Code session in that window, so that an approval comes up while you are there; this needs Accessibility access. Closed accounts wait until you open them, and Settings → General turns this off. [Details](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#when-claude-code-asks-you-to-sign-in-again)

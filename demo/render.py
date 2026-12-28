@@ -2,10 +2,10 @@
 
 demo.html draws every frame from a time value, so the demo is rebuilt the same way each time, with no screen
 recording. Its scenes are timed in scene seconds; played back, it stops on each step long enough to read it (HOLDS in
-demo.html), so the video runs about a minute. Its stage is 860 px wide, the width the README and the website show it at, and each frame is taken at
+demo.html), so the video runs about 75 seconds. Its stage is 860 px wide, the width the README and the website show it at, and each frame is taken at
 twice that resolution so the text stays sharp on Retina screens. Edit the text or timing in demo.html, then:
 
-    python3 demo/render.py stills 4 8 10 12 13.3 15.2 19.5 23.3 26.1 27.3   # scene seconds, in demo/out/stills
+    python3 demo/render.py stills 4 8 10 12 13.3 15.2 18.6 20.6 24.5 28.3 31.1 32.3   # scene seconds, in demo/out/stills
     python3 demo/render.py                       # site/assets/demo.gif (README), demo.mp4 and demo-poster.png (website)
     python3 demo/render.py shots                 # the pictures in the manual, site/assets/manual/*.png
 
@@ -26,7 +26,7 @@ GIF, MP4, POSTER = ASSETS / "demo.gif", ASSETS / "demo.mp4", ASSETS / "demo-post
 W, H = 860, 520
 FPS = 30
 SCALE = 2  # frames are 1720x1040
-GIF_SCALE, GIF_FPS = 1.5, 9  # the GIF is drawn at 1290x780, 9 frames a second, to stay under 3 MB
+GIF_SCALE, GIF_FPS = 1.5, 7  # the GIF is drawn at 1290x780, 7 frames a second, to stay under 3 MB
 POSTER_AT = 15.2  # scene seconds: the reply has come back and the Personal session takes over
 MANUAL = ASSETS / "manual"
 # The manual's pictures: file name, scene second, the parts of the stage it shows (captions hidden).
@@ -36,10 +36,12 @@ SHOTS = [
     ("copy-session-name", 10.1, ["item", "menu", "submenu"]),
     ("paste-request", 12.45, ["w2"]),
     ("take-over", 16.1, ["w1", "w2"]),
-    ("menu-usage", 18.4, ["item", "menu"]),
-    ("usage-limits", 23.3, ["set"]),
-    ("limit-reached", 25.45, ["alert"]),
-    ("resume-sessions", 27.25, ["item", "menu"]),
+    ("keep-separate", 18.6, ["sepset"]),
+    ("separate-accounts", 20.6, ["w1", "w2", "own", "rest"]),
+    ("menu-usage", 23.4, ["item", "menu"]),
+    ("usage-limits", 28.3, ["set"]),
+    ("limit-reached", 30.45, ["alert"]),
+    ("resume-sessions", 32.25, ["item", "menu"]),
 ]
 
 
@@ -121,9 +123,9 @@ def video():
                                + f"file '{shown[-1][0].name}'\n")
         src = ["-framerate", str(FPS), "-i", str(frames / "f%04d.png")]
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *src, "-c:v", "libx264", "-pix_fmt", "yuv420p",
-                        "-crf", "20", "-preset", "slow", "-movflags", "+faststart", str(MP4)], check=True)
+                        "-crf", "23", "-preset", "slow", "-movflags", "+faststart", str(MP4)], check=True)
         # Flat interface colours: no dithering, which would put grain on the text.
-        vf = ("split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];"
+        vf = ("split[a][b];[a]palettegen=max_colors=144:stats_mode=full[p];"
               "[b][p]paletteuse=dither=none:diff_mode=rectangle")
         gsrc = ["-f", "concat", "-safe", "0", "-i", str(listing)]
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *gsrc, "-vf", vf, "-fps_mode", "vfr", "-loop", "0",

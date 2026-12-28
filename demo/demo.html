@@ -64,6 +64,12 @@
   #shared .t { font-size: 13px; font-weight: 600; }
   #shared .t .mono { font-size: 12.5px; }
   #shared .d { font-size: 11.5px; color: #55555c; }
+  #own, #rest { top: 358px; width: 404px; height: 50px; background: #fff; border: 1px solid #b9b9c0; border-radius: 9px; display: flex; flex-direction: column; justify-content: center; padding: 0 14px; }
+  #own { left: 16px; border-color: #2E9D6A; }
+  #rest { left: 440px; }
+  #own .t, #rest .t { font-size: 13px; font-weight: 600; }
+  #own .t .mono, #rest .t .mono { font-size: 12.5px; }
+  #own .d, #rest .d { font-size: 11.5px; color: #55555c; }
   #links { left: 0; top: 0; width: 860px; height: 520px; pointer-events: none; }
 
   /* captions */
@@ -99,21 +105,21 @@
   #cursor { z-index: 90; width: 17px; height: 22px; }
 
   /* Settings window, usage limits alert, shortcut keys */
-  #set { left: 100px; top: 104px; width: 660px; height: 214px; z-index: 62; }
-  #set .tabs { display: flex; gap: 22px; justify-content: center; padding: 6px 0 5px; border-bottom: 1px solid #e2e2e6; background: #f6f6f7; font-size: 11.5px; color: #55555c; }
-  #set .tabs .on { color: #2a6fdb; font-weight: 600; }
-  #set .cols { position: absolute; left: 0; right: 0; top: 57px; bottom: 0; display: flex; }
-  #set .list { width: 160px; background: #f8f8f9; border-right: 1px solid #ececef; padding: 8px 6px; }
-  #set .list .row { padding: 5px 8px; border-radius: 5px; font-size: 12.5px; white-space: nowrap; }
-  #set .list .row.sel { background: #2a6fdb; color: #fff; }
-  #set .detail { flex: 1; padding: 12px 18px; }
-  #set .sec { font-size: 10.5px; letter-spacing: 0.07em; color: #6b6b72; font-weight: 600; margin-bottom: 10px; }
+  .setwin { left: 100px; top: 104px; width: 660px; height: 214px; z-index: 62; }
+  .setwin .tabs { display: flex; gap: 22px; justify-content: center; padding: 6px 0 5px; border-bottom: 1px solid #e2e2e6; background: #f6f6f7; font-size: 11.5px; color: #55555c; }
+  .setwin .tabs .on { color: #2a6fdb; font-weight: 600; }
+  .setwin .cols { position: absolute; left: 0; right: 0; top: 57px; bottom: 0; display: flex; }
+  .setwin .list { width: 160px; background: #f8f8f9; border-right: 1px solid #ececef; padding: 8px 6px; }
+  .setwin .list .row { padding: 5px 8px; border-radius: 5px; font-size: 12.5px; white-space: nowrap; }
+  .setwin .list .row.sel { background: #2a6fdb; color: #fff; }
+  .setwin .detail { flex: 1; padding: 12px 18px; }
+  .setwin .sec { font-size: 10.5px; letter-spacing: 0.07em; color: #6b6b72; font-weight: 600; margin-bottom: 10px; }
   .cb { display: flex; align-items: center; gap: 7px; font-size: 12.5px; margin-bottom: 10px; white-space: nowrap; }
   .cb .box { width: 14px; height: 14px; border-radius: 4px; border: 1px solid #b9b9c0; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 10px; line-height: 1; color: #fff; flex: none; }
   .cb .box.on { background: #2a6fdb; border-color: #2a6fdb; }
   .cb .pop { border: 1px solid #d0d0d6; border-radius: 5px; padding: 1px 7px; background: #fff; font-size: 12px; }
   .cb .pop.off { color: #a8a8ae; }
-  #set .note2 { font-size: 11.5px; color: #6b6b72; margin-top: 2px; }
+  .setwin .note2 { font-size: 11.5px; color: #6b6b72; margin-top: 2px; }
   #alert { left: 290px; top: 74px; width: 280px; background: #ececee; border-radius: 12px; border: 1px solid rgba(0,0,0,0.18); box-shadow: 0 16px 40px rgba(0,0,0,0.28); padding: 16px 16px 14px; text-align: center; z-index: 63; }
   #alert .t { font-weight: 700; font-size: 13px; margin: 8px 0 5px; }
   #alert .x { font-size: 11.5px; color: #333; line-height: 1.38; margin-bottom: 4px; }
@@ -142,8 +148,18 @@
   <svg id="links" class="abs" viewBox="0 0 860 520">
     <path id="l1" d="M218 338 L218 348 L330 348 L330 358" fill="none" stroke="#8a8a90" stroke-width="1.2"/>
     <path id="l2" d="M642 338 L642 348 L530 348 L530 358" fill="none" stroke="#8a8a90" stroke-width="1.2"/>
+    <path id="l3" d="M218 338 L218 358" fill="none" stroke="#2E9D6A" stroke-width="1.2"/>
+    <path id="l4" d="M642 338 L642 358" fill="none" stroke="#8a8a90" stroke-width="1.2"/>
   </svg>
 
+  <div id="own" class="abs">
+    <div class="t">Claude Work's own: <span class="mono">~/.claude-work</span></div>
+    <div class="d">Its own sessions, memory, skills, CLAUDE.md and MCP servers</div>
+  </div>
+  <div id="rest" class="abs">
+    <div class="t">Shared by the other accounts: <span class="mono">~/.claude</span></div>
+    <div class="d">Sessions, memory, skills, CLAUDE.md and MCP servers</div>
+  </div>
   <div id="shared" class="abs">
     <div class="t">Shared by every account: <span class="mono">~/.claude</span></div>
     <div class="d">Claude Code skills, CLAUDE.md, memory, MCP servers, hooks and settings</div>
@@ -241,17 +257,34 @@
 
   <!-- captions -->
   <div class="abs cap" id="capA"><div class="h">Add a launcher for each Claude account</div><div class="s">One bash script. It opens the Claude.app you already have and never modifies it.</div></div>
-  <div class="abs cap" id="capB"><div class="h">Each account gets its own window and its own sign-in</div><div class="s">They stay open side by side, and Claude Code in every window reads the same setup.</div></div>
+  <div class="abs cap" id="capB"><div class="h">Each account gets its own window and its own sign-in</div><div class="s">They stay open side by side, and by default Claude Code in every window reads the same setup.</div></div>
   <div class="abs cap" id="capC"><div class="h">Copy a session's name from the menu bar</div><div class="s">Claude Code Sessions lists the running sessions of every account. A session's name is its address.</div></div>
   <div class="abs cap" id="capC2"><div class="h">Paste it into a session in another account</div><div class="s">Claude Code sends the message with its own SendMessage tool.</div></div>
   <div class="abs cap" id="capC3"><div class="h">It asks where the work stopped, and takes it over</div><div class="s">The reply comes back by itself, and the old session stops, so only one session edits the files.</div></div>
+  <div class="abs cap" id="capH"><div class="h">Share one Claude Code setup, or keep an account separate</div><div class="s">Your choice for each account, in Settings → Accounts. Shared is the default.</div></div>
+  <div class="abs cap" id="capH2"><div class="h">Claude Work now has its own sessions and setup</div><div class="s">Its sessions and the other accounts' no longer list or message each other. Untick the box to share again.</div></div>
   <div class="abs cap" id="capE"><div class="h">Set a warning or a hard limit for each account</div><div class="s">Both are off until you turn them on, in Settings → Accounts.</div></div>
   <div class="abs cap" id="capF"><div class="h">At the hard limit, that account's Claude Code sessions pause</div><div class="s">You are told at once. Claude Desktop and its chats keep running.</div></div>
   <div class="abs cap" id="capG"><div class="h">Resume them from the menu, opened from any app with your shortcut</div><div class="s">Or let them resume by themselves once usage is below the limit again.</div></div>
   <div class="abs cap" id="capD"><div class="h">The free menu bar item shows every account's usage, live</div><div class="s">Click an account to switch to it, or update Claude for all accounts in one step.</div></div>
 
+  <!-- Settings → Accounts: shared or separate -->
+  <div id="sepset" class="abs win setwin">
+    <div class="bar"><div class="lights"><i></i><i></i><i></i></div><div class="title">Accounts</div></div>
+    <div class="tabs"><span class="on">Accounts</span><span>General</span><span>About</span></div>
+    <div class="cols">
+      <div class="list"><div class="row sel">Claude Work</div><div class="row">Claude Personal</div><div class="row">Claude Main</div></div>
+      <div class="detail">
+        <div class="sec">CLAUDE CODE</div>
+        <div class="cb"><span class="box" id="sepbox"></span>Keep sessions and setup separate from my other accounts</div>
+        <div class="note2" id="sepoff">Off: it shares ~/.claude with your other accounts, so their sessions can list and message each other.</div>
+        <div class="note2" id="sepon">Its sessions, memory, skills, CLAUDE.md, settings and MCP servers are its own, in ~/.claude-work. Sessions in other accounts no longer list or message its sessions.</div>
+      </div>
+    </div>
+  </div>
+
   <!-- Settings → Accounts: usage limits -->
-  <div id="set" class="abs win">
+  <div id="set" class="abs win setwin">
     <div class="bar"><div class="lights"><i></i><i></i><i></i></div><div class="title">Accounts</div></div>
     <div class="tabs"><span class="on">Accounts</span><span>General</span><span>About</span></div>
     <div class="cols">
@@ -306,13 +339,14 @@ const OUT = [
 ];
 const PRE = 'Take over from ', NAME = 'blog redesign', POST = ': ask it where it stopped, then continue.';
 const ASK = PRE + NAME + POST;
-const END = 30.0;
+const END = 35.0;
 // The scenes are timed in scene seconds (0 – END). Played back, the demo runs a little slower than that and stops
 // on each step long enough to read it: at each HOLDS entry [scene second, seconds held] the picture stands still.
 const SLOW = 1.05;
 const HOLDS = [[2.6, 2.0], [4.0, 1.0], [6.6, 2.8], [10.1, 2.4], [12.45, 2.2], [13.75, 1.2], [16.1, 2.4],
-               [18.4, 2.4], [19.3, 1.4], [20.8, 1.0], [22.4, 1.2], [23.3, 2.4], [25.45, 3.6], [26.75, 1.2],
-               [27.25, 2.0], [28.6, 2.6]];
+               [18.1, 1.6], [18.55, 2.0], [20.6, 3.4],
+               [23.4, 2.4], [24.3, 1.4], [25.8, 1.0], [27.4, 1.2], [28.3, 2.4], [30.45, 3.6], [31.75, 1.2],
+               [32.25, 2.0], [33.6, 2.6]];
 const DURATION = END * SLOW + HOLDS.reduce((a, h) => a + h[1], 0);
 function sceneTime(r) {   // playback seconds → scene seconds
   let held = 0;
@@ -363,17 +397,22 @@ function setScene(t) {
 
   // ---- Claude windows (from 4.7) ----
   const w1 = ease(seg(t, 4.7, 5.2)), w2 = ease(seg(t, 5.05, 5.55));
-  const dim = 1 - 0.35 * seg(t, 17.0, 17.4);
-  const out = 1 - seg(t, 27.9, 28.2);
-  show($('w1'), w1 * dim * out, (1 - w1) * 10);
+  const dim = 1 - 0.35 * seg(t, 22.0, 22.4);
+  const out = 1 - seg(t, 32.9, 33.2);
+  const reopen = 1 - fade(t, 18.75, 18.95, 19.35, 19.75);   // Work quits and opens again when it is made separate
+  show($('w1'), w1 * dim * out * reopen, (1 - w1) * 10);
   show($('w2'), w2 * dim * out, (1 - w2) * 10);
   const sh = ease(seg(t, 5.9, 6.3));
-  show($('shared'), sh * dim * out, (1 - sh) * 6);
+  const gone = seg(t, 18.85, 19.15), split = ease(seg(t, 19.35, 19.8));   // from here on Work has a folder of its own
+  show($('shared'), sh * dim * out * (1 - gone), (1 - sh) * 6);
+  show($('own'), split * dim * out, (1 - split) * 6); show($('rest'), split * dim * out, (1 - split) * 6);
   const ln = seg(t, 5.9, 6.4);
   ['l1', 'l2'].forEach(id => {
     const path = $(id), L = path.getTotalLength();
     path.style.strokeDasharray = L; path.style.strokeDashoffset = L * (1 - ln);
   });
+  ['l1', 'l2'].forEach(id => { $(id).style.opacity = 1 - gone; });
+  ['l3', 'l4'].forEach(id => { $(id).style.opacity = split; });
   $('links').style.opacity = dim * out;
 
   // signed-in panes, then the sessions
@@ -421,18 +460,18 @@ function setScene(t) {
   if (t >= 5.2) it = ' W 42%';
   if (t >= 5.55) it = ' W 42% · P 61% ↑';
   if (t >= 10.25 && t < 11.9) it = ' Copied “blog redesign”';
-  if (t >= 24.95) it = ' W 95% · P 61% ↑ ⏸';
-  if (t >= 27.6) it = ' W 95% · P 61% ↑';
-  if (t >= 28.2) it = '';
+  if (t >= 29.95) it = ' W 95% · P 61% ↑ ⏸';
+  if (t >= 32.6) it = ' W 95% · P 61% ↑';
+  if (t >= 33.2) it = '';
   $('itemtext').textContent = it;
 
-  // ---- menu: once to copy a session's name (9.35 – 10.25), once for usage and updates (17.95 – 21.7) ----
+  // ---- menu: once to copy a session's name (9.35 – 10.25), once for usage and updates (22.95 – 26.7) ----
   const item = box($('item'));
-  const copyOn = t >= 9.35 && t < 10.25, usageOn = t >= 17.95 && t < 21.7, limitsOn = t >= 26.85 && t < 27.7;
+  const copyOn = t >= 9.35 && t < 10.25, usageOn = t >= 22.95 && t < 26.7, limitsOn = t >= 31.85 && t < 32.7;
   const menuOn = copyOn || usageOn || limitsOn;
   const shown = (r, on) => { document.querySelector(`#menu .mi[data-r="${r}"]`).style.display = on ? '' : 'none'; };
   shown('resume', limitsOn); shown('update', !limitsOn); shown('installed', !limitsOn);
-  $('workUse').textContent = t >= 24.95 ? 'week 95% (resets in 3d) · 2 sessions paused'
+  $('workUse').textContent = t >= 29.95 ? 'week 95% (resets in 3d) · 2 sessions paused'
                                         : '5-hour 18% (resets in 2h) · week 42% (resets in 3d)';
   $('item').classList.toggle('on', menuOn);
   const menu = $('menu');
@@ -445,9 +484,9 @@ function setScene(t) {
   let hl = null, shl = null;
   if (copyOn && t >= 9.6) hl = 'sessions';
   if (copyOn && t >= 10.05) shl = 'blog';
-  if (t >= 18.95 && t < 20.15) hl = 'update';
-  if (t >= 20.6 && t < 21.7) hl = 'personal';
-  if (t >= 27.15 && t < 27.7) hl = 'resume';
+  if (t >= 23.95 && t < 25.15) hl = 'update';
+  if (t >= 25.6 && t < 26.7) hl = 'personal';
+  if (t >= 32.15 && t < 32.7) hl = 'resume';
   document.querySelectorAll('#menu .mi').forEach(el => el.classList.toggle('hl', !!hl && el.dataset.r === hl));
   document.querySelectorAll('#submenu .mi').forEach(el => el.classList.toggle('hl', !!shl && el.dataset.r === shl));
 
@@ -463,22 +502,26 @@ function setScene(t) {
     else if (t < 10.3) cur = lerp(S, B, ease(seg(t, 9.75, 10.05)));
     else cur = lerp(B, IN2, ease(seg(t, 10.3, 10.85)));
     curOn = seg(t, 8.75, 8.9) * (1 - seg(t, 11.0, 11.25));
-  } else if (t >= 17.1 && t < 21.7) {
-    if (t < 18.4) cur = lerp(P0, P1, ease(seg(t, 17.15, 17.85)));
-    else if (t < 20.15) cur = lerp(P1, rowAt('#menu', 'update', 290), ease(seg(t, 18.4, 18.9)));
-    else cur = lerp(rowAt('#menu', 'update', 290), rowAt('#menu', 'personal', 290), ease(seg(t, 20.15, 20.6)));
-    curOn = seg(t, 17.1, 17.25);
-  } else if (t >= 22.3 && t < 23.9) {   // tick the hard limit in Settings
+  } else if (t >= 17.55 && t < 18.95) {  // tick the box that keeps Work separate
+    const b = box($('sepbox')), B = [b.left + 6, b.top + 5];
+    cur = lerp(lerp(P0, B, ease(seg(t, 17.6, 18.05))), [560, 292], ease(seg(t, 18.2, 18.5)));
+    curOn = seg(t, 17.55, 17.7) * (1 - seg(t, 18.75, 18.95));
+  } else if (t >= 22.1 && t < 26.7) {
+    if (t < 23.4) cur = lerp(P0, P1, ease(seg(t, 22.15, 22.85)));
+    else if (t < 25.15) cur = lerp(P1, rowAt('#menu', 'update', 290), ease(seg(t, 23.4, 23.9)));
+    else cur = lerp(rowAt('#menu', 'update', 290), rowAt('#menu', 'personal', 290), ease(seg(t, 25.15, 25.6)));
+    curOn = seg(t, 22.1, 22.25);
+  } else if (t >= 27.3 && t < 28.9) {   // tick the hard limit in Settings
     const b = box($('hardbox')), B = [b.left + 6, b.top + 5];
-    cur = lerp(P0, B, ease(seg(t, 22.35, 22.95)));
-    curOn = seg(t, 22.3, 22.45) * (1 - seg(t, 23.6, 23.9));
-  } else if (t >= 25.5 && t < 26.45) {  // answer the alert
+    cur = lerp(P0, B, ease(seg(t, 27.35, 27.95)));
+    curOn = seg(t, 27.3, 27.45) * (1 - seg(t, 28.6, 28.9));
+  } else if (t >= 30.5 && t < 31.45) {  // answer the alert
     const b = box($('keep')), K = [b.left + b.width / 2, b.top + b.height / 2 - 2];
-    cur = lerp([430, 330], K, ease(seg(t, 25.55, 25.95)));
-    curOn = seg(t, 25.5, 25.65) * (1 - seg(t, 26.25, 26.45));
-  } else if (t >= 26.95 && t < 27.75) { // resume from the menu
-    cur = lerp([430, 300], rowAt('#menu', 'resume', 220), ease(seg(t, 27.0, 27.35)));
-    curOn = seg(t, 26.95, 27.1) * (1 - seg(t, 27.6, 27.75));
+    cur = lerp([430, 330], K, ease(seg(t, 30.55, 30.95)));
+    curOn = seg(t, 30.5, 30.65) * (1 - seg(t, 31.25, 31.45));
+  } else if (t >= 31.95 && t < 32.75) { // resume from the menu
+    cur = lerp([430, 300], rowAt('#menu', 'resume', 220), ease(seg(t, 32.0, 32.35)));
+    curOn = seg(t, 31.95, 32.1) * (1 - seg(t, 32.6, 32.75));
   }
   const c = $('cursor');
   if (cur) { c.style.left = cur[0] + 'px'; c.style.top = cur[1] + 'px'; show(c, curOn); }
@@ -490,24 +533,32 @@ function setScene(t) {
   show($('capC'), fade(t, 8.7, 9.0, 10.6, 10.9));
   show($('capC2'), fade(t, 10.9, 11.2, 13.0, 13.3));
   show($('capC3'), fade(t, 13.3, 13.6, 16.8, 17.1));
-  show($('capD'), fade(t, 17.1, 17.4, 21.6, 21.9));
-  show($('capE'), fade(t, 21.9, 22.2, 24.65, 24.95));
-  show($('capF'), fade(t, 24.95, 25.25, 26.2, 26.5));
-  show($('capG'), fade(t, 26.5, 26.8, 27.85, 28.15));
+  show($('capH'), fade(t, 17.1, 17.4, 18.95, 19.25));
+  show($('capH2'), fade(t, 19.25, 19.55, 21.7, 22.0));
+  show($('capD'), fade(t, 22.1, 22.4, 26.6, 26.9));
+  show($('capE'), fade(t, 26.9, 27.2, 29.65, 29.95));
+  show($('capF'), fade(t, 29.95, 30.25, 31.2, 31.5));
+  show($('capG'), fade(t, 31.5, 31.8, 32.85, 33.15));
+
+  // ---- shared or separate: the checkbox in Settings ----
+  const ss = ease(seg(t, 17.2, 17.5)), sep = t >= 18.15;
+  show($('sepset'), fade(t, 17.2, 17.5, 18.95, 19.25), (1 - ss) * 8);
+  $('sepbox').classList.toggle('on', sep); $('sepbox').textContent = sep ? '✓' : '';
+  $('sepoff').style.display = sep ? 'none' : ''; $('sepon').style.display = sep ? '' : 'none';
 
   // ---- usage limits: Settings, the alert, the shortcut ----
-  const st = ease(seg(t, 21.95, 22.3));
-  show($('set'), fade(t, 21.95, 22.3, 24.6, 24.9), (1 - st) * 8);
-  const hard = t >= 23.15;
+  const st = ease(seg(t, 26.95, 27.3));
+  show($('set'), fade(t, 26.95, 27.3, 29.6, 29.9), (1 - st) * 8);
+  const hard = t >= 28.15;
   $('hardbox').classList.toggle('on', hard); $('hardbox').textContent = hard ? '✓' : '';
   $('hardpop').classList.toggle('off', !hard);
-  const al = ease(seg(t, 25.1, 25.4));
-  show($('alert'), fade(t, 25.1, 25.4, 26.25, 26.45), (1 - al) * 8);
-  $('keep').classList.toggle('down', t >= 26.05 && t < 26.25);
-  show($('keys'), fade(t, 26.5, 26.65, 27.0, 27.2));
+  const al = ease(seg(t, 30.1, 30.4));
+  show($('alert'), fade(t, 30.1, 30.4, 31.25, 31.45), (1 - al) * 8);
+  $('keep').classList.toggle('down', t >= 31.05 && t < 31.25);
+  show($('keys'), fade(t, 31.5, 31.65, 32.0, 32.2));
 
   // ---- end card ----
-  show($('end'), seg(t, 28.1, 28.45) * (1 - seg(t, END - 0.35, END)));
+  show($('end'), seg(t, 33.1, 33.45) * (1 - seg(t, END - 0.35, END)));
 }
 window.setScene = setScene;                       // draw scene second t (for stills)
 window.sceneTime = sceneTime;

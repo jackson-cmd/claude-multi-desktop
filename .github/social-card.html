@@ -8,15 +8,19 @@ p{font-size:30px;line-height:1.35;margin:0 0 30px;color:#333;max-width:1080px}
 .bar{padding:12px 18px;font-size:24px;font-weight:600;border-bottom:2px solid #333}
 .body{padding:14px 18px;font-size:20px;color:#444}
 .shared{margin-top:18px;border:2px solid #333;border-radius:12px;background:#f4f4f5;padding:14px 18px;font-size:22px;text-align:center}
+.row2{display:flex;gap:22px}
+.shared span{font-size:19px;color:#555}
+.two,.own{box-sizing:border-box;width:750px}
+.own{width:364px;background:#f3ecfb}
 .foot{font-size:20px;color:#666;margin-top:16px}
 </style></head><body><div class="wrap">
 <h1>claude-multi-desktop</h1>
-<p>Several Claude Desktop accounts at once on one Mac. Separate sign-ins, one shared Claude Code setup, and sessions that message each other across accounts.</p>
+<p>Several Claude Desktop accounts at once on one Mac. Share one Claude Code setup between them, or keep an account fully separate.</p>
 <div class="row">
 <div class="win"><div class="bar" style="background:#e8eefb">Claude Main</div><div class="body">account A · own sign-in</div></div>
 <div class="win"><div class="bar" style="background:#e6f4ec">Claude Work</div><div class="body">account B · own sign-in</div></div>
 <div class="win"><div class="bar" style="background:#f3ecfb">Claude Personal</div><div class="body">account C · own sign-in</div></div>
 </div>
-<div class="shared">one shared ~/.claude: skills · CLAUDE.md · memory · MCP servers · sessions</div>
+<div class="row2"><div class="shared two">shared: ~/.claude<br><span>sessions, memory, skills, CLAUDE.md</span></div><div class="shared own">separate: ~/.claude-personal<br><span>its own sessions and setup</span></div></div>
 <div class="foot">One bash script · MIT · github.com/jackson-cmd/claude-multi-desktop</div>
 </div></body></html>

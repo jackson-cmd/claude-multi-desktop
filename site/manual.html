@@ -46,6 +46,7 @@
       <li><a href="#switch-between-accounts">Switch between accounts</a></li>
       <li><a href="#read-the-usage-in-the-menu-bar">Read the usage in the menu bar</a></li>
       <li><a href="#hand-work-to-a-session-in-another-account">Hand work to a session in another account</a></li>
+      <li><a href="#keep-an-account-separate">Keep an account separate</a></li>
       <li><a href="#get-a-warning-before-an-account-runs-out">Get a warning before an account runs out</a></li>
       <li><a href="#update-claude-for-every-account">Update Claude for every account</a></li>
       <li><a href="#keep-the-app-up-to-date">Keep the app up to date</a></li>
@@ -68,6 +69,7 @@
       <li><a href="#switch-between-accounts">Switch between accounts</a></li>
       <li><a href="#read-the-usage-in-the-menu-bar">Read the usage in the menu bar</a></li>
       <li><a href="#hand-work-to-a-session-in-another-account">Hand work to a session in another account</a></li>
+      <li><a href="#keep-an-account-separate">Keep an account separate</a></li>
       <li><a href="#get-a-warning-before-an-account-runs-out">Get a warning before an account runs out</a></li>
       <li><a href="#update-claude-for-every-account">Update Claude for every account</a></li>
       <li><a href="#keep-the-app-up-to-date">Keep the app up to date</a></li>
@@ -147,7 +149,7 @@ claude-multi-desktop open Work</code></pre>
 </ol>
 <p><strong>Always Allow</strong> matters: <strong>Allow</strong> asks again next time. After that you are not asked again, also not after the app updates, unless a release says otherwise. Reading the usage this way costs none of your usage.</p>
 <h2 id="hand-work-to-a-session-in-another-account">Hand work to a session in another account</h2>
-<p>Claude Code sessions in different accounts can message each other, because every account shares one Claude Code setup. A session's name, its title in the Claude sidebar, is its address. Rename a session in the sidebar to give it a short name.</p>
+<p>Claude Code sessions in different accounts can message each other, because the accounts share one Claude Code setup. (To keep one apart, see <a href="#keep-an-account-separate">Keep an account separate</a>.) A session's name, its title in the Claude sidebar, is its address. Rename a session in the sidebar to give it a short name.</p>
 <p>To let a session in one account take over the work of a session in another:</p>
 <ol>
 <li>Click the menu bar item, open <strong>Claude Code Sessions</strong> and click the session whose work you want to move. Its name is copied.</li>
@@ -162,6 +164,18 @@ claude-multi-desktop open Work</code></pre>
 </ol>
 <figure><img src="assets/manual/take-over.png" width="856" height="330" loading="lazy" alt="The Work session answers and stops; the Personal session gets the reply and carries on with the footer"></figure>
 <p>Both sessions have to be running in their windows. Other requests work the same way, such as <em>Send release notes the plan above</em> or <em>List the other Claude sessions running on this Mac</em>. In Terminal, <code>claude-multi-desktop peers</code> lists the running sessions with their accounts.</p>
+<h2 id="keep-an-account-separate">Keep an account separate</h2>
+<p>The accounts share Claude Code's sessions, memory, skills and <code>CLAUDE.md</code>. To give one account its own, for example so that work data stays in the work account:</p>
+<ol>
+<li>Open <strong>Settings…</strong>, then <strong>Accounts</strong>, and select the account.</li>
+<li>Under <em>Claude Code</em>, tick <strong>Keep sessions and setup separate from my other accounts</strong>.</li>
+</ol>
+<figure><img src="assets/manual/keep-separate.png" width="688" height="242" loading="lazy" alt="Settings, Accounts pane: Claude Work selected, with Keep sessions and setup separate from my other accounts ticked"></figure>
+<ol start="3">
+<li>Choose whether it starts with a copy of your setup, then click <strong>Make Separate</strong>. If the account is open, it quits and opens again.</li>
+</ol>
+<figure><img src="assets/manual/separate-accounts.png" width="856" height="400" loading="lazy" alt="Claude Work now reads its own ~/.claude-work, and the other accounts share ~/.claude"></figure>
+<p>Its earlier sessions are still there. Sessions in other accounts no longer list or message them. Untick the box to share again.</p>
 <h2 id="get-a-warning-before-an-account-runs-out">Get a warning before an account runs out</h2>
 <p>Each account can warn you at a share of its limit you choose, and can pause its Claude Code sessions at a hard limit. Both are off until you turn them on.</p>
 <ol>
@@ -192,7 +206,7 @@ claude-multi-desktop open Work</code></pre>
 <li><strong>Rename</strong> gives the launcher a new name. Its sign-in and chats stay.</li>
 <li><strong>Drag</strong> an account up or down in the list to change its place in the menu and in the menu bar, and so its ⌘ number. Right-click it for <strong>Move Up</strong> and <strong>Move Down</strong>.</li>
 <li><em>Icon</em> changes the style, the colour or the picture.</li>
-<li><strong>Remove Account…</strong> deletes the launcher. Tick <strong>Also delete its sign-in and chats on this Mac</strong> to delete the account's folder too; leave it unticked to keep them, and <strong>Make a Launcher…</strong> brings the account back later. Claude Code sessions are never deleted, because every account shares them.</li>
+<li><strong>Remove Account…</strong> deletes the launcher. Tick <strong>Also delete its sign-in and chats on this Mac</strong> to delete the account's folder too; leave it unticked to keep them, and <strong>Make a Launcher…</strong> brings the account back later. Claude Code sessions in the shared <code>~/.claude</code> are never deleted; an account you kept separate has its own, and the tick deletes those too.</li>
 </ul>
 <p><strong>Logged in to the wrong account?</strong> Remove the account with <strong>Also delete its sign-in and chats on this Mac</strong> ticked, then add it again and log in with the right email.</p>
 <h2 id="uninstall">Uninstall</h2>

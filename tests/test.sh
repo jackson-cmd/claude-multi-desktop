@@ -209,9 +209,9 @@ start_claude --user-data-dir="$SUP/Claude-Work"
 out="$("$TOOL" status --tsv)"
 check "status --tsv gives the Claude version and no update" grep -qx "claude"$'\t'"$CLAUDE_APP"$'\t'"1.0.0"$'\t' <<< "$out"
 check "status --tsv: an open account with its last recorded usage" \
-  grep -q "^account"$'\t'"Work"$'\t'"open"$'\t'"$CMD_APPS_DIR/Claude Work.app"$'\t'"$SUP/Claude-Work"$'\t'"[0-9][0-9]*"$'\t'"[0-9A-F]\{6\}"$'\t'"5"$'\t'"42"$'\t'"1797198671"$'\t'"letter"$'\t'"1$" <<< "$out"
+  grep -q "^account"$'\t'"Work"$'\t'"open"$'\t'"$CMD_APPS_DIR/Claude Work.app"$'\t'"$SUP/Claude-Work"$'\t'"[0-9][0-9]*"$'\t'"[0-9A-F]\{6\}"$'\t'"5"$'\t'"42"$'\t'"1797198671"$'\t'"letter"$'\t'"1"$'\t'"$" <<< "$out"
 check "status --tsv: an account folder with no launcher of ours, no usage recorded" \
-  grep -q "^account"$'\t'"Hand"$'\t'"closed"$'\t'$'\t'"$SUP/Claude-Hand"$'\t'$'\t'"[0-9A-F]\{6\}"$'\t'$'\t'$'\t'"1797111900"$'\t'"letter"$'\t'"0$" <<< "$out"
+  grep -q "^account"$'\t'"Hand"$'\t'"closed"$'\t'$'\t'"$SUP/Claude-Hand"$'\t'$'\t'"[0-9A-F]\{6\}"$'\t'$'\t'$'\t'"1797111900"$'\t'"letter"$'\t'"0"$'\t'"$" <<< "$out"
 check "status leaves out folders Claude makes itself" bash -c '! grep -q "Hand-3p" <<< "$1"' _ "$out"
 check "status --tsv: Claude's own folder, opened the normal way" grep -q "^account"$'\t'"(default)"$'\t'"closed"$'\t'$'\t'"$SUP/Claude"$'\t' <<< "$out"
 mkdir -p "$CMD_SYSTEM_APPS/Claude Team.app/Contents/MacOS"   # a launcher made by hand for Claude's own folder
@@ -323,6 +323,127 @@ check "peers --tsv labels Claude's own folder default" grep -qF "	default	idle	p
 check "peers --tsv prints only records" bash -c '[ "$(grep -vc "^session	" <<< "$1")" = 0 ]' _ "$tsv"
 check "peers --tsv rejects other arguments" bash -c '! "$1" peers --json 2>/dev/null' _ "$TOOL"
 check "peers --tsv prints nothing when no session runs" bash -c '[ -z "$(CLAUDE_CONFIG_DIR="$2" "$1" peers --tsv)" ]' _ "$TOOL" "$T/empty-claude"
+
+# separate: an account with a Claude Code folder of its own, and share, which takes it back to the shared one
+C="$CLAUDE_CONFIG_DIR"; S="$HOME/.claude-solo"; SOLO="$SUP/Claude-Solo"
+"$TOOL" add Solo >/dev/null
+[ -d "$CMD_APPS_DIR/Claude Main.app" ] || "$TOOL" add Main --default >/dev/null
+L="$CMD_APPS_DIR/Claude Solo.app/Contents/MacOS/launcher"
+sid=11111111-aaaa-bbbb-cccc-000000000001; other=22222222-aaaa-bbbb-cccc-000000000002
+mkdir -p "$SOLO/claude-code-sessions/u/o" "$C/projects/-work/$sid/subagents" "$C/projects/-work/memory" "$C/projects/-home/memory/deep" \
+  "$C/file-history/$sid" "$C/skills/hello" "$C/plugins" "$C/scheduled-tasks/brief" "$C/scheduled-tasks/not-its-own" "$T/dotfiles"
+printf '{"sessionId":"local_solo1","cliSessionId":"%s"}' "$sid" > "$SOLO/claude-code-sessions/u/o/local_solo1.json"
+printf '{"scheduledTasks":[{"id":"brief","filePath":"%s/scheduled-tasks/brief/SKILL.md"}]}' "$C" > "$SOLO/claude-code-sessions/u/o/scheduled-tasks.json"
+echo 'first turn' > "$C/projects/-work/$sid.jsonl"; echo 'private to another account' > "$C/projects/-work/$other.jsonl"
+echo sub > "$C/projects/-work/$sid/subagents/a.jsonl"; echo v1 > "$C/file-history/$sid/f@v1"
+echo remember > "$C/projects/-work/memory/MEMORY.md"; echo deep > "$C/projects/-home/memory/deep/note.md"
+echo skill > "$C/skills/hello/SKILL.md"; echo rules > "$T/dotfiles/CLAUDE.md"; ln -s "$T/dotfiles/CLAUDE.md" "$C/CLAUDE.md"
+echo '{"model":"opus"}' > "$C/settings.json"; echo typed > "$C/history.jsonl"
+echo brief > "$C/scheduled-tasks/brief/SKILL.md"; echo no > "$C/scheduled-tasks/not-its-own/SKILL.md"
+printf '{"p":[{"installPath":"%s/plugins/cache/x"}]}' "$C" > "$C/plugins/installed_plugins.json"
+printf '{"oauthAccount":{"emailAddress":"me@example.com"},"mcpServers":{"notes":{"command":"notes-mcp"}}}' > "$C/.claude.json"
+
+check "a launcher sets no Claude Code folder until asked to" bash -c '! grep -q CLAUDE_CONFIG_DIR "$1"' _ "$L"
+check "refuse to separate the default account" bash -c '! "$1" separate Main 2> "$2" && grep -q "always uses ~/.claude" "$2"' _ "$TOOL" "$T/err"
+refuse "refuse to separate an account without a launcher" "$TOOL" separate Nobody
+start_claude --user-data-dir="$SOLO"
+refuse "refuse to separate an account that is open" "$TOOL" separate Solo
+refuse "and leave nothing behind" test -e "$S"
+"$TOOL" quit Solo >/dev/null
+out="$("$TOOL" separate Solo)"
+check "separate says where its Claude Code is" grep -qF "Claude Solo now has its own Claude Code in ~/.claude-solo" <<< "$out"
+check "and that it copied the account's one session" grep -q "^Sessions  1 of its own copied" <<< "$out"
+check "the launcher starts Claude with that folder" grep -qF -- '--env CLAUDE_CONFIG_DIR="$HOME/.claude-solo" --args --user-data-dir="$HOME/Library/Application Support/Claude-Solo"' "$L"
+check "only the user can read the folder" test "$(stat -f %Lp "$S")" = 700
+check "its session comes along" grep -q 'first turn' "$S/projects/-work/$sid.jsonl"
+check "with what its subagents wrote" test -f "$S/projects/-work/$sid/subagents/a.jsonl"
+check "and the versions rewinding needs" test -f "$S/file-history/$sid/f@v1"
+refuse "sessions of other accounts do not" test -e "$S/projects/-work/$other.jsonl"
+refuse "nor does the prompt history" test -e "$S/history.jsonl"
+check "its scheduled task comes along" test -f "$S/scheduled-tasks/brief/SKILL.md"
+refuse "scheduled tasks of other accounts do not" test -e "$S/scheduled-tasks/not-its-own"
+check "skills and settings are copied" bash -c 'cmp "$1/skills/hello/SKILL.md" "$2/skills/hello/SKILL.md" && cmp "$1/settings.json" "$2/settings.json"' _ "$C" "$S"
+check "memory is copied" bash -c 'grep -q remember "$1/projects/-work/memory/MEMORY.md" && grep -q deep "$1/projects/-home/memory/deep/note.md"' _ "$S"
+check "a CLAUDE.md that is a link becomes a file of its own" bash -c '[ ! -L "$1/CLAUDE.md" ] && grep -q rules "$1/CLAUDE.md"' _ "$S"
+check "plugins point at the copy" grep -qF "$S/plugins/cache/x" "$S/plugins/installed_plugins.json"
+check "MCP servers are copied" grep -q notes-mcp "$S/.claude.json"
+check "without sign-in details" bash -c '! grep -q oauthAccount "$1"' _ "$S/.claude.json"
+check "readable by the user only" test "$(stat -f %Lp "$S/.claude.json")" = 600
+check "the shared folder keeps the originals" test -f "$C/projects/-work/$sid.jsonl"
+check "separate twice changes nothing" bash -c '"$1" separate Solo | grep -q "already has its own"' _ "$TOOL"
+check "status --tsv ends with the account's own folder" grep -qE "^account	Solo	.*	1	$S\$" <<< "$("$TOOL" status --tsv)"
+check "and with nothing for an account that shares" grep -qE "^account	Main	.*	1	\$" <<< "$("$TOOL" status --tsv)"
+check "doctor finds nothing wrong" bash -c '"$1" doctor | grep -q "with its own Claude Code in ~/.claude-solo"' _ "$TOOL"
+
+# The real thing: the launcher passes the folder on, and one opened from a session of a separate account does not leak it.
+mkdir -p "$T/stub"; printf '#!/bin/sh\nprintf "%%s\\n" "config=${CLAUDE_CONFIG_DIR-none}" "$@" > "%s/launched"\n' "$T" > "$T/stub/open"; chmod +x "$T/stub/open"
+PATH="$T/stub:$PATH" "$L"
+check "opening the launcher hands Claude the folder" grep -qxF "CLAUDE_CONFIG_DIR=$S" "$T/launched"
+CLAUDE_CONFIG_DIR="$S" PATH="$T/stub:$PATH" "$TOOL" open Main
+check "opening another account from its session does not" grep -qx "config=none" "$T/launched"
+
+# peers: the session of a separate account is listed from its own folder, and marked
+mkdir -p "$S/sessions"
+printf '{"pid":%s,"hostSessionId":"local_solo1","status":"idle","name":"quiet work"}' "$$" > "$S/sessions/$$.json"
+printf '{"pid":%s,"status":"idle","name":"from a terminal"}' "$PPID" > "$C/sessions/$PPID.json"
+out="$("$TOOL" peers)"
+check "peers lists the sessions of a separate account" grep -Eq '^Solo +idle +quiet work  \(separate\)$' <<< "$out"
+check "and still those of the shared folder" grep -Eq '^default +idle +paper review$' <<< "$out"
+check "a session started in a terminal is labelled so" grep -Eq '^terminal +idle +from a terminal$' <<< "$out"
+check "peers says what separate means" grep -q "message only each other" <<< "$out"
+check "peers --tsv marks the session" grep -qE "^session	$SOLO	Solo	idle	quiet work	$$	1\$" <<< "$("$TOOL" peers --tsv)"
+rm -rf "$S/sessions" "$C/sessions/$PPID.json"
+
+# The choice belongs to the account, not to its launcher.
+"$TOOL" rename Solo Duo >/dev/null
+L="$CMD_APPS_DIR/Claude Duo.app/Contents/MacOS/launcher"
+check "a renamed account stays separate" grep -qF '.claude-solo"' "$L"
+sed -i '' 's/ --env CLAUDE_CONFIG_DIR="[^"]*"//' "$L"
+check "doctor notices a launcher that lost the folder" bash -c '! "$1" doctor > "$2" && grep -q "PROBLEM.*Claude Duo: its launcher does not open it with" "$2"' _ "$TOOL" "$T/doc"
+check "and --fix puts it back" bash -c '"$1" doctor --fix >/dev/null; grep -qF ".claude-solo\"" "$2"' _ "$TOOL" "$L"
+"$TOOL" remove Duo >/dev/null
+check "a new launcher for the account is separate again" bash -c '"$1" add Solo | grep -qF "~/.claude-solo is used again"' _ "$TOOL"
+L="$CMD_APPS_DIR/Claude Solo.app/Contents/MacOS/launcher"
+check "and starts Claude with its folder" grep -qF '.claude-solo"' "$L"
+mkdir -p "$CMD_SYSTEM_APPS/Claude Solo.app/Contents/MacOS"
+printf 'exec open -n -a "%s" --args --user-data-dir="$HOME/Library/Application Support/Claude-Solo"\n' "$CLAUDE_APP" > "$CMD_SYSTEM_APPS/Claude Solo.app/Contents/MacOS/launcher"
+check "doctor points out another launcher that ignores the choice" bash -c '"$1" doctor | grep -q "opens Claude Solo too, but with the shared Claude Code"' _ "$TOOL"
+rm -rf "$CMD_SYSTEM_APPS/Claude Solo.app"
+
+# share: work done while separate comes back; newer files win in either direction.
+touch -t 202001010000 "$C/projects/-work/$sid.jsonl"; echo 'second turn' >> "$S/projects/-work/$sid.jsonl"
+new=33333333-aaaa-bbbb-cccc-000000000003; mkdir -p "$S/projects/-new"; echo 'made while separate' > "$S/projects/-new/$new.jsonl"
+printf '{"cliSessionId": "%s"}' "$new" > "$SOLO/claude-code-sessions/u/o/local_solo2.json"
+echo 'private memory' > "$S/projects/-work/memory/MEMORY.md"
+start_claude --user-data-dir="$SOLO"
+refuse "refuse to share an account that is open" "$TOOL" share Solo
+"$TOOL" quit Solo >/dev/null
+out="$("$TOOL" share Solo)"
+check "share copies its sessions back" grep -q "^Sessions  2 copied back" <<< "$out"
+check "with the turns added meanwhile" grep -q 'second turn' "$C/projects/-work/$sid.jsonl"
+check "and the sessions made meanwhile" test -f "$C/projects/-new/$new.jsonl"
+check "but not its memory" grep -qx remember "$C/projects/-work/memory/MEMORY.md"
+check "the launcher uses the shared folder again" bash -c '! grep -q CLAUDE_CONFIG_DIR "$1"' _ "$L"
+check "share twice changes nothing" bash -c '"$1" share Solo | grep -q "already uses the shared"' _ "$TOOL"
+echo 'third turn' >> "$C/projects/-work/$sid.jsonl"; touch -t 203001010000 "$C/projects/-work/$sid.jsonl"
+out="$("$TOOL" separate Solo)"
+check "separating it again brings back its own setup" grep -q "^Setup     the one it had there before" <<< "$out"
+check "with its memory untouched" grep -q 'private memory' "$S/projects/-work/memory/MEMORY.md"
+check "and the turns added while it shared" grep -q 'third turn' "$S/projects/-work/$sid.jsonl"
+
+# Folders and accounts of the same name, an empty start, and removal.
+mkdir -p "$HOME/.claude-team"; echo mine > "$HOME/.claude-team/keep"
+"$TOOL" add Team >/dev/null
+check "a folder of the same name made by someone else is left alone" bash -c '"$1" separate Team --empty | grep -qF "~/.claude-team-2" && [ "$(ls -A "$2/.claude-team")" = keep ]' _ "$TOOL" "$HOME"
+check "--empty copies no setup" test "$(ls -A "$HOME/.claude-team-2")" = .claude-multi-desktop
+refuse "refuse an unknown option" "$TOOL" separate Team --all
+mkdir -p "$SUP/Claude-Team"
+check "remove keeps the account's Claude Code" bash -c '"$1" remove Team >/dev/null && [ -d "$2/.claude-team-2" ]' _ "$TOOL" "$HOME"
+check "--delete-data deletes it with the account" bash -c '"$1" remove Team --delete-data --yes | grep -q "Deleted  $2/.claude-team-2" && [ ! -e "$2/.claude-team-2" ]' _ "$TOOL" "$HOME"
+check "and never the folder someone else made" test -f "$HOME/.claude-team/keep"
+check "nor the shared one" test -f "$C/settings.json"
+"$TOOL" remove Solo --delete-data --yes >/dev/null
+rm -rf "$HOME/.claude-team" "$C/projects" "$C/skills" "$C/plugins"
 
 # bar: opens the menu bar app wherever it is installed, and says where to get it when it is not.
 rm -f "$T/opened"
