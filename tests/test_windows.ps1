@@ -78,6 +78,8 @@ try {
   Says 'and Client A' '^Claude Client A +open' list
   Says 'and the default account' '^Claude Main +open' list
   Says 'but not Client' '^Claude Client +- ' list
+  $moved = "$U\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\Claude-Data\Claude-Client"; New-Item -ItemType Directory $moved, "$D\Claude-Client" | Out-Null; [IO.File]::WriteAllText("$moved\Local State", '{}')
+  Says 'data that Windows 10 keeps in the package is found' '^Claude Client +- +~.*LocalCache.*Claude-Client$' list
   $ms = [long]([DateTime]::UtcNow - [DateTime]'1970-01-01').TotalMilliseconds
   [IO.File]::WriteAllText("$D\Claude-Work\plan-usage-history.json", "{""samples"":[{""t"":$ms,""u"":{""fh"":12.4,""sd"":57}}]}")
   Says 'status shows recorded usage' '^Claude Work +open +12% +57% ' status

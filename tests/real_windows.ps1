@@ -4,7 +4,7 @@ param([string]$Out = 'real-out')
 $ErrorActionPreference = 'Continue'
 if (-not $env:CI) { 'set CI=1 to run this; it makes and deletes accounts in your user folder'; exit 1 }
 if ($PSVersionTable.PSVersion.Major -ge 7) { Import-Module Appx -UseWindowsPowerShell -WarningAction SilentlyContinue }
-$tool = Join-Path (Split-Path $PSScriptRoot) 'claude-multi-desktop.ps1'; $D = "$env:LOCALAPPDATA\Claude-Data"
+$tool = Join-Path (Split-Path $PSScriptRoot) 'claude-multi-desktop.ps1'
 [void](New-Item -ItemType Directory -Force $Out); $script:fail = 0
 function Tool { (powershell -NoProfile -ExecutionPolicy Bypass -File $tool @args 2>&1 | ForEach-Object { "$_" }) -join "`n" }
 function Check($name, $good, $more) { if ($good) { "  ok    $name" } else { $script:fail = 1; "  FAIL  $name"; $more } }
@@ -26,7 +26,11 @@ Check 'each has a window' (Until { @(Get-Process claude | Where-Object MainWindo
 Start-Sleep 6; $t = Tool status; $t; [IO.File]::WriteAllText((Join-Path (Resolve-Path $Out) 'status.txt'), $t)
 $seven = (pwsh -NoProfile -File $tool status 2>&1 | ForEach-Object { "$_" }) -join "`n"
 Check 'PowerShell 7 says the same' ($seven -eq $t) $seven
-Check 'the data is where the tool says' ((Test-Path "$D\Claude-Work\Local State") -and (Test-Path "$D\Claude-Client A\Local State")) (Get-ChildItem $D | Out-String)
+function Folder($n) { if ((Tool list) -match "(?m)^Claude $n +\S+ +~(.*?)\s*$") { $env:USERPROFILE + $Matches[1] } }
+foreach ($n in 'Work', 'Client A', 'Main') {
+  Check "the data of $n is where the tool says" (Until { Test-Path "$(Folder $n)\Local State" }) "$(Folder $n)`n$((Get-ChildItem "$env:LOCALAPPDATA\Claude*", "$env:LOCALAPPDATA\Packages\Claude_*" -Recurse -Depth 5 -Filter 'Local State' -ErrorAction SilentlyContinue).FullName -join "`n")"
+  "        $(Folder $n)"
+}
 Check 'Client A has its own Claude Code folder' ((Code 'Claude-Client A') -eq "$env:USERPROFILE\.claude-client-a") (Code 'Claude-Client A')
 Check 'Work has the shared one' ((Code 'Claude-Work') -eq 'none') (Code 'Claude-Work')
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -39,5 +43,5 @@ $t = Tool quit --all; Check 'quit --all' (([regex]::Matches($t, '(?m)^Quit ')).C
 Check 'no window is left' (-not (Main '.')) (Tool list)
 $t = Tool doctor; Check 'doctor' ($t -match 'No problems found') $t
 Copy-Item "$env:USERPROFILE\.claude-multi-desktop\icons\*.ico" $Out
-Start-Sleep 3; $t = Tool remove Work --delete-data --yes; Check 'remove with its data' (-not (Test-Path "$D\Claude-Work")) $t
+Start-Sleep 3; $dir = Folder Work; $t = Tool remove Work --delete-data --yes; Check 'remove with its data' ($dir -and -not (Test-Path $dir)) $t
 exit $script:fail

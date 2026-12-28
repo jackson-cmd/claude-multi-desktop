@@ -2,6 +2,8 @@
 
 This manual walks you through it from the first install to everyday use, one task at a time. Each section stands on its own, so skip to the one you need. The [full guide](guide.md) has every option, command and detail.
 
+This manual is for the Mac app. On Windows and Linux you use the same commands without the app: see [Windows and Linux](guide.md#windows-and-linux).
+
 The pictures show example accounts called Work, Personal and Main; yours carry the names you give them.
 
 **Contents**

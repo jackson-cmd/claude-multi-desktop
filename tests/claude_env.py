@@ -21,5 +21,5 @@ else:  # Chromium writes its title over /proc/PID/environ, so look for the varia
                 data = mem.read(int(m[2], 16) - int(m[1], 16))
             except (OSError, ValueError, OverflowError):
                 continue
-            found |= {x.decode() for x in re.findall(rb"CLAUDE_CONFIG_DIR=([\x21-\x7e]{1,200})", data)}
+            found |= {x.decode() for x in re.findall(rb"CLAUDE_CONFIG_DIR=(/[\x21-\x7e]{1,200})", data)}
     print("\n".join(sorted(found)) or "none")

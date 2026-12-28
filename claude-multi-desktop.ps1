@@ -111,12 +111,14 @@ function Require-Account($name) { $a = Get-Account $name; if (-not $a) { Die "no
 function Get-Folder($account) { # where the account's data is
   $p = if ($env:CLAUDE_APP) { $null } else { Get-Package }
   $family = if ($p) { $p.PackageFamilyName } else { 'Claude_pzs8sxrjxfjjc' }
-  if ($account.folder) { $dir = Join-Path $Data $account.folder } else { $dir = Join-Path $Data $family.ToLower() }
-  if (Test-Path -LiteralPath $dir) { return $dir }
-  # Windows 10 can keep it inside the app's package instead.
-  $moved = Join-Path $env:LOCALAPPDATA ("Packages\$family\LocalCache\" + $(if ($account.folder) { "Local\Claude-Data\$($account.folder)" } else { 'Roaming\Claude' }))
-  if (Test-Path -LiteralPath $moved) { return $moved }
-  $dir
+  $name = if ($account.folder) { $account.folder } else { $family.ToLower() }
+  # Windows 10 keeps what an app from a package writes to AppData in a folder of that package, and shows it only to the app.
+  $cache = Join-Path $env:LOCALAPPDATA "Packages\$family\LocalCache"
+  $places = @((Join-Path $Data $name), (Join-Path $cache "Local\Claude-Data\$name"))
+  if (-not $account.folder) { $places += Join-Path $cache 'Roaming\Claude' }
+  foreach ($d in $places) { if (Test-Path -LiteralPath (Join-Path $d 'Local State')) { return $d } }
+  foreach ($d in $places) { if (Test-Path -LiteralPath $d) { return $d } }
+  $places[0]
 }
 function Get-Argument($account) { if ($account.folder) { '--user-data-dir="{0}"' -f (Join-Path $Data $account.folder) } }
 
