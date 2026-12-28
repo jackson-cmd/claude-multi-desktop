@@ -14,8 +14,8 @@ concurrency:
 
 jobs:
   # A change that touches only the docs, the website, the demo, Markdown files or the text of the release notes skips
-  # the two macOS jobs below, which can wait a long time for a free macOS runner; GitHub counts a job skipped this way as passed. The version
-  # and website checks run in the shellcheck job either way. If this job fails, the macOS jobs run.
+  # the two macOS jobs below, which can wait a long time for a free macOS runner; GitHub counts a job skipped this way
+  # as passed. The version and website checks run in the shellcheck job either way. If this job fails, the macOS jobs run.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -87,7 +87,7 @@ jobs:
   macos:
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code != 'false') }}
-    runs-on: macos-26-intel   # the package job below runs on Apple silicon, so both kinds of Mac are covered
+    runs-on: macos-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
