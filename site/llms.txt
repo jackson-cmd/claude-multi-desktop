@@ -28,6 +28,7 @@ Version 0.2.0. Every method needs Claude Desktop. The menu bar app, live usage, 
 - [Manual](https://jackson-cmd.github.io/claude-multi-desktop/manual.html): step by step, from the install to adding an account, logging in with email, switching accounts, reading usage, handing work between Claude Code sessions, usage limits, updates, removing an account and fixing common problems
 - [Home](https://jackson-cmd.github.io/claude-multi-desktop/): what it does, every install method, how it works, commands, FAQ
 - [Two Claude accounts on a Mac](https://jackson-cmd.github.io/claude-multi-desktop/guides/two-claude-accounts-on-mac.html): step-by-step setup
-- [Two Claude accounts on Windows or Linux](https://jackson-cmd.github.io/claude-multi-desktop/guides/two-claude-accounts-on-windows-and-linux.html): step-by-step setup and what is different from macOS
+- [Two Claude Desktop accounts on Windows 10 and 11](https://jackson-cmd.github.io/claude-multi-desktop/guides/two-claude-accounts-on-windows.html): step-by-step setup, where the data is, updates
+- [Two Claude Desktop accounts on Linux](https://jackson-cmd.github.io/claude-multi-desktop/guides/two-claude-accounts-on-linux.html): step-by-step setup, and the same by hand
 - [Sessions across accounts](https://jackson-cmd.github.io/claude-multi-desktop/guides/claude-code-sessions-across-accounts.html): let Claude Code sessions in different accounts message each other, with or without the Claude Code plugin
 - [Source and README](https://github.com/jackson-cmd/claude-multi-desktop)

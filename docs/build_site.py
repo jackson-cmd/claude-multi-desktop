@@ -71,7 +71,8 @@ def footer(prefix):
             "      <p><strong>Learn</strong></p>\n"
             f'      <p><a href="{prefix}manual.html">Manual</a><br><a href="{REPO}/blob/main/docs/guide.md">Full guide</a>'
             f'<br><a href="{prefix}guides/two-claude-accounts-on-mac.html">Two accounts on a Mac</a>'
-            f'<br><a href="{prefix}guides/two-claude-accounts-on-windows-and-linux.html">Two accounts on Windows or Linux</a>'
+            f'<br><a href="{prefix}guides/two-claude-accounts-on-windows.html">Two accounts on Windows</a>'
+            f'<br><a href="{prefix}guides/two-claude-accounts-on-linux.html">Two accounts on Linux</a>'
             f'<br><a href="{prefix}guides/claude-code-sessions-across-accounts.html">Sessions across accounts</a></p>\n'
             "    </div>\n"
             "    <div>\n"
