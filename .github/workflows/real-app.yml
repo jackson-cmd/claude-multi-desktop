@@ -1,0 +1,67 @@
+name: real Claude Desktop
+
+# Installs Anthropic's own Claude Desktop on Linux and Windows and opens three accounts with this tool. It does not sign
+# in. Not a required check: it depends on Anthropic's downloads. Run it by hand after a new Claude Desktop comes out.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [claude-multi-desktop, claude-multi-desktop.ps1, 'tests/real_*', tests/claude_env.py, .github/workflows/real-app.yml]
+  push:
+    branches: [feat/linux-windows]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: real-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Claude Desktop from Anthropic's apt repository
+        run: |
+          key=/usr/share/keyrings/claude-desktop-archive-keyring.asc
+          sudo curl -fsSLo "$key" https://downloads.claude.ai/claude-desktop/key.asc
+          gpg --show-keys --with-colons "$key" | grep -q '^fpr:.*:31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE:'
+          echo "deb [arch=amd64,arm64 signed-by=$key] https://downloads.claude.ai/claude-desktop/apt/stable stable main" | sudo tee /etc/apt/sources.list.d/claude-desktop.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends claude-desktop xvfb openbox dbus-x11 xdotool x11-utils imagemagick desktop-file-utils libglib2.0-bin librsvg2-bin fonts-ubuntu fonts-dejavu-core > /dev/null
+      - run: bash tests/real_linux.sh real-out
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.os }}
+          path: real-out
+
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Claude Desktop with Anthropic's own package
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://claude.ai/api/desktop/win32/x64/msix/latest/redirect -OutFile claude.msix
+          $s = Get-AuthenticodeSignature claude.msix
+          if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch 'O="Anthropic, PBC"') { throw "not signed by Anthropic: $($s.Status)" }
+          Add-AppxPackage claude.msix
+          python -m pip install -q psutil
+      - shell: pwsh
+        run: tests/real_windows.ps1 real-out
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.os }}
+          path: real-out
