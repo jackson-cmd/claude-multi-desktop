@@ -1,0 +1,43 @@
+name: rerun
+
+# Some days GitHub has no free macOS runner: a macOS job of the tests workflow is cancelled after fifteen minutes and
+# the run fails, though nothing was tested. This runs the failed jobs of such a run again, up to three more times.
+# A run that failed for any other reason is left alone. The rules are in .github/no_runner.sh; the gate job of ci.yml
+# is the other half. Run it by hand with the id of a tests run to look at that run again.
+
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run:
+        description: "Id of a tests run, e.g. 52403140871"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rerun-${{ inputs.run || github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  rerun:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write   # to run the failed jobs again
+      checks: read
+    steps:
+      # The default branch. This workflow holds a token that can start jobs, so it never runs a pull request's code.
+      - uses: actions/checkout@v7
+      - name: Run the failed jobs again if a job got no runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ inputs.run || github.event.workflow_run.id }}
+          BY_HAND: ${{ github.event_name == 'workflow_dispatch' }}
+        run: bash .github/no_runner.sh rerun

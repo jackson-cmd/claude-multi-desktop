@@ -44,7 +44,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: shellcheck claude-multi-desktop tests/*.sh packaging/*.sh packaging/menubar/*.sh packaging/pkg/scripts/postinstall
+      - run: shellcheck claude-multi-desktop tests/*.sh packaging/*.sh packaging/menubar/*.sh packaging/pkg/scripts/postinstall .github/*.sh
       - name: Every file states the same version
         run: bash tests/test_version.sh
       - name: The website's manual and menus are up to date
@@ -119,3 +119,25 @@ jobs:
           npm pack --pack-destination dist
       - name: Install each one and run it (the installer for real)
         run: packaging/smoke.sh dist --system
+
+  # The one check that main requires. It fails when a job above failed, or was cancelled after it had started. A macOS
+  # job that GitHub never gave a runner fails it too while rerun.yml has attempts left; on the last attempt such a job
+  # is let through, so a day without free macOS runners no longer blocks every merge. A release still needs every job
+  # to pass on main (release.yml). The rules are in .github/no_runner.sh.
+  gate:
+    needs: [changes, shellcheck, linux, windows, macos, package]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Every job passed, or got no runner on the last attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: bash .github/no_runner.sh gate
