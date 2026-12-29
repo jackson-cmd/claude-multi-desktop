@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:   # every job, the macOS ones too, on a branch of your choice
 
 permissions:
   contents: read
@@ -14,8 +15,8 @@ concurrency:
 
 jobs:
   # A change that touches only the docs, the website, the demo, Markdown files or the text of the release notes skips
-  # the two macOS jobs below, which can wait a long time for a free macOS runner; GitHub counts a job skipped this way
-  # as passed. The version and website checks run in the shellcheck job either way. If this job fails, the macOS jobs run.
+  # the Linux, Windows and macOS jobs below; GitHub counts a job skipped this way as passed. The version and website
+  # checks run in the shellcheck job either way. If this job fails, those jobs run.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -44,7 +45,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: shellcheck claude-multi-desktop tests/*.sh packaging/*.sh packaging/menubar/*.sh packaging/pkg/scripts/postinstall
+      - run: shellcheck claude-multi-desktop tests/*.sh packaging/*.sh packaging/menubar/*.sh packaging/pkg/scripts/postinstall .github/*.sh
       - name: Every file states the same version
         run: bash tests/test_version.sh
       - name: The website's manual and menus are up to date
@@ -84,9 +85,13 @@ jobs:
           claude-multi-desktop add "Client A"
           if ((claude-multi-desktop list --names) -ne 'Client A') { throw 'the name did not arrive in one piece' }
 
+  # The two macOS jobs do not run on a pull request. On some days GitHub has no free macOS runner for hours, and a
+  # pull request then could not merge though nothing had failed. They run on every push to main, where a release
+  # waits for them (release.yml) and rerun.yml retries them, and by hand on any branch (Run workflow). Before a pull
+  # request, run tests/test.sh and tests/test_menubar.sh on your own Mac.
   macos:
     needs: changes
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code != 'false') }}
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && (needs.changes.result != 'success' || needs.changes.outputs.code != 'false') }}
     runs-on: macos-latest
     timeout-minutes: 10
     steps:
@@ -102,7 +107,7 @@ jobs:
 
   package:
     needs: changes
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code != 'false') }}
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && (needs.changes.result != 'success' || needs.changes.outputs.code != 'false') }}
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
@@ -119,3 +124,26 @@ jobs:
           npm pack --pack-destination dist
       - name: Install each one and run it (the installer for real)
         run: packaging/smoke.sh dist --system
+
+  # The one check that main requires. It fails when a job above failed, or was cancelled after it had started. On a
+  # pull request the macOS jobs are skipped, so it needs only Linux and Windows runners. On main, a macOS job that
+  # GitHub never gave a runner fails it while rerun.yml has attempts left and is let through on the last attempt;
+  # the run still counts as failed, so a release waits until every job has passed (release.yml). The rules are in
+  # .github/no_runner.sh.
+  gate:
+    needs: [changes, shellcheck, linux, windows, macos, package]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Every job passed, or got no runner on the last attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: bash .github/no_runner.sh gate
