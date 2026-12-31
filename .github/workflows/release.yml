@@ -2,7 +2,7 @@ name: release
 
 # When the tests pass on main and the script carries a version that has no tag yet, this drafts a GitHub release with
 # the version's CHANGELOG.md section, builds and smoke-tests the .pkg, .dmg, wheel, source archive and npm package,
-# attaches them, and publishes the release (which creates the tag vX.Y.Z). Then PyPI (trusted publishing, once the
+# attaches them with the Debian package and the setup file for Windows, and publishes the release (which creates the tag vX.Y.Z). Then PyPI (trusted publishing, once the
 # repository variable PYPI_PUBLISH is "true") and GitHub Packages (github-packages.yml, which publishes the npm package
 # as @jackson-cmd/claude-multi-desktop; the package is not published to npmjs.com). Run it by hand with the tag of a
 # published release to upload that release to PyPI and GitHub Packages again, e.g. after setting them up.
@@ -87,6 +87,7 @@ jobs:
         run: |
           bash tests/test_version.sh
           packaging/build.sh dist
+          python3 packaging/build_deb.py dist   # tests/test_deb.sh installs it, in the tests' Linux job
           uv build -o dist
           uvx twine check --strict dist/*.whl dist/*.tar.gz
           npm pack --pack-destination dist
@@ -94,14 +95,16 @@ jobs:
         run: packaging/smoke.sh dist --system
       - name: Attach the files to the draft
         if: needs.draft.outputs.draft == 'true'
-        # Also copies of the installer and the disk image without the version in their names, so that
-        # releases/latest/download/claude-multi-desktop.pkg (the website's Download button) and .dmg always download
+        # Also copies of the installer, the disk image and the Debian package without the version in their names, so
+        # that releases/latest/download/claude-multi-desktop.dmg, .pkg and .deb (the Download buttons) always download
         # the newest release. The app's self-update keeps using the versioned disk image.
         run: |
           v="${TAG#v}"
           cp "dist/claude-multi-desktop-$v.pkg" dist/claude-multi-desktop.pkg
           cp "dist/claude-multi-desktop-$v.dmg" dist/claude-multi-desktop.dmg
+          cp "dist/claude-multi-desktop_${v}_all.deb" dist/claude-multi-desktop.deb
           cp claude-multi-desktop claude-multi-desktop.ps1 dist/   # the command by itself, for Linux and for Windows
+          cp packaging/windows/claude-multi-desktop-setup.cmd dist/   # the Download button for Windows
           gh release upload "$TAG" dist/* --clobber
       - uses: actions/upload-artifact@v7
         with:

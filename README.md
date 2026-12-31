@@ -2,23 +2,32 @@
 
 **Run several Claude Desktop accounts at the same time, on macOS, Windows and Linux.** Each window keeps its own sign-in. For Claude Code you choose per account. Shared accounts use one setup, and their sessions can message each other. A separate account has its own sessions, memory, skills and `CLAUDE.md`. On a Mac, a free menu bar item also shows every account's usage live and updates Claude for all of them in one click.
 
+<p>
+<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/download-macos.svg" alt="Download for macOS" height="44"></a>
+<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop-setup.cmd"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/download-windows.svg" alt="Download for Windows" height="44"></a>
+<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.deb"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/download-linux.svg" alt="Download for Linux" height="44"></a>
+</p>
+
+- **macOS:** open the disk image, drag **Claude Multi Desktop Bar** to Applications and open it. Its Settings window adds your accounts.
+- **Windows:** double-click the file and type a name for the new account, such as Work. **Claude Work** opens with its own sign-in.
+- **Linux** (Ubuntu and Debian): open the `.deb` to install it, then run `claude-multi-desktop add Work`.
+
+You need [Claude Desktop](https://claude.ai/download). macOS asks once before it opens the app: [what to click](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#if-macos-blocks-the-app-or-installer). If Windows shows *Windows protected your PC*, click **More info**, then **Run anyway**.
+
 One script for each system, with nothing else to install. It never modifies Claude.
 
 > **Unofficial, for legitimate use only.** It is built for one person with a personal and a work Claude account (see [who it is for](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#who-it-is-for)). Do not use it to get around usage limits or to share accounts; using several accounts to abuse usage quotas is not supported. See the [disclaimer](#disclaimer).
 
-[**Manual: how to use it**](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/manual.md) · [Website](https://jackson-cmd.github.io/claude-multi-desktop/) · [Full guide](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md) · [Other tools](#other-tools) · [FAQ](#faq) · [Changelog](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANGELOG.md)
+[**Manual: how to use it**](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/manual.md) · [Website](https://jackson-cmd.github.io/claude-multi-desktop/) · [Full guide](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md) · [What has been tested](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#what-has-been-tested) · [Other tools](#other-tools) · [FAQ](#faq) · [Changelog](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANGELOG.md)
 
 [![tests](https://github.com/jackson-cmd/claude-multi-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/jackson-cmd/claude-multi-desktop/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/LICENSE)
-[![macOS: tested on a Mac](https://img.shields.io/badge/macOS-tested%20on%20a%20Mac-2ea44f.svg)](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#what-has-been-tested)
-[![Linux: tested on Ubuntu](https://img.shields.io/badge/Linux-tested%20on%20Ubuntu-2ea44f.svg)](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#what-has-been-tested)
-[![Windows: tested in a Windows 11 VM](https://img.shields.io/badge/Windows-tested%20in%20a%20Windows%2011%20VM-2ea44f.svg)](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#what-has-been-tested)
 
 <p align="center"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/demo.gif" alt="A 75-second demo: claude-multi-desktop add Work makes a launcher; the Work and Personal accounts open in two windows, each with its own sign-in, sharing one ~/.claude; the name of a Claude Code session in the Work account is copied from the menu bar and pasted into a session in the Personal account, which asks it where it stopped and takes over its work; a checkbox in Settings then keeps the Work account separate, and the one shared folder becomes two, ~/.claude-work for Work and ~/.claude for the others; the menu bar item shows each account's usage and offers a one-click Claude update; a hard usage limit is set for the Work account in Settings, and when it is reached a window says so and its Claude Code sessions pause, until they are resumed from the menu, opened with a keyboard shortcut. The accounts and figures are examples." width="860"></p>
 
 ## Quick start
 
-You need [Claude Desktop](https://claude.ai/download). Install the command:
+The download buttons at the top are the short way. To install the command in a terminal instead:
 
 **macOS**
 

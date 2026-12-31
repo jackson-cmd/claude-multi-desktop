@@ -54,7 +54,8 @@
   <p class="lead">Claude Desktop for Windows signs in to one account at a time, and opening it again only brings the same window forward. Here is how to keep a work account and a personal account open side by side. Other systems: <a href="two-claude-accounts-on-linux.html">Linux</a>, <a href="two-claude-accounts-on-mac.html">macOS</a>.</p>
 
   <h2 id="install">Step 1: install it</h2>
-  <p>You need Claude Desktop from <a href="https://claude.ai/download">claude.ai/download</a>. Run these two lines in PowerShell, then open a new terminal. No administrator rights needed.</p>
+  <p>You need Claude Desktop from <a href="https://claude.ai/download">claude.ai/download</a>. The short way: <a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop-setup.cmd">download the setup file</a> and double-click it. It installs the command, asks for a name and does step 2 for you. If Windows shows <em>Windows protected your PC</em>, click <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+  <p>Or run these two lines in PowerShell, then open a new terminal. No administrator rights needed.</p>
 <pre><code>irm https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.ps1 -OutFile "$env:TEMP\claude-multi-desktop.ps1"
 powershell -ExecutionPolicy Bypass -File "$env:TEMP\claude-multi-desktop.ps1" install</code></pre>
   <p>It is one PowerShell script, and you can read all of it before you run it. It works in Windows PowerShell 5.1 and PowerShell 7. With Python tools, <code>pipx install claude-multi-desktop</code> works too.</p>

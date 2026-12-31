@@ -6,6 +6,7 @@
 - **Tested with the real Claude Desktop** on Ubuntu 22.04 and 24.04 and on Windows Server 2022 and 2025, without signing in. Sessions that message each other and Cowork are not covered by those tests yet.
 - **`pipx install claude-multi-desktop` and `uvx`** work on all three systems. Each release also carries the two scripts by themselves.
 - **An account named like the start of another** ("Client" and "Client A") is no longer taken for it when both are open.
+- **A download for each system,** added to this release on 31 December. `claude-multi-desktop-setup.cmd` for Windows installs the command with a double-click, asks for a name and opens that account. `claude-multi-desktop.deb` installs the command on Ubuntu and Debian. The README and the website have a Download button for each system.
 
 ## 0.1.8 (2026-12-28)
 
