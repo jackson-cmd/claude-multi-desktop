@@ -343,7 +343,7 @@ def hreflang():
 
 def autolang():
     """On the English page only: go to the language the visitor chose before, or else to the browser's."""
-    have = json.dumps({folder(code): 1 for code, _ in LANGS}, separators=(",", ":"))
+    have = json.dumps([folder(code) for code, _ in LANGS], separators=(",", ":"))
     return ("\n<script>\n(function () {\n"
             "  try {\n"
             f"    var have = {have}, to = localStorage.getItem(\"lang\");\n"
@@ -354,10 +354,11 @@ def autolang():
             "        if (first === \"en\") to = \"en\";\n"
             "        else if (first === \"zh\") to = /hant|tw|hk|mo/.test(t) ? \"zh-tw\" : \"zh-cn\";\n"
             "        else if (first === \"pt\") to = \"pt-br\";\n"
-            "        else if (have[first]) to = first;\n"
+            "        else if (have.indexOf(first) >= 0) to = first;\n"
             "      }\n"
             "    }\n"
-            "    if (to && have[to]) location.replace(to + \"/\" + location.search + location.hash);\n"
+            "    var at = have.indexOf(to);   // the folder comes from this list, never from what was stored\n"
+            "    if (at >= 0) location.replace(have[at] + \"/\" + location.search + location.hash);\n"
             "  } catch (e) {}\n"
             "})();\n</script>\n")
 

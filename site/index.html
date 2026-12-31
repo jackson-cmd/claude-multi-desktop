@@ -22,7 +22,7 @@
 <script>
 (function () {
   try {
-    var have = {"zh-cn":1,"zh-tw":1,"ja":1,"ko":1,"es":1,"fr":1,"de":1,"pt-br":1}, to = localStorage.getItem("lang");
+    var have = ["zh-cn","zh-tw","ja","ko","es","fr","de","pt-br"], to = localStorage.getItem("lang");
     if (!to) {
       var tags = navigator.languages || [navigator.language];
       for (var i = 0; i < tags.length && !to; i++) {
@@ -30,10 +30,11 @@
         if (first === "en") to = "en";
         else if (first === "zh") to = /hant|tw|hk|mo/.test(t) ? "zh-tw" : "zh-cn";
         else if (first === "pt") to = "pt-br";
-        else if (have[first]) to = first;
+        else if (have.indexOf(first) >= 0) to = first;
       }
     }
-    if (to && have[to]) location.replace(to + "/" + location.search + location.hash);
+    var at = have.indexOf(to);   // the folder comes from this list, never from what was stored
+    if (at >= 0) location.replace(have[at] + "/" + location.search + location.hash);
   } catch (e) {}
 })();
 </script>
