@@ -89,21 +89,21 @@ La aplicación de barra de menú y su ventana de configuración son para macOS. 
 | Abrir otra cuenta en su propia ventana | `claude-multi-desktop add Work` | [comandos](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
 | Ver el uso de cada cuenta y cambiar de cuenta desde la barra de menú | Claude Multi Desktop Bar | [aplicación de barra de menú](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar) |
 | Pasar trabajo a una sesión de Claude Code en otra cuenta | copia su nombre (barra de menú o `claude-multi-desktop peers`), luego pídelo a Claude Code | [sesiones entre cuentas](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#a-sessions-name-is-its-address) |
-| Elegir si una cuenta comparte Claude Code con las demás o mantiene su propia configuración | Settings → Accounts → Claude Code, o `claude-multi-desktop separate Work` / `share Work` | [cuentas independientes](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate) |
+| Elegir si una cuenta comparte Claude Code con las demás o mantiene su propia configuración | Configuración → Cuentas → Claude Code, o `claude-multi-desktop separate Work` / `share Work` | [cuentas independientes](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate) |
 | Instalar una actualización de Claude mientras hay varias cuentas abiertas | `claude-multi-desktop update` | [actualizar Claude](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#updating-claude-desktop) |
-| Recibir una advertencia antes de que una cuenta se quede sin uso, o pausar sus sesiones de Claude Code al llegar a un límite | Settings → Accounts → Usage limits | [límites de uso](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#usage-limits) |
-| Abrir el menú de la barra de menú desde cualquier app | Settings → General → Shortcut | [aplicación de barra de menú](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar) |
+| Recibir una advertencia antes de que una cuenta se quede sin uso, o pausar sus sesiones de Claude Code al llegar a un límite | Configuración → Cuentas → Límites de uso | [límites de uso](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#usage-limits) |
+| Abrir el menú de la barra de menú desde cualquier app | Configuración → General → Atajo | [aplicación de barra de menú](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar) |
 | Ver qué cuentas están abiertas y su uso registrado | `claude-multi-desktop status` | [comandos](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
-| Dar a cada lanzador su propio icono y nombre, o cambiarlos después | Settings → Accounts, o `claude-multi-desktop add Work --icon claude` | [iconos y nombres](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#icons-and-names) |
-| Hacer todo esto sin Terminal | la aplicación de barra de menú (instalador, imagen de disco (.dmg) o `bar --install`) | [instalar](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install) |
-| Reparar un lanzador después de que Claude.app se haya movido | `claude-multi-desktop doctor --fix` | [comandos](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
-| Eliminar una cuenta, o una iniciada por error | Settings → Accounts → Remove Account…, o `claude-multi-desktop remove Work --delete-data` | [comandos](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
+| Dar a cada lanzador su propio icono y nombre, o cambiarlos después | Configuración → Cuentas, o `claude-multi-desktop add Work --icon claude` | [iconos y nombres](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#icons-and-names) |
+| Hacerlo todo sin Terminal | la aplicación de barra de menú (instalador, imagen de disco (.dmg) o `bar --install`) | [instalar](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install) |
+| Reparar un lanzador después de mover Claude.app | `claude-multi-desktop doctor --fix` | [comandos](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
+| Eliminar una cuenta, o una con inicio de sesión por error | Configuración → Cuentas → Eliminar cuenta…, o `claude-multi-desktop remove Work --delete-data` | [comandos](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
 
 ## Novedades
 
-- **0.2.0** · **Windows y Linux**: los mismos comandos, con cada cuenta en el menú Inicio o el menú de aplicaciones. [Windows y Linux →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#windows-and-linux)
-- **0.1.8** · **Compartida o independiente, tú eliges para cada cuenta**: una casilla en la ventana de configuración → Accounts da a una cuenta sus propias sesiones, memoria, habilidades, `CLAUDE.md` y servidores MCP, comenzando desde una copia de las tuyas. Desmárcala para volver a compartir. [Cuentas independientes →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
-- **0.1.7** · **Saber cuándo Claude Code necesita un nuevo inicio de sesión**: la barra de menú se pone roja cuando claude.ai deja de proporcionar el token de Claude Code a una cuenta, indica si debes iniciar sesión de nuevo o aprobar Claude, y abre una nueva sesión de Code una vez que hayas iniciado sesión. Una cuenta que Claude cerró por una actualización se abre de nuevo. [Inicios de sesión →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#when-claude-code-asks-you-to-sign-in-again)
+- **0.3.0** · **Nueve idiomas**: la aplicación para Mac sigue el idioma de tu Mac, y este README y el sitio web también están en 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch y Português. [Idiomas →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#languages)
+- **0.2.0** · **Windows y Linux**: los mismos comandos, con cada cuenta en el menú Inicio o en el menú de aplicaciones. [Windows y Linux →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#windows-and-linux)
+- **0.1.8** · **Compartida o independiente, tú eliges para cada cuenta**: una casilla en Configuración → Cuentas le da a una cuenta sus propias sesiones, memoria, habilidades, `CLAUDE.md` y servidores MCP, comenzando desde una copia de las tuyas. Desmárcala para volver a compartir. [Cuentas independientes →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
 
 Cada versión está en el [registro de cambios](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANGELOG.md).
 
@@ -147,7 +147,7 @@ Sí. Todas las cuentas leen el mismo `~/.claude`, por lo que están disponibles 
 
 ### ¿Puedo mantener las sesiones y la memoria de Claude Code de dos cuentas independientes?
 
-Sí. En Configuración → Accounts, marca **Keep sessions and setup separate from my other accounts** o ejecuta `claude-multi-desktop separate Work`. La cuenta tendrá entonces sus propias sesiones, memoria, habilidades, `CLAUDE.md`, configuración y servidores MCP. Desmárcala o ejecuta `share Work` para volver a compartir. [Detalles](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
+Sí. En Configuración → Cuentas, marca **Mantener sesiones y configuración independientes de mis otras cuentas**, o ejecuta `claude-multi-desktop separate Work`. La cuenta tendrá entonces sus propias sesiones, memoria, habilidades, `CLAUDE.md`, configuración y servidores MCP. Desmárcala o ejecuta `share Work` para volver a compartir. [Detalles](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
 
 ### ¿Pueden comunicarse entre sí las sesiones de Claude Code de diferentes cuentas de Claude?
 
@@ -171,7 +171,7 @@ No. Los lanzadores solo abren el Claude que ya tienes, con un flag público de E
 
 ### ¿Cómo elimino una cuenta o desinstalo el programa?
 
-En la aplicación de barra de menú, abre Settings → Accounts, selecciona la cuenta y elige **Remove Account…**; marca *Also delete its sign-in and chats on this Mac* para eliminar una cuenta en la que hayas iniciado sesión por error. En la Terminal, `claude-multi-desktop remove Work` elimina el lanzador, y `remove Work --delete-data` elimina también la carpeta de esa cuenta. Para desinstalar la herramienta, elimina tus lanzadores y luego elimina el comando según cómo lo hayas instalado (por ejemplo `brew uninstall claude-multi-desktop`; los pasos para el instalador de Mac están en [Install](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install)). Tu primera cuenta nunca se ve afectada.
+En la aplicación de barra de menú, abre Configuración → Cuentas, selecciona la cuenta y elige **Eliminar cuenta…**; marca *Elimina también su inicio de sesión y chats en este Mac* para eliminar una cuenta en la que iniciaste sesión por error. En Terminal, `claude-multi-desktop remove Work` borra el lanzador, y `remove Work --delete-data` borra también la carpeta de esa cuenta. Para desinstalar la herramienta, elimina tus lanzadores y luego elimina el comando de la misma forma en que lo instalaste (por ejemplo, `brew uninstall claude-multi-desktop`; los pasos para el instalador (.pkg) de Mac están en [Instalar](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install)). Tu primera cuenta nunca se modifica.
 
 ### ¿Es una herramienta oficial de Anthropic?
 

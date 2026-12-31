@@ -99,9 +99,9 @@ The menu bar app and its Settings are for macOS. The commands work on every syst
 
 ## What's new
 
+- **0.3.0** · **Nine languages**: the Mac app follows your Mac's language, and this README and the website are in 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch and Português too. [Languages →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#languages)
 - **0.2.0** · **Windows and Linux**: the same commands, with each account in the Start menu or the applications menu. [Windows and Linux →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#windows-and-linux)
 - **0.1.8** · **Shared or separate, your choice for each account**: a checkbox in Settings → Accounts gives an account its own sessions, memory, skills, `CLAUDE.md` and MCP servers, starting from a copy of yours. Untick it to share again. [Separate accounts →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
-- **0.1.7** · **See when Claude Code needs a new sign-in**: the menu bar turns red when claude.ai stops giving an account's Claude Code its token, says whether to sign in again or approve Claude, and opens a new Code session once you have signed in. An account that Claude closed for an update opens again. [Sign-ins →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#when-claude-code-asks-you-to-sign-in-again)
 
 Every release is in the [changelog](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANGELOG.md).
 

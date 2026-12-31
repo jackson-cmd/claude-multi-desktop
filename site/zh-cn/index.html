@@ -38,7 +38,7 @@
   "operatingSystem": "macOS 12+, Windows 10, Windows 11, Linux",
   "url": "https://jackson-cmd.github.io/claude-multi-desktop/",
   "downloadUrl": "https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg",
-  "softwareVersion": "0.2.0",
+  "softwareVersion": "0.3.0",
   "license": "https://opensource.org/licenses/MIT",
   "isAccessibleForFree": true,
   "offers": {
@@ -103,7 +103,7 @@
       "name": "我能让两个账号的 Claude Code 会话和记忆保持独立吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "可以。在设置窗口中，选择 Accounts，勾选 Keep sessions and setup separate from my other accounts，或者运行 claude-multi-desktop separate Work。此时该账号将拥有自己的会话、记忆、技能、CLAUDE.md、设置和 MCP 服务器。取消勾选，或运行 share Work，即可恢复共享。"
+        "text": "可以。在 设置 窗口的 账号 选项中，勾选 保持会话和配置与其他账号独立，或者运行 claude-multi-desktop separate Work。这样该账号就会拥有自己的会话、记忆、技能、CLAUDE.md、设置和 MCP 服务器。取消勾选，或者运行 share Work，即可恢复共享。"
       }
     },
     {
@@ -219,7 +219,7 @@
       <p><strong>独立</strong> 会为账号分配自己的会话、记忆、技能、<code>CLAUDE.md</code>、设置和 MCP 服务器，之后该账号的工作内容将仅保留在该账号内。它会从你当前配置的副本或空配置开始，之前的会话也会一并迁移，并且你可以随时切换回去。</p>
       <p><a href="../manual.html#keep-an-account-separate">如何切换</a></p>
     </div>
-    <img src="../assets/manual/keep-separate.png" width="688" height="242" loading="lazy" alt="设置窗口，账号面板：勾选了“Keep sessions and setup separate from my other accounts”复选框，Work 账号已启用">
+    <img src="../assets/manual/keep-separate.png" width="688" height="242" loading="lazy" alt="设置窗口，账号面板：勾选了“保持会话和配置与其他账号独立”的 Work 账号">
   </div>
   <div class="feature flip">
     <div class="text">
@@ -234,7 +234,7 @@
       <h3 id="limits">在 Mac 上：你自己设置的用量限额</h3>
       <p>每个账号可以在你选择的用量占比时提醒你，并在达到硬性用量限额时暂停其 Claude Code 会话，直到你恢复。这两项功能默认关闭，需手动启用。</p>
     </div>
-    <img src="../assets/manual/usage-limits.png" width="688" height="242" loading="lazy" alt="设置窗口，账号面板：Work 账号在用量达到 80% 时显示警告，95% 时达到硬性限额">
+    <img src="../assets/manual/usage-limits.png" width="688" height="242" loading="lazy" alt="设置，账号 面板：Work 账号在 80% 时显示警告，在 95% 时达到硬性限制">
   </div>
 
   <h3>Mac 应用还有</h3>
@@ -386,7 +386,7 @@ cd claude-multi-desktop
   </details>
   <details class="faq">
     <summary>我能让两个账号的 Claude Code 会话和记忆保持独立吗？</summary>
-    <p>是的。在 设置窗口 → Accounts 中，勾选 <strong>Keep sessions and setup separate from my other accounts</strong>，或者运行 <code>claude-multi-desktop separate Work</code>。该账号将拥有自己的会话、记忆、技能、<code>CLAUDE.md</code>、设置和 MCP 服务器。取消勾选，或者运行 <code>share Work</code>，即可恢复共享。<a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate">详细信息</a></p>
+    <p>是的。在 设置 → 账号 中，勾选 <strong>保持会话和配置与其他账号独立</strong>，或者运行 <code>claude-multi-desktop separate Work</code>。该账号将拥有自己的会话、记忆、技能、<code>CLAUDE.md</code>、设置和 MCP 服务器。取消勾选，或运行 <code>share Work</code>，即可重新共享。<a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate">详细信息</a></p>
   </details>
   <details class="faq">
     <summary>不同账号中的 Claude Code 会话可以相互通信吗？</summary>

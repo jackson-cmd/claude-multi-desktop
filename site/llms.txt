@@ -4,7 +4,7 @@
 
 ## Install
 
-Version 0.2.0. Every method needs Claude Desktop. The menu bar app, live usage, usage limits, `update` and `bar` are for macOS only; every other command works on all three systems.
+Version 0.3.0. Every method needs Claude Desktop. The menu bar app, live usage, usage limits, `update` and `bar` are for macOS only; every other command works on all three systems.
 
 - Windows 10 and 11, with a double-click: download https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop-setup.cmd and run it. It installs the command, asks for a name, puts Claude NAME in the Start menu and opens it.
 - Ubuntu and Debian: download https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.deb, then `sudo apt install ./claude-multi-desktop.deb`. It installs the command to /usr/bin.

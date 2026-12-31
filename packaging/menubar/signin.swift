@@ -40,9 +40,9 @@ enum CodeSignIn: Equatable {
     var menuNote: String? {
         switch self {
         case .fine: return nil
-        case .signInAgain: return "Claude Code needs you to sign in again"
-        case .approve: return "Claude Code waits for you to approve Claude"
-        case .finishing: return "signed in again, a new Code session finishes it"
+        case .signInAgain: return L("Claude Code needs you to sign in again")
+        case .approve: return L("Claude Code waits for you to approve Claude")
+        case .finishing: return L("signed in again, a new Code session finishes it")
         }
     }
 }
@@ -272,7 +272,7 @@ extension Controller: UNUserNotificationCenterDelegate {
             }
             if now == .fine {
                 if let b = before, b != .fine, confirmed.contains(a.folder) {
-                    tell(a, "Claude Code in \(a.title) is signed in", "Nothing more to do for it.", kind: "fine")
+                    tell(a, L("Claude Code in \(a.title) is signed in"), L("Nothing more to do for it."), kind: "fine")
                 }
                 continue
             }
@@ -283,13 +283,13 @@ extension Controller: UNUserNotificationCenterDelegate {
             told.append(key)
             switch now {
             case .signInAgain:
-                tell(a, "\(a.title): sign in again for Claude Code",
-                     "claude.ai says this sign-in is too old for Claude Code. Click to open the account; sign in " +
-                     "again there, and this app opens a new Code session for you afterwards.", kind: "signin")
+                tell(a, L("\(a.title): sign in again for Claude Code"),
+                     L("claude.ai says this sign-in is too old for Claude Code. Click to open the account; sign in ",
+                     "again there, and this app opens a new Code session for you afterwards."), kind: "signin")
             case .approve:
-                tell(a, "\(a.title): approve Claude now",
-                     "claude.ai wants you to approve Claude in a new Code session. Do it soon: after a day or two the " +
-                     "sign-in counts as too old and you have to sign in again. Click to open a new Code session.",
+                tell(a, L("\(a.title): approve Claude now"),
+                     L("claude.ai wants you to approve Claude in a new Code session. Do it soon: after a day or two the ",
+                     "sign-in counts as too old and you have to sign in again. Click to open a new Code session."),
                      kind: "approve")
             default:
                 break
@@ -354,17 +354,17 @@ extension Controller: UNUserNotificationCenterDelegate {
     func signInAgain(_ a: Account) {
         let before = CodeSignInWatch.signedInAt(folder: a.folder) ?? .distantPast
         let ask = NSAlert()
-        ask.messageText = "Sign in again to \(a.title)"
-        ask.informativeText = "Its window comes forward on the Code tab. Use the sign-in Claude offers there. If " +
-            "it offers none, click the account name at the bottom left, then Log out, and log in again; logging out " +
-            "stops the account's running Code sessions, so do it when they are done.\n\nContinue with your email " +
-            "address (not Continue with Google). The email holds only a link: open it on " +
-            "your phone, by pasting the link into the browser's address bar, and the page shows a code. Type that " +
-            "code into this window. A link clicked on this Mac goes to whichever Claude window macOS picks, which " +
-            "may be another account's.\n\nOnce you are signed in, this app opens a new Code session in that window. " +
-            "If Claude then asks you to approve it, click Approve right away; Claude Code needs nothing more after that."
-        ask.addButton(withTitle: "Open \(a.title)")
-        ask.addButton(withTitle: "Cancel")
+        ask.messageText = L("Sign in again to \(a.title)")
+        ask.informativeText = L("Its window comes forward on the Code tab. Use the sign-in Claude offers there. If ",
+            "it offers none, click the account name at the bottom left, then Log out, and log in again; logging out ",
+            "stops the account's running Code sessions, so do it when they are done.\n\nContinue with your email ",
+            "address (not Continue with Google). The email holds only a link: open it on ",
+            "your phone, by pasting the link into the browser's address bar, and the page shows a code. Type that ",
+            "code into this window. A link clicked on this Mac goes to whichever Claude window macOS picks, which ",
+            "may be another account's.\n\nOnce you are signed in, this app opens a new Code session in that window. ",
+            "If Claude then asks you to approve it, click Approve right away; Claude Code needs nothing more after that.")
+        ask.addButton(withTitle: L("Open \(a.title)"))
+        ask.addButton(withTitle: L("Cancel"))
         NSApp.activate(ignoringOtherApps: true)
         guard ask.runModal() == .alertFirstButtonReturn else { return }
         openOrFront(a)
@@ -397,23 +397,23 @@ extension Controller: UNUserNotificationCenterDelegate {
         if testRun { print("open code session: \(a.title) (\(reason)\(auto ? ", by itself" : ""))"); return }
         // The sign-in watch and the refresh after it can both get here for one sign-in: one session is enough.
         if let last = codeSessionOpened[a.folder], Date().timeIntervalSince(last) < 120 { return }
-        let then = "If Claude asks you to approve it, click Approve right away."
+        let then = L("If Claude asks you to approve it, click Approve right away.")
         guard a.isOpen, let pid = a.pids.first else {
             openOrFront(a)
-            notify("Open a new Code session", "Once \(a.title) is open, start a new session on its Code tab. \(then)")
+            notify(L("Open a new Code session"), L("Once \(a.title) is open, start a new session on its Code tab. \(then)"))
             return
         }
         let trusted = auto ? AXIsProcessTrusted() :
             AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         guard trusted else {
-            let how = "Click Code in the \(a.title) window, then New Session. \(then)"
+            let how = L("Click Code in the \(a.title) window, then New Session. \(then)")
             if auto {
-                tell(a, "Start a new Code session in \(a.title)", how, kind: "approve")
+                tell(a, L("Start a new Code session in \(a.title)"), how, kind: "approve")
             } else {
                 openOrFront(a)
-                alert("Start a new Code session in \(a.title)",
-                      "To do it for you, this app needs Accessibility access: System Settings → Privacy & Security → " +
-                      "Accessibility → turn on Claude Multi Desktop Bar.\n\nFor now: \(how)")
+                alert(L("Start a new Code session in \(a.title)"),
+                      L("To do it for you, this app needs Accessibility access: System Settings → Privacy & Security → ",
+                      "Accessibility → turn on Claude Multi Desktop Bar.\n\nFor now: \(how)"))
             }
             return
         }
@@ -425,8 +425,8 @@ extension Controller: UNUserNotificationCenterDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
                 guard let self = self else { return }
                 let ok = onCode && pressMenuPath(pid: pid, ["File", "New Session"])
-                self.notify(ok ? "New Code session in \(a.title)" : "Start a new Code session in \(a.title)",
-                            ok ? then : "Click Code in its window, then New Session. \(then)")
+                self.notify(ok ? L("New Code session in \(a.title)") : L("Start a new Code session in \(a.title)"),
+                            ok ? then : L("Click Code in its window, then New Session. \(then)"))
                 for delay in [20.0, 60, 150, 300] {
                     DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.refresh() }
                 }

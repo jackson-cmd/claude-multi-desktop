@@ -17,10 +17,16 @@ func checkbox(_ title: String) -> NSButton {
 /// The colours the script picks from for a new launcher, in its order.
 let launcherPalette = ["3B6FD8", "2E9D6A", "7A5AE0", "1F9AA8", "D2504B", "C98A12", "C8508A", "5C6470"]
 
-let signInTip = "Log in with your email address, not Continue with Google. Claude emails a link: open it on your " +
-    "phone, pasted into the browser's address bar, and type the code that page shows into this account's window. " +
-    "The link clicked on this Mac, or Google, can hand the sign-in to another account's window. You log in once; " +
-    "after that the account stays signed in."
+let signInTip = L("Log in with your email address, not Continue with Google. Claude emails a link: open it on your ",
+    "phone, pasted into the browser's address bar, and type the code that page shows into this account's window. ",
+    "The link clicked on this Mac, or Google, can hand the sign-in to another account's window. You log in once; ",
+    "after that the account stays signed in.")
+
+/// The same for an account that was never signed in. A text of its own: other languages cannot join the two halves.
+let signInFirst = L("Not signed in yet. Click Open, then log in with your email address, not Continue with Google. ",
+    "Claude emails a link: open it on your phone, pasted into the browser's address bar, and type the code that page ",
+    "shows into this account's window. The link clicked on this Mac, or Google, can hand the sign-in to another ",
+    "account's window. You log in once; after that the account stays signed in.")
 
 func hex(of c: NSColor) -> String? {
     guard let s = c.usingColorSpace(.sRGB) else { return nil }
@@ -103,7 +109,7 @@ struct AddAccountForm {
     let view = NSStackView()
     let field = NSTextField()
     let icon = NSPopUpButton()
-    let closeOthers = checkbox("Close the other accounts while I log in")
+    let closeOthers = checkbox(L("Close the other accounts while I log in"))
 
     init(othersOpen: Bool) {
         let width: CGFloat = 340
@@ -111,16 +117,16 @@ struct AddAccountForm {
         view.alignment = .leading
         view.spacing = 8
         field.placeholderString = "Work"
-        icon.addItems(withTitles: ["Coloured letter", "Claude icon with a letter badge"])
+        icon.addItems(withTitles: [L("Coloured letter"), L("Claude icon with a letter badge")])
         let tip = small(signInTip)
         view.addArrangedSubview(field)
-        view.addArrangedSubview(hstack([label("Icon:"), icon]))
+        view.addArrangedSubview(hstack([label(L("Icon:")), icon]))
         view.addArrangedSubview(tip)
         closeOthers.state = .off
         var last: NSView = tip
         if othersOpen {
-            let hint = small("If the login still lands in another account's window, use this. They quit as with ⌘Q " +
-                             "and open again once you are logged in.")
+            let hint = small(L("If the login still lands in another account's window, use this. They quit as with ⌘Q ",
+                             "and open again once you are logged in."))
             view.addArrangedSubview(closeOthers)
             view.addArrangedSubview(hint)
             last = hint
@@ -147,7 +153,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         about = AboutPane(bar: bar)
         tabs.tabStyle = .toolbar
         let panes: [(NSViewController, String, String)] = [
-            (accounts, "Accounts", "person.2"), (general, "General", "gearshape"), (about, "About", "info.circle"),
+            (accounts, L("Accounts"), "person.2"), (general, L("General"), "gearshape"), (about, L("About"), "info.circle"),
         ]
         for (vc, title, symbol) in panes {
             vc.title = title   // the window takes its title from the pane shown; the tab's label alone leaves "Untitled"
@@ -190,14 +196,14 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         let main = NSMenu()
         let appItem = NSMenuItem(); main.addItem(appItem)
         let appMenu = NSMenu(); appItem.submenu = appMenu
-        appMenu.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        appMenu.addItem(withTitle: L("Close Window"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         let editItem = NSMenuItem(); main.addItem(editItem)
-        let edit = NSMenu(title: "Edit"); editItem.submenu = edit
-        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
-        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let edit = NSMenu(title: L("Edit")); editItem.submenu = edit
+        edit.addItem(withTitle: L("Undo"), action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: L("Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: L("Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: L("Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: L("Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         NSApp.mainMenu = main
     }
 }
@@ -217,11 +223,11 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
     var nameField: NSTextField?
     var renameButton: NSButton?
     var colorTimer: Timer?
-    let warnBox = checkbox("Warn me at")
+    let warnBox = checkbox(aroundPicker(L("Warn me at \(pickerMark) of its 5-hour or weekly limit")).before)
     let warnPick = NSPopUpButton()
-    let pauseBox = checkbox("Hard limit at")
+    let pauseBox = checkbox(aroundPicker(L("Hard limit at \(pickerMark) pauses its Claude Code sessions")).before)
     let pausePick = NSPopUpButton()
-    let resumeBox = checkbox("Resume them when usage is below the limit again")
+    let resumeBox = checkbox(L("Resume them when usage is below the limit again"))
     var lastOutput = ""     // what the script printed the last time run() ran it
 
     init(bar: Controller) {
@@ -258,9 +264,9 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         table.registerForDraggedTypes([accountRowType])
         table.setDraggingSourceOperationMask(.move, forLocal: true)
         table.draggingDestinationFeedbackStyle = .gap
-        table.toolTip = "Drag an account up or down to change its place in the menu"
+        table.toolTip = L("Drag an account up or down to change its place in the menu")
         let rowMenu = NSMenu()
-        for (title, sel) in [("Move Up", #selector(moveAccountUp)), ("Move Down", #selector(moveAccountDown))] {
+        for (title, sel) in [(L("Move Up"), #selector(moveAccountUp)), (L("Move Down"), #selector(moveAccountDown))] {
             rowMenu.addItem(withTitle: title, action: sel, keyEquivalent: "").target = self
         }
         table.menu = rowMenu
@@ -272,8 +278,8 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         addRemove.segmentCount = 2
         addRemove.setImage(NSImage(named: NSImage.addTemplateName), forSegment: 0)
         addRemove.setImage(NSImage(named: NSImage.removeTemplateName), forSegment: 1)
-        addRemove.setToolTip("Add an account", forSegment: 0)
-        addRemove.setToolTip("Remove the selected account", forSegment: 1)
+        addRemove.setToolTip(L("Add an account"), forSegment: 0)
+        addRemove.setToolTip(L("Remove the selected account"), forSegment: 1)
         addRemove.trackingMode = .momentary
         addRemove.segmentStyle = .smallSquare
         addRemove.target = self
@@ -402,16 +408,16 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
     }
 
     func subtitle(_ a: Account) -> String {
-        if a.state == "broken" { return "Launcher broken" }
-        if bar.signedIn[a.folder] == false { return "Not signed in" }
-        var parts = [a.isOpen ? "Open" : "Closed"]
+        if a.state == "broken" { return L("Launcher broken") }
+        if bar.signedIn[a.folder] == false { return L("Not signed in") }
+        var parts = [a.isOpen ? L("Open", sense: "state") : L("Closed")]
         switch bar.codeState[a.folder] {
-        case .signInAgain?: parts.append("Claude Code: sign in again")
-        case .approve?: parts.append("Claude Code: approve Claude")
+        case .signInAgain?: parts.append(L("Claude Code: sign in again"))
+        case .approve?: parts.append(L("Claude Code: approve Claude"))
         default: break
         }
         let u = bar.shown(a)
-        if let w = u.week { parts.append("\(w)% this week") } else if let f = u.fiveHour { parts.append("\(f)% of 5 hours") }
+        if let w = u.week { parts.append(L("\(w)% this week")) } else if let f = u.fiveHour { parts.append(L("\(f)% of 5 hours")) }
         return parts.joined(separator: " · ")
     }
 
@@ -464,9 +470,9 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         nameField = nil
         renameButton = nil
         guard let a = current else {
-            detail.addArrangedSubview(label("No accounts yet", size: 17, weight: .semibold))
-            detail.addArrangedSubview(small("Click + to add one. A launcher “Claude NAME” is made in ~/Applications, " +
-                                            "and its window opens for you to log in."))
+            detail.addArrangedSubview(label(L("No accounts yet"), size: 17, weight: .semibold))
+            detail.addArrangedSubview(small(L("Click + to add one. A launcher “Claude NAME” is made in ~/Applications, ",
+                                            "and its window opens for you to log in.")))
             return
         }
         let idle = working == nil
@@ -491,9 +497,9 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
             spin.startAnimation(nil)
             doing = hstack([spin, label(w, size: NSFont.smallSystemFontSize, secondary: true)], spacing: 6)
         } else {
-            let open = button(a.isOpen ? "Bring to Front" : "Open", self, #selector(openAccount))
+            let open = button(a.isOpen ? L("Bring to Front") : L("Open"), self, #selector(openAccount))
             open.isEnabled = a.state != "broken"
-            let quit = button("Quit", self, #selector(quitAccount))
+            let quit = button(L("Quit"), self, #selector(quitAccount))
             quit.isEnabled = a.isOpen
             for b in [open, quit] { b.controlSize = .small }
             doing = hstack([open, quit], spacing: 6)
@@ -513,29 +519,29 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
             detail.addArrangedSubview(signInBox(a))
         }
         if a.state == "broken" {
-            detail.addArrangedSubview(small("Its launcher opens a Claude.app that is no longer there. Choose Check " +
-                                            "and Repair in General to fix it."))
+            detail.addArrangedSubview(small(L("Its launcher opens a Claude.app that is no longer there. Choose Check ",
+                                            "and Repair in General to fix it.")))
         }
 
         if a.ours {
             addNameSection(a, idle: idle)
             addIconSection(a, idle: idle)
         } else if !a.launcher.isEmpty {
-            addSection("Name and icon")
-            detail.addArrangedSubview(small("\(a.launcher.replacingOccurrences(of: NSHomeDirectory(), with: "~")) was " +
-                "not made by this app. Replace it with one made here to rename it and change its icon; the account " +
-                "and its sign-in stay as they are."))
-            let replace = button("Replace with an Editable Launcher…", self, #selector(replaceHandMade))
+            addSection(L("Name and icon"))
+            detail.addArrangedSubview(small(L("\(a.launcher.replacingOccurrences(of: NSHomeDirectory(), with: "~")) was ",
+                "not made by this app. Replace it with one made here to rename it and change its icon; the account ",
+                "and its sign-in stay as they are.")))
+            let replace = button(L("Replace with an Editable Launcher…"), self, #selector(replaceHandMade))
             replace.isEnabled = idle && (a.folder == defaultFolder || a.folder.hasPrefix(defaultFolder + "-"))
             detail.addArrangedSubview(replace)
         } else {
-            addSection("Launcher")
+            addSection(L("Launcher"))
             detail.addArrangedSubview(small(a.folder == defaultFolder ?
-                "This is the account Claude opens the normal way. Make a launcher to give it a name and an icon and to " +
-                "open it while other accounts are open." :
-                "No launcher opens this account: its launcher was removed, and its sign-in and chats were kept. Make " +
-                "one to use it again."))
-            let make = button("Make a Launcher…", self, #selector(makeLauncher))
+                L("This is the account Claude opens the normal way. Make a launcher to give it a name and an icon and to ",
+                "open it while other accounts are open.") :
+                L("No launcher opens this account: its launcher was removed, and its sign-in and chats were kept. Make ",
+                "one to use it again.")))
+            let make = button(L("Make a Launcher…"), self, #selector(makeLauncher))
             make.isEnabled = idle
             detail.addArrangedSubview(make)
         }
@@ -543,12 +549,12 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         addCodeSection(a, idle: idle)
         addLimitsSection(a)
 
-        addSection("Sign-in and chats")
+        addSection(L("Sign-in and chats"))
         let path = label(a.folder.replacingOccurrences(of: NSHomeDirectory(), with: "~"), secondary: true)
         path.isSelectable = true
         path.lineBreakMode = .byTruncatingMiddle
         path.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let reveal = button("Show in Finder", self, #selector(showFolder))
+        let reveal = button(L("Show in Finder"), self, #selector(showFolder))
         reveal.controlSize = .small
         reveal.isEnabled = FileManager.default.fileExists(atPath: a.folder)
         let where_ = hstack([path, reveal])
@@ -556,14 +562,14 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         where_.widthAnchor.constraint(lessThanOrEqualTo: detail.widthAnchor).isActive = true
 
         if a.ours || a.launcher.isEmpty {
-            let remove = button(a.ours ? "Remove Account…" : "Delete Account Data…", self, #selector(removeAccount))
+            let remove = button(a.ours ? L("Remove Account…") : L("Delete Account Data…"), self, #selector(removeAccount))
             remove.isEnabled = idle && canRemove(a)
             detail.setCustomSpacing(14, after: where_)
             detail.addArrangedSubview(remove)
             if !canRemove(a) {
                 detail.addArrangedSubview(small(a.folder == defaultFolder ?
-                    "Claude's own account is never deleted here." :
-                    "Only launchers made by this app are removed here."))
+                    L("Claude's own account is never deleted here.") :
+                    L("Only launchers made by this app are removed here.")))
             }
         }
         for v in detail.arrangedSubviews where v is NSTextField {
@@ -573,9 +579,9 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
 
     /// Whether the account shares ~/.claude with the others or has a Claude Code of its own.
     func addCodeSection(_ a: Account, idle: Bool) {
-        addSection("Claude Code")
+        addSection(L("Claude Code"))
         let separate = !a.codeHome.isEmpty
-        let box = checkbox("Keep sessions and setup separate from my other accounts")
+        let box = checkbox(L("Keep sessions and setup separate from my other accounts"))
         box.state = separate ? .on : .off
         box.target = self
         box.action = #selector(separateChanged(_:))
@@ -583,15 +589,15 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         detail.addArrangedSubview(box)
         let note: String
         if a.folder == defaultFolder {
-            note = "Claude's own account always uses the shared ~/.claude. To keep accounts apart, turn this on for the " +
-                "others."
+            note = L("Claude's own account always uses the shared ~/.claude. To keep accounts apart, turn this on for the ",
+                "others.")
         } else if separate {
-            note = "Its sessions, memory, skills, CLAUDE.md, settings and MCP servers are its own, in " +
-                a.codeHome.replacingOccurrences(of: NSHomeDirectory(), with: "~") + ". Sessions in other accounts " +
-                "no longer list or message its sessions."
+            note = L("Its sessions, memory, skills, CLAUDE.md, settings and MCP servers are its own, in ",
+                "\(a.codeHome.replacingOccurrences(of: NSHomeDirectory(), with: "~")). Sessions in other accounts ",
+                "no longer list or message its sessions.")
         } else {
-            note = "Off: it shares ~/.claude with your other accounts, so their sessions can list and message each other." +
-                (a.ours ? "" : " This needs a launcher made here.")
+            note = L("Off: it shares ~/.claude with your other accounts, so their sessions can list and message each other.") +
+                (a.ours ? "" : L(" This needs a launcher made here."))
         }
         detail.addArrangedSubview(small(note))
     }
@@ -601,26 +607,26 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         guard let a = current, a.ours, working == nil else { return }
         let on = sender.state == .on
         let ask = NSAlert()
-        let quits = a.isOpen ? " \(a.title) quits and opens again, which stops its running Claude Code sessions." : ""
-        let copy = checkbox("Start with a copy of my skills, CLAUDE.md, memory, settings and MCP servers")
+        let quits = a.isOpen ? L(" \(a.title) quits and opens again, which stops its running Claude Code sessions.") : ""
+        let copy = checkbox(L("Start with a copy of my skills, CLAUDE.md, memory, settings and MCP servers"))
         copy.state = .on
         if on {
-            ask.messageText = "Give \(a.title) its own Claude Code?"
-            ask.informativeText = "From then on its sessions, memory and setup are separate: a change in one account no " +
-                "longer reaches the other, and sessions cannot message across. Its own sessions come along; the " +
-                "originals stay in ~/.claude." + quits
+            ask.messageText = L("Give \(a.title) its own Claude Code?")
+            ask.informativeText = L("From then on its sessions, memory and setup are separate: a change in one account no ",
+                "longer reaches the other, and sessions cannot message across. Its own sessions come along; the ",
+                "originals stay in ~/.claude.") + quits
             if !FileManager.default.fileExists(atPath: a.codeHome) && !hadCodeHome(a) {
                 copy.sizeToFit()
                 ask.accessoryView = copy
             }
         } else {
-            ask.messageText = "Share Claude Code with your other accounts again?"
-            ask.informativeText = "\(a.title) goes back to ~/.claude, and its sessions are copied there, where your " +
-                "other accounts can see them. Its own skills, memory and settings stay in " +
-                a.codeHome.replacingOccurrences(of: NSHomeDirectory(), with: "~") + ", unused." + quits
+            ask.messageText = L("Share Claude Code with your other accounts again?")
+            ask.informativeText = L("\(a.title) goes back to ~/.claude, and its sessions are copied there, where your ",
+                "other accounts can see them. Its own skills, memory and settings stay in ",
+                "\(a.codeHome.replacingOccurrences(of: NSHomeDirectory(), with: "~")), unused.") + quits
         }
-        ask.addButton(withTitle: on ? "Make Separate" : "Share Again")
-        ask.addButton(withTitle: "Cancel")
+        ask.addButton(withTitle: on ? L("Make Separate") : L("Share Again"))
+        ask.addButton(withTitle: L("Cancel"))
         let go: (NSApplication.ModalResponse) -> Void = { [weak self] r in
             guard let self = self else { return }
             guard r == .alertFirstButtonReturn else {
@@ -648,7 +654,7 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
     }
 
     func switchCode(_ a: Account, _ args: [String]) {
-        working = a.isOpen ? "Quitting \(a.title)…" : "Switching…"
+        working = a.isOpen ? L("Quitting \(a.title)…") : L("Switching…")
         shownSignature = ""
         reload()
         // The app would otherwise take the quit for one that Claude did by itself, for an update.
@@ -661,14 +667,14 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
                 guard closed else {
                     self.shownSignature = ""
                     self.reload()
-                    self.sheet("\(a.title) did not quit", "Close its window (answer it if it asks about unsaved work), " +
-                               "then try again. Nothing was changed.")
+                    self.sheet(L("\(a.title) did not quit"), L("Close its window (answer it if it asks about unsaved work), ",
+                               "then try again. Nothing was changed."))
                     return
                 }
-                self.run("Switching the Claude Code of \(a.title)…", args) { ok in
+                self.run(L("Switching the Claude Code of \(a.title)…"), args) { ok in
                     if a.isOpen { self.bar.open(a) }
                     let note = self.lastOutput.components(separatedBy: "\n").first { $0.hasPrefix("note: ") }
-                    if ok, let n = note { self.sheet("Another launcher opens this account", String(n.dropFirst(6))) }
+                    if ok, let n = note { self.sheet(L("Another launcher opens this account"), String(n.dropFirst(6))) }
                 }
             }
         }
@@ -677,7 +683,7 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
     /// A warning at a share of the 5-hour or weekly limit, and a hard limit that pauses the account's Claude Code
     /// sessions. Both are off until turned on.
     func addLimitsSection(_ a: Account) {
-        addSection("Usage limits")
+        addSection(L("Usage limits"))
         let l = bar.usageGuard.limits(a.folder)
         warnBox.state = l.warnAt > 0 ? .on : .off
         warnPick.selectItem(withTag: l.warnAt > 0 ? l.warnAt : AccountLimits.defaultWarn)
@@ -689,29 +695,29 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         resumeBox.isEnabled = l.pauseAt > 0
         let indent = NSView()
         indent.widthAnchor.constraint(equalToConstant: 18).isActive = true
-        detail.addArrangedSubview(hstack([warnBox, warnPick, label("of its 5-hour or weekly limit")], spacing: 6))
-        detail.addArrangedSubview(hstack([pauseBox, pausePick, label("pauses its Claude Code sessions")],
+        detail.addArrangedSubview(hstack([warnBox, warnPick, label(aroundPicker(L("Warn me at \(pickerMark) of its 5-hour or weekly limit")).after)], spacing: 6))
+        detail.addArrangedSubview(hstack([pauseBox, pausePick, label(aroundPicker(L("Hard limit at \(pickerMark) pauses its Claude Code sessions")).after)],
                                          spacing: 6))
         detail.addArrangedSubview(hstack([indent, resumeBox], spacing: 0))
-        pauseBox.toolTip = "A paused session sends no more requests until you resume it from the menu. One that " +
-            "starts while usage is over the limit is paused too."
-        var note = "Both are off until you turn them on. A paused session sends no more requests until you resume it " +
-            "from the menu."
+        pauseBox.toolTip = L("A paused session sends no more requests until you resume it from the menu. One that ",
+            "starts while usage is over the limit is paused too.")
+        var note = L("Both are off until you turn them on. A paused session sends no more requests until you resume it ",
+            "from the menu.")
         if !bar.liveOn {
-            note += " Live usage is off, so these go by what Claude last recorded, which can be hours old."
+            note += L(" Live usage is off, so these go by what Claude last recorded, which can be hours old.")
         }
         detail.addArrangedSubview(small(note))
         if !bar.liveOn && (l.warnAt > 0 || l.pauseAt > 0) {
-            let on = button("Turn On Live Usage", self, #selector(turnOnLive))
+            let on = button(L("Turn On Live Usage"), self, #selector(turnOnLive))
             on.controlSize = .small
             detail.addArrangedSubview(on)
         }
         let n = bar.usageGuard.pausedCount(a.folder)
         if n > 0 {
-            let resume = button("Resume Now", self, #selector(resumeNow))
+            let resume = button(L("Resume Now"), self, #selector(resumeNow))
             resume.controlSize = .small
-            detail.addArrangedSubview(hstack([label(bar.usageGuard.sessions(n) + (n == 1 ? " is" : " are") +
-                                                    " paused.", weight: .medium), resume]))
+            detail.addArrangedSubview(hstack([label(n == 1 ? L("1 Claude Code session is paused.") :
+                                                    L("\(n) Claude Code sessions are paused."), weight: .medium), resume]))
         }
     }
 
@@ -737,12 +743,12 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
     }
 
     func headerState(_ a: Account) -> String {
-        var parts = [a.state == "broken" ? "Launcher broken" : a.isOpen ? "Open" : "Closed"]
-        parts.append(bar.signedIn[a.folder] == false ? "not signed in" : "signed in")
+        var parts = [a.state == "broken" ? L("Launcher broken") : a.isOpen ? L("Open", sense: "state") : L("Closed")]
+        parts.append(bar.signedIn[a.folder] == false ? L("not signed in") : L("signed in"))
         if let note = bar.codeState[a.folder]?.menuNote { parts.append(note) }
         let u = bar.shown(a)
-        if let f = u.fiveHour { parts.append("5-hour \(f)%") }
-        if let w = u.week { parts.append("week \(w)%") }
+        if let f = u.fiveHour { parts.append(L("5-hour \(f)%")) }
+        if let w = u.week { parts.append(L("week \(w)%")) }
         return parts.joined(separator: " · ")
     }
 
@@ -769,11 +775,10 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         box.borderColor = NSColor.separatorColor
         box.fillColor = NSColor.controlAccentColor.withAlphaComponent(0.08)
         box.contentViewMargins = NSSize(width: 10, height: 8)
-        let envelope = NSImageView(image: NSImage(systemSymbolName: "envelope", accessibilityDescription: "Email") ??
+        let envelope = NSImageView(image: NSImage(systemSymbolName: "envelope", accessibilityDescription: L("Email")) ??
                                    NSImage())
         envelope.contentTintColor = .controlAccentColor
-        let text = label("Not signed in yet. Click Open, then " + signInTip.prefix(1).lowercased() +
-                         signInTip.dropFirst(), size: NSFont.smallSystemFontSize, wraps: true)
+        let text = label(signInFirst, size: NSFont.smallSystemFontSize, wraps: true)
         let row = NSStackView(views: [envelope, text])
         row.orientation = .horizontal
         row.alignment = .top
@@ -783,16 +788,16 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
     }
 
     func addNameSection(_ a: Account, idle: Bool) {
-        addSection("Name")
+        addSection(L("Name"))
         let field = NSTextField(string: a.name)
         field.delegate = self
         field.target = self
         field.action = #selector(rename)
         field.isEnabled = idle
         field.widthAnchor.constraint(equalToConstant: 200).isActive = true
-        let go = button("Rename", self, #selector(rename))
+        let go = button(L("Rename"), self, #selector(rename))
         go.isEnabled = false
-        let tip = "The launcher in ~/Applications is renamed; its sign-in and chats stay."
+        let tip = L("The launcher in ~/Applications is renamed; its sign-in and chats stay.")
         field.toolTip = tip
         go.toolTip = tip
         nameField = field
@@ -807,8 +812,8 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
     }
 
     func addIconSection(_ a: Account, idle: Bool) {
-        addSection("Icon")
-        let style = NSSegmentedControl(labels: ["Letter", "Claude", "Picture…"], trackingMode: .selectOne,
+        addSection(L("Icon"))
+        let style = NSSegmentedControl(labels: [L("Letter"), "Claude", L("Picture…")], trackingMode: .selectOne,
                                        target: self, action: #selector(pickStyle(_:)))
         style.selectedSegment = ["letter": 0, "claude": 1, "image": 2][a.icon] ?? 0
         style.isEnabled = idle
@@ -826,12 +831,12 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         well.target = self
         well.action = #selector(pickWell(_:))
         well.isEnabled = colorsOn
-        well.toolTip = "Any colour"
+        well.toolTip = L("Any colour")
         well.widthAnchor.constraint(equalToConstant: 38).isActive = true
         well.heightAnchor.constraint(equalToConstant: 22).isActive = true
         detail.addArrangedSubview(hstack(swatches + [well], spacing: 2))
-        detail.addArrangedSubview(small(a.icon == "image" ? "A picture keeps its own colours." :
-                                        "If the Dock keeps the old icon, drag the launcher out of the Dock and back."))
+        detail.addArrangedSubview(small(a.icon == "image" ? L("A picture keeps its own colours.") :
+                                        L("If the Dock keeps the old icon, drag the launcher out of the Dock and back.")))
     }
 
     // MARK: actions
@@ -856,7 +861,7 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
                 self.listSignature = ""     // the command may have drawn a new icon: read the files again
                 if r.status != 0 {
                     let lines = r.output.components(separatedBy: "\n").filter { !$0.isEmpty }.suffix(4)
-                    self.sheet("That did not work", lines.joined(separator: "\n")
+                    self.sheet(L("That did not work"), lines.joined(separator: "\n")
                         .replacingOccurrences(of: "claude-multi-desktop: ", with: ""))
                 }
                 then?(r.status == 0)
@@ -886,7 +891,7 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         guard let a = current, a.ours, working == nil, let f = nameField else { return }
         let new = f.stringValue.trimmingCharacters(in: .whitespaces)
         guard !new.isEmpty, new != a.name else { return }
-        run("Renaming to Claude \(new)…", ["rename", a.name, new])
+        run(L("Renaming to Claude \(new)…"), ["rename", a.name, new])
     }
 
     @objc func pickStyle(_ sender: NSSegmentedControl) {
@@ -897,8 +902,8 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         case 2:
             let panel = NSOpenPanel()
             panel.allowedContentTypes = [.image]
-            panel.message = "Choose a picture for Claude \(a.name)"
-            panel.prompt = "Use Picture"
+            panel.message = L("Choose a picture for Claude \(a.name)")
+            panel.prompt = L("Use Picture")
             let done: (NSApplication.ModalResponse) -> Void = { [weak self] r in
                 guard let self = self else { return }
                 if r == .OK, let url = panel.url {
@@ -925,7 +930,7 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
             if let s = icon { bar.snap.accounts[i].icon = s }
             if let c = color { bar.snap.accounts[i].colorHex = c }
         }
-        run("Drawing the icon…", ["icon", a.name] + args)
+        run(L("Drawing the icon…"), ["icon", a.name] + args)
     }
 
     /// The colour panel sends a change for every step of a drag, so wait until it rests before drawing the icon.
@@ -941,15 +946,15 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
     @objc func addOrRemove(_ sender: NSSegmentedControl) {
         if sender.selectedSegment == 1 { removeAccount(); return }
         let menu = NSMenu()
-        let new = NSMenuItem(title: "New Account…", action: #selector(newAccount), keyEquivalent: "")
+        let new = NSMenuItem(title: L("New Account…"), action: #selector(newAccount), keyEquivalent: "")
         new.target = self
         menu.addItem(new)
-        let def = NSMenuItem(title: "Launcher for the Account You Already Use…", action: #selector(makeDefaultLauncher),
+        let def = NSMenuItem(title: L("Launcher for the Account You Already Use…"), action: #selector(makeDefaultLauncher),
                              keyEquivalent: "")
         def.target = self
         def.isEnabled = rows.contains { $0.folder == defaultFolder && $0.launcher.isEmpty }
-        def.toolTip = "Claude opened the normal way uses this account. A launcher gives it a name and an icon, and " +
-            "opens it while other accounts are open."
+        def.toolTip = L("Claude opened the normal way uses this account. A launcher gives it a name and an icon, and ",
+            "opens it while other accounts are open.")
         menu.autoenablesItems = false
         menu.addItem(def)
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.height + 2), in: sender)
@@ -963,20 +968,20 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         let isDefault = a.folder == defaultFolder
         let name = isDefault ? a.name : String(a.folder.dropFirst(defaultFolder.count + 1))
         let ask = NSAlert()
-        ask.messageText = "Replace the launcher of \(a.title)?"
-        ask.informativeText = "A launcher “Claude \(name)” made by this app opens the same account, so its name and " +
-            "icon can be changed here. \(a.launcher.replacingOccurrences(of: NSHomeDirectory(), with: "~")) goes to " +
-            "the Trash. The account's sign-in and chats stay as they are."
-        ask.addButton(withTitle: "Replace")
-        ask.addButton(withTitle: "Cancel")
+        ask.messageText = L("Replace the launcher of \(a.title)?")
+        ask.informativeText = L("A launcher “Claude \(name)” made by this app opens the same account, so its name and ",
+            "icon can be changed here. \(a.launcher.replacingOccurrences(of: NSHomeDirectory(), with: "~")) goes to ",
+            "the Trash. The account's sign-in and chats stay as they are.")
+        ask.addButton(withTitle: L("Replace"))
+        ask.addButton(withTitle: L("Cancel"))
         let old = URL(fileURLWithPath: a.launcher)
         let go: (NSApplication.ModalResponse) -> Void = { [weak self] r in
             guard r == .alertFirstButtonReturn else { return }
-            self?.run("Making Claude \(name)…", ["add", name] + (isDefault ? ["--default"] : [])) { ok in
+            self?.run(L("Making Claude \(name)…"), ["add", name] + (isDefault ? ["--default"] : [])) { ok in
                 guard ok else { return }
                 NSWorkspace.shared.recycle([old]) { _, error in
                     if let e = error {
-                        self?.sheet("The old launcher is still there", "Move \(old.path) to the Trash yourself: " +
+                        self?.sheet(L("The old launcher is still there"), L("Move \(old.path) to the Trash yourself: ") +
                                     e.localizedDescription)
                     }
                 }
@@ -996,23 +1001,23 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         guard let a = current, a.launcher.isEmpty else { return }
         let isDefault = a.folder == defaultFolder
         if !isDefault {
-            run("Making Claude \(a.name)…", ["add", a.name])
+            run(L("Making Claude \(a.name)…"), ["add", a.name])
             return
         }
         let ask = NSAlert()
-        ask.messageText = "Name the account you already use"
-        ask.informativeText = "A launcher “Claude NAME” is made in ~/Applications for the account Claude opens the " +
-            "normal way. Its sign-in and chats stay as they are."
+        ask.messageText = L("Name the account you already use")
+        ask.informativeText = L("A launcher “Claude NAME” is made in ~/Applications for the account Claude opens the ",
+            "normal way. Its sign-in and chats stay as they are.")
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
         field.placeholderString = "Personal"
         ask.accessoryView = field
-        ask.addButton(withTitle: "Make Launcher")
-        ask.addButton(withTitle: "Cancel")
+        ask.addButton(withTitle: L("Make Launcher"))
+        ask.addButton(withTitle: L("Cancel"))
         ask.window.initialFirstResponder = field
         let go: (NSApplication.ModalResponse) -> Void = { [weak self] r in
             let name = field.stringValue.trimmingCharacters(in: .whitespaces)
             guard r == .alertFirstButtonReturn, !name.isEmpty else { return }
-            self?.run("Making Claude \(name)…", ["add", name, "--default"])
+            self?.run(L("Making Claude \(name)…"), ["add", name, "--default"])
         }
         if let w = view.window { ask.beginSheetModal(for: w, completionHandler: go) } else { go(ask.runModal()) }
     }
@@ -1024,18 +1029,18 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
         let mayDelete = a.folder != defaultFolder
         let ask = NSAlert()
         ask.alertStyle = .warning
-        ask.messageText = hasLauncher ? "Remove \(a.title)?" : "Delete the sign-in and chats of \(a.title)?"
-        var text = hasLauncher ? "Its launcher is removed from ~/Applications." :
-            "No launcher opens this account any more. This deletes its folder from this Mac."
-        if a.isOpen { text += " It is open now, so it quits first, as with ⌘Q." }
-        text += a.codeHome.isEmpty ? " Claude Code sessions stay: they are in ~/.claude, which your accounts share." :
-            " It has a Claude Code of its own; that is kept unless you tick the box, which deletes it as well."
+        ask.messageText = hasLauncher ? L("Remove \(a.title)?") : L("Delete the sign-in and chats of \(a.title)?")
+        var text = hasLauncher ? L("Its launcher is removed from ~/Applications.") :
+            L("No launcher opens this account any more. This deletes its folder from this Mac.")
+        if a.isOpen { text += L(" It is open now, so it quits first, as with ⌘Q.") }
+        text += a.codeHome.isEmpty ? L(" Claude Code sessions stay: they are in ~/.claude, which your accounts share.") :
+            L(" It has a Claude Code of its own; that is kept unless you tick the box, which deletes it as well.")
         ask.informativeText = text
-        let delete = checkbox("Also delete its sign-in and chats on this Mac")
+        let delete = checkbox(L("Also delete its sign-in and chats on this Mac"))
         delete.state = .off
         if hasLauncher && mayDelete {
-            let box = NSStackView(views: [delete, small("Leave this off to keep them: the account stays listed here, " +
-                                                         "and a new launcher brings it back.")])
+            let box = NSStackView(views: [delete, small(L("Leave this off to keep them: the account stays listed here, ",
+                                                         "and a new launcher brings it back."))])
             box.orientation = .vertical
             box.alignment = .leading
             box.spacing = 4
@@ -1044,15 +1049,15 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
             box.frame = NSRect(origin: .zero, size: box.fittingSize)
             ask.accessoryView = box
         }
-        ask.addButton(withTitle: hasLauncher ? "Remove" : "Delete")
-        ask.addButton(withTitle: "Cancel")
+        ask.addButton(withTitle: hasLauncher ? L("Remove") : L("Delete"))
+        ask.addButton(withTitle: L("Cancel"))
         ask.buttons[0].hasDestructiveAction = true
         let go: (NSApplication.ModalResponse) -> Void = { [weak self] r in
             guard let self = self, r == .alertFirstButtonReturn else { return }
             let wipe = !hasLauncher || delete.state == .on
             var args = ["remove", a.name]
             if wipe { args += ["--delete-data", "--yes"] }
-            self.working = a.isOpen ? "Quitting \(a.title)…" : "Removing \(a.title)…"
+            self.working = a.isOpen ? L("Quitting \(a.title)…") : L("Removing \(a.title)…")
             self.shownSignature = ""
             self.reload()
             DispatchQueue.global().async {
@@ -1062,11 +1067,11 @@ final class AccountsPane: NSViewController, NSTableViewDataSource, NSTableViewDe
                     guard closed else {
                         self.shownSignature = ""
                         self.reload()
-                        self.sheet("\(a.title) did not quit", "Close its window (answer it if it asks about unsaved " +
-                                   "work), then remove it again.")
+                        self.sheet(L("\(a.title) did not quit"), L("Close its window (answer it if it asks about unsaved ",
+                                   "work), then remove it again."))
                         return
                     }
-                    self.run(wipe ? "Deleting \(a.title)…" : "Removing \(a.title)…", args) { ok in
+                    self.run(wipe ? L("Deleting \(a.title)…") : L("Removing \(a.title)…"), args) { ok in
                         if ok { self.selected = nil }
                     }
                 }
@@ -1093,18 +1098,18 @@ final class GeneralPane: NSViewController {
     unowned let bar: Controller
     let shows = NSPopUpButton()
     let shortcut = ShortcutRecorder(shortcut: Shortcut.load())
-    let shortcutNote = small("Opens this menu from any app. Click, then press keys such as ⌃⌥C; Delete clears it.")
-    let live = checkbox("Ask claude.ai for live usage")
-    let login = checkbox("Open Claude Multi Desktop Bar at login")
-    let autoCheck = checkbox("Check for updates automatically")
-    let autoInstall = checkbox("Download and install updates automatically")
-    let checkNow = NSButton(title: "Check Now", target: nil, action: nil)
+    let shortcutNote = small(L("Opens this menu from any app. Click, then press keys such as ⌃⌥C; Delete clears it."))
+    let live = checkbox(L("Ask claude.ai for live usage"))
+    let login = checkbox(L("Open Claude Multi Desktop Bar at login"))
+    let autoCheck = checkbox(L("Check for updates automatically"))
+    let autoInstall = checkbox(L("Download and install updates automatically"))
+    let checkNow = NSButton(title: L("Check Now"), target: nil, action: nil)
     let updateNote = small("")
     let claude = label("", secondary: true)
-    let update = NSButton(title: "Check for Claude Updates", target: nil, action: nil)
-    let follow = checkbox("When Claude closes an account to update, update every account")
-    let codeWatch = checkbox("Tell me when Claude Code needs a new sign-in or an approval")
-    let repair = NSButton(title: "Check and Repair", target: nil, action: nil)
+    let update = NSButton(title: L("Check for Claude Updates"), target: nil, action: nil)
+    let follow = checkbox(L("When Claude closes an account to update, update every account"))
+    let codeWatch = checkbox(L("Tell me when Claude Code needs a new sign-in or an approval"))
+    let repair = NSButton(title: L("Check and Repair"), target: nil, action: nil)
     let repairNote = small("")
 
     init(bar: Controller) {
@@ -1131,55 +1136,56 @@ final class GeneralPane: NSViewController {
         shortcut.onChange = { [weak self] s in
             Shortcut.save(s)
             if !HotKey.register(s) {
-                self?.shortcutNote.stringValue = "\(s?.display ?? "That shortcut") is taken by another app; try another."
+                self?.shortcutNote.stringValue = s.map { L("\($0.display) is taken by another app; try another.") }
+                    ?? L("That shortcut is taken by another app; try another.")
             } else {
-                self?.shortcutNote.stringValue = s == nil ? "Opens this menu from any app. Click, then press keys " +
-                    "such as ⌃⌥C; Delete clears it." : "Press \(s!.display) in any app to open this menu."
+                self?.shortcutNote.stringValue = s == nil ? L("Opens this menu from any app. Click, then press keys ",
+                    "such as ⌃⌥C; Delete clears it.") : L("Press \(s!.display) in any app to open this menu.")
             }
         }
         claude.isSelectable = true
         claude.lineBreakMode = .byTruncatingMiddle
         let width: CGFloat = 420
-        let liveNote = small("Reads the sign-in Claude Desktop saved for each account (macOS asks once; click Always " +
-            "Allow) and asks claude.ai for its usage every five minutes, every minute near a usage limit you set. " +
-            "When off, the menu shows what Claude last recorded.")
-        let updateInfo = small("Asks GitHub once a day for the newest version of this app; nothing about you or your " +
-            "accounts is sent. An update must match the checksum GitHub lists for it before it replaces this app.")
-        let followNote = small("Claude installs an update by closing an account that has sat idle, but the update " +
-            "cannot go in while another account is open, and the closed account stays closed. With this on, the other " +
-            "accounts close too, the update goes in, and every account opens again. Claude Code sessions in them stop " +
-            "as they do on ⌘Q.")
-        let codeNote = small("claude.ai gives Claude Code its token only while an account's sign-in is recent, and at " +
-            "times wants you to approve Claude first. Claude says so only in its log. With this on, the account turns " +
-            "red here and you get a notification; once you sign in again, a new Code session opens in that window so " +
-            "you can approve Claude right away. Opening the session needs Accessibility access.")
-        repairNote.stringValue = "Finds launchers whose Claude.app has moved and fixes them, and lists account " +
-            "folders that lost their launcher."
+        let liveNote = small(L("Reads the sign-in Claude Desktop saved for each account (macOS asks once; click Always ",
+            "Allow) and asks claude.ai for its usage every five minutes, every minute near a usage limit you set. ",
+            "When off, the menu shows what Claude last recorded."))
+        let updateInfo = small(L("Asks GitHub once a day for the newest version of this app; nothing about you or your ",
+            "accounts is sent. An update must match the checksum GitHub lists for it before it replaces this app."))
+        let followNote = small(L("Claude installs an update by closing an account that has sat idle, but the update ",
+            "cannot go in while another account is open, and the closed account stays closed. With this on, the other ",
+            "accounts close too, the update goes in, and every account opens again. Claude Code sessions in them stop ",
+            "as they do on ⌘Q."))
+        let codeNote = small(L("claude.ai gives Claude Code its token only while an account's sign-in is recent, and at ",
+            "times wants you to approve Claude first. Claude says so only in its log. With this on, the account turns ",
+            "red here and you get a notification; once you sign in again, a new Code session opens in that window so ",
+            "you can approve Claude right away. Opening the session needs Accessibility access."))
+        repairNote.stringValue = L("Finds launchers whose Claude.app has moved and fixes them, and lists account ",
+            "folders that lost their launcher.")
         for v in [liveNote, shortcutNote, updateInfo, updateNote, followNote, codeNote, repairNote, claude] {
             v.widthAnchor.constraint(equalToConstant: width).isActive = true
             v.preferredMaxLayoutWidth = width   // so that the pane's height can be measured before it is shown
         }
         let grid = NSGridView(views: [
-            [label("Menu bar shows:"), shows],
-            [label("Shortcut:"), shortcut],
+            [label(L("Menu bar shows:")), shows],
+            [label(L("Shortcut:")), shortcut],
             [NSGridCell.emptyContentView, shortcutNote],
-            [label("Usage:"), live],
+            [label(L("Usage:")), live],
             [NSGridCell.emptyContentView, liveNote],
-            [label("Startup:"), login],
-            [label("Updates:"), autoCheck],
+            [label(L("Startup:")), login],
+            [label(L("Updates:")), autoCheck],
             [NSGridCell.emptyContentView, autoInstall],
             [NSGridCell.emptyContentView, hstack([checkNow, updateNote])],
             [NSGridCell.emptyContentView, updateInfo],
-            [label("Claude:"), claude],
+            [label(L("Claude:")), claude],
             [NSGridCell.emptyContentView, update],
             [NSGridCell.emptyContentView, follow],
             [NSGridCell.emptyContentView, followNote],
-            [label("Claude Code:"), codeWatch],
+            [label(L("Claude Code:")), codeWatch],
             [NSGridCell.emptyContentView, codeNote],
-            [label("Launchers:"), repair],
+            [label(L("Launchers:")), repair],
             [NSGridCell.emptyContentView, repairNote],
-            [label("Settings:"), hstack([button("Restore Defaults…", self, #selector(restoreDefaults)),
-                                         button("Uninstall…", self, #selector(uninstall))])],
+            [label(L("Settings:")), hstack([button(L("Restore Defaults…"), self, #selector(restoreDefaults)),
+                                         button(L("Uninstall…"), self, #selector(uninstall))])],
         ])
         updateNote.widthAnchor.constraint(equalToConstant: width - 110).isActive = true
         updateNote.preferredMaxLayoutWidth = width - 110
@@ -1190,14 +1196,21 @@ final class GeneralPane: NSViewController {
         for r in [3, 5, 6, 10, 12, 14, 16, 18] { grid.row(at: r).topPadding = 10 }
         grid.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(grid)
+        // A little left of the middle, as in English. A language with longer labels or checkboxes gets a wider pane,
+        // so that nothing is cut off at either edge.
+        let centred = grid.centerXAnchor.constraint(equalTo: root.centerXAnchor, constant: -30)
+        centred.priority = .defaultLow
         NSLayoutConstraint.activate([
             grid.topAnchor.constraint(equalTo: root.topAnchor, constant: 24),
-            grid.centerXAnchor.constraint(equalTo: root.centerXAnchor, constant: -30),
+            grid.leadingAnchor.constraint(greaterThanOrEqualTo: root.leadingAnchor, constant: 24),
+            grid.trailingAnchor.constraint(lessThanOrEqualTo: root.trailingAnchor, constant: -24),
+            centred,
         ])
         view = root
         reload()
+        root.setFrameSize(NSSize(width: max(paneWidth, grid.fittingSize.width + 48), height: root.frame.height))
         root.layoutSubtreeIfNeeded()
-        root.setFrameSize(NSSize(width: paneWidth, height: grid.fittingSize.height + 48))
+        root.setFrameSize(NSSize(width: root.frame.width, height: grid.fittingSize.height + 48))
         preferredContentSize = root.frame.size
     }
 
@@ -1211,24 +1224,24 @@ final class GeneralPane: NSViewController {
         autoInstall.state = u.autoInstall ? .on : .off
         checkNow.isEnabled = !u.checking && !u.working
         if u.checking {
-            updateNote.stringValue = "Checking…"
+            updateNote.stringValue = L("Checking…")
         } else if u.staged != nil {
-            updateNote.stringValue = "Version \(u.stagedVersion) is ready; it goes in when this app restarts."
+            updateNote.stringValue = L("Version \(u.stagedVersion) is ready; it goes in when this app restarts.")
         } else if let r = u.available {
-            updateNote.stringValue = "Version \(r.version) is available (you have \(u.current))."
+            updateNote.stringValue = L("Version \(r.version) is available (you have \(u.current)).")
         } else if let e = u.lastError {
-            updateNote.stringValue = "The last check failed: \(e)"
+            updateNote.stringValue = L("The last check failed: \(e)")
         } else if let d = u.lastCheck {
             let f = RelativeDateTimeFormatter()
             f.unitsStyle = .full
-            updateNote.stringValue = "Version \(u.current), up to date; checked \(f.localizedString(for: d, relativeTo: Date()))."
+            updateNote.stringValue = L("Version \(u.current), up to date; checked \(f.localizedString(for: d, relativeTo: Date())).")
         } else {
-            updateNote.stringValue = "Version \(u.current)."
+            updateNote.stringValue = L("Version \(u.current).")
         }
         let snap = bar.snap
-        claude.stringValue = snap.claudePath.isEmpty ? "Claude.app not found" :
-            "Claude \(snap.version) at \(snap.claudePath.replacingOccurrences(of: NSHomeDirectory(), with: "~"))"
-        update.title = snap.update.isEmpty ? "Check for Claude Updates" : "Update Claude to \(snap.update)…"
+        claude.stringValue = snap.claudePath.isEmpty ? L("Claude.app not found") :
+            L("Claude \(snap.version) at \(snap.claudePath.replacingOccurrences(of: NSHomeDirectory(), with: "~"))")
+        update.title = snap.update.isEmpty ? L("Check for Claude Updates") : L("Update Claude to \(snap.update)…")
         update.isEnabled = bar.busy == nil && !snap.claudePath.isEmpty
         follow.state = bar.followClaudeUpdates ? .on : .off
         codeWatch.state = bar.watchCodeSignIn ? .on : .off
@@ -1269,7 +1282,7 @@ final class GeneralPane: NSViewController {
 
     @objc func runRepair() {
         repair.isEnabled = false
-        repairNote.stringValue = "Checking…"
+        repairNote.stringValue = L("Checking…")
         DispatchQueue.global().async { [weak self] in
             guard let self = self else { return }
             let r = self.bar.tool.run(["doctor", "--fix"])
@@ -1287,15 +1300,15 @@ final class GeneralPane: NSViewController {
         a.messageText = title
         a.informativeText = text
         a.addButton(withTitle: ok)
-        a.addButton(withTitle: "Cancel")
+        a.addButton(withTitle: L("Cancel"))
         guard let w = view.window else { return }
         a.beginSheetModal(for: w) { if $0 == .alertFirstButtonReturn { then() } }
     }
 
     @objc func restoreDefaults() {
-        confirm("Restore the default settings?",
-                "What the menu bar shows, live usage, the keyboard shortcut and the update settings go back to how " +
-                "they were at first. Accounts, their usage limits and Open at Login stay as they are.", "Restore") {
+        confirm(L("Restore the default settings?"),
+                L("What the menu bar shows, live usage, the keyboard shortcut and the update settings go back to how ",
+                "they were at first. Accounts, their usage limits and Open at Login stay as they are."), L("Restore")) {
             [weak self] in
             guard let self = self else { return }
             for k in ["barShows", "liveUsage", "shortcut", "updateAutoCheck", "updateAutoInstall", "updateSkipped",
@@ -1307,10 +1320,10 @@ final class GeneralPane: NSViewController {
     }
 
     @objc func uninstall() {
-        confirm("Uninstall Claude Multi Desktop Bar?",
-                "The app moves to the Trash, and its settings and Open at Login are removed. Your accounts, their " +
-                "launchers, sign-ins and chats stay, and so does the claude-multi-desktop command. To remove an " +
-                "account too, choose Remove Account… in Accounts first.", "Uninstall") { [weak self] in
+        confirm(L("Uninstall Claude Multi Desktop Bar?"),
+                L("The app moves to the Trash, and its settings and Open at Login are removed. Your accounts, their ",
+                "launchers, sign-ins and chats stay, and so does the claude-multi-desktop command. To remove an ",
+                "account too, choose Remove Account… in Accounts first."), L("Uninstall")) { [weak self] in
             guard let self = self else { return }
             self.bar.usageGuard.resumeAll()
             LoginItem.set(false)
@@ -1319,8 +1332,8 @@ final class GeneralPane: NSViewController {
             NSWorkspace.shared.recycle([app]) { _, error in
                 if error != nil {
                     NSWorkspace.shared.activateFileViewerSelecting([app])
-                    self.bar.alert("Move the app to the Trash yourself",
-                                   "macOS did not let this app move itself. Drag it from the Finder window to the Trash.")
+                    self.bar.alert(L("Move the app to the Trash yourself"),
+                                   L("macOS did not let this app move itself. Drag it from the Finder window to the Trash."))
                 }
                 if let id = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: id) }
                 if prefs !== UserDefaults.standard, let suite = ProcessInfo.processInfo.environment["CMD_BAR_PREFS"] {
@@ -1352,17 +1365,17 @@ final class AboutPane: NSViewController {
         icon.widthAnchor.constraint(equalToConstant: 72).isActive = true
         icon.heightAnchor.constraint(equalToConstant: 72).isActive = true
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-        let what = label("Run several Claude Desktop accounts side by side on one Mac. Share one Claude Code " +
-                         "setup between them, or keep an account separate with its own sessions and setup.", wraps: true)
+        let what = label(L("Run several Claude Desktop accounts side by side on one Mac. Share one Claude Code ",
+                         "setup between them, or keep an account separate with its own sessions and setup."), wraps: true)
         what.alignment = .center
         what.widthAnchor.constraint(equalToConstant: 460).isActive = true
         let features = label([
-            "•  Each account's 5-hour and weekly usage in the menu bar, live from claude.ai if you like",
-            "•  Usage limits per account: a warning at a share you choose, or a hard limit that pauses its Claude Code sessions",
-            "•  Switch accounts with ⌘1–⌘9, or open the menu from any app with a shortcut you set",
-            "•  Copy a Claude Code session's name to hand its work to a session in another account",
-            "•  Update Claude in every account at once, and this app by itself",
-            "•  Add, rename, restyle, reorder and remove accounts here in Settings",
+            L("•  Each account's 5-hour and weekly usage in the menu bar, live from claude.ai if you like"),
+            L("•  Usage limits per account: a warning at a share you choose, or a hard limit that pauses its Claude Code sessions"),
+            L("•  Switch accounts with ⌘1–⌘9, or open the menu from any app with a shortcut you set"),
+            L("•  Copy a Claude Code session's name to hand its work to a session in another account"),
+            L("•  Update Claude in every account at once, and this app by itself"),
+            L("•  Add, rename, restyle, reorder and remove accounts here in Settings"),
         ].joined(separator: "\n"), size: NSFont.smallSystemFontSize + 1, wraps: true)
         let hang = NSMutableParagraphStyle()
         hang.headIndent = 14
@@ -1372,16 +1385,16 @@ final class AboutPane: NSViewController {
             string: features.stringValue.replacingOccurrences(of: "•  ", with: "•\t"),
             attributes: [.font: features.font!, .paragraphStyle: hang])
         features.widthAnchor.constraint(equalToConstant: 460).isActive = true
-        let actions = hstack([button("Check for Updates…", self, #selector(checkUpdates)),
-                              button("Copy Diagnostic Info", self, #selector(copyDiagnostics))])
-        let links = hstack([button("Guide", self, #selector(openGuide)), button("GitHub", self, #selector(openRepo)),
-                            button("Report a Problem", self, #selector(openIssue))])
-        let fine = small("Unofficial; not affiliated with Anthropic. MIT License. For accounts you are entitled to " +
-                         "use; not a way around usage limits.")
+        let actions = hstack([button(L("Check for Updates…"), self, #selector(checkUpdates)),
+                              button(L("Copy Diagnostic Info"), self, #selector(copyDiagnostics))])
+        let links = hstack([button(L("Guide"), self, #selector(openGuide)), button(L("GitHub"), self, #selector(openRepo)),
+                            button(L("Report a Problem"), self, #selector(openIssue))])
+        let fine = small(L("Unofficial; not affiliated with Anthropic. MIT License. For accounts you are entitled to ",
+                         "use; not a way around usage limits."))
         fine.alignment = .center
         fine.widthAnchor.constraint(equalToConstant: 460).isActive = true
         let stack = NSStackView(views: [icon, label("Claude Multi Desktop Bar", size: 18, weight: .semibold),
-                                        label(version.map { "Version \($0)" } ?? "Development build", secondary: true),
+                                        label(version.map { L("Version \($0)") } ?? L("Development build"), secondary: true),
                                         what, features, actions, links, fine])
         stack.orientation = .vertical
         stack.alignment = .centerX
@@ -1408,14 +1421,14 @@ final class AboutPane: NSViewController {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(bar.diagnostics(), forType: .string)
-        bar.showFlash("Diagnostic info copied")
+        bar.showFlash(L("Diagnostic info copied"))
     }
 
     @objc func openGuide() { NSWorkspace.shared.open(URL(string: site)!) }
     @objc func openRepo() { NSWorkspace.shared.open(URL(string: repo)!) }
     @objc func openIssue() {
         copyDiagnostics()
-        bar.showFlash("Diagnostic info copied: paste it into the report", seconds: 8)
+        bar.showFlash(L("Diagnostic info copied: paste it into the report"), seconds: 8)
         NSWorkspace.shared.open(URL(string: repo + "/issues/new/choose")!)
     }
 }

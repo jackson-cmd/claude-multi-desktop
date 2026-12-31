@@ -60,7 +60,7 @@ final class LiveUsage {
         let lines = runHelper(folders: folders, appVersion: appVersion)
         lock.lock(); defer { running = false; lock.unlock() }
         guard let lines = lines else {
-            for f in folders { results[f] = LiveResult(problem: "the usage helper is missing; reinstall the app") }
+            for f in folders { results[f] = LiveResult(problem: L("the usage helper is missing; reinstall the app")) }
             return
         }
         var seen = Set<String>()
@@ -80,7 +80,7 @@ final class LiveUsage {
             results[folder] = LiveResult(limits: limits.sorted { $0.key < $1.key }, fetched: Date(), problem: nil,
                                          noLimits: limits.isEmpty)
         }
-        for f in folders where !seen.contains(f) { results[f] = LiveResult(problem: "no answer from the usage helper") }
+        for f in folders where !seen.contains(f) { results[f] = LiveResult(problem: L("no answer from the usage helper")) }
     }
 
     private func runHelper(folders: [String], appVersion: String) -> [String]? {

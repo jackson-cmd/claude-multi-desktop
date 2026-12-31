@@ -88,22 +88,22 @@ claude-multi-desktop add Main --default  # a launcher for the account you alread
 |---|---|---|
 | 在单独窗口中打开另一个账号 | `claude-multi-desktop add Work` | [命令](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
 | 在菜单栏查看每个账号的用量并切换账号 | Claude Multi Desktop Bar | [菜单栏](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar) |
-| 将任务交给另一个账号的 Claude Code 会话 | 复制其名称（菜单栏或 `claude-multi-desktop peers`），然后请求 Claude Code | [跨账号会话](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#a-sessions-name-is-its-address) |
-| 选择某个账号是共享 Claude Code 配置还是保持独立 | 设置窗口 → Accounts → Claude Code，或 `claude-multi-desktop separate Work` / `share Work` | [独立账号](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate) |
+| 将工作交给另一个账号的 Claude Code 会话 | 复制其名称（菜单栏或 `claude-multi-desktop peers`），然后询问 Claude Code | [跨账号会话](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#a-sessions-name-is-its-address) |
+| 选择某个账号是共享 Claude Code 配置还是保持独立 | 设置 → 账号 → Claude Code，或 `claude-multi-desktop separate Work` / `share Work` | [独立账号](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate) |
 | 在多个账号打开时安装 Claude 更新 | `claude-multi-desktop update` | [更新 Claude](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#updating-claude-desktop) |
-| 在账号用量即将用尽时获得警告，或在设定的用量限额时暂停其 Claude Code 会话 | 设置窗口 → Accounts → Usage limits | [用量限额](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#usage-limits) |
-| 从任意应用打开菜单栏菜单 | 设置窗口 → General → Shortcut | [菜单栏](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar) |
+| 在账号用量即将用尽时获得警告，或在设定的限额时暂停其 Claude Code 会话 | 设置 → 账号 → 用量限额 | [用量限额](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#usage-limits) |
+| 从任意应用打开菜单栏菜单 | 设置 → 通用 → 快捷键 | [菜单栏](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar) |
 | 查看已打开的账号及其记录的用量 | `claude-multi-desktop status` | [命令](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
-| 为每个启动器设置专属图标和名称，或稍后修改 | 设置窗口 → Accounts，或 `claude-multi-desktop add Work --icon claude` | [图标和名称](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#icons-and-names) |
-| 全部操作无需终端 | 菜单栏应用（安装包、磁盘映像或 `bar --install`） | [安装](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install) |
+| 为每个启动器设置专属图标和名称，或稍后修改 | 设置 → 账号，或 `claude-multi-desktop add Work --icon claude` | [图标和名称](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#icons-and-names) |
+| 全程无需使用终端 | 菜单栏应用（安装包、磁盘映像或 `bar --install`） | [安装](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install) |
 | 修复 Claude.app 移动后损坏的启动器 | `claude-multi-desktop doctor --fix` | [命令](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
-| 删除某个账号，或误登录的账号 | 设置窗口 → Accounts → Remove Account…，或 `claude-multi-desktop remove Work --delete-data` | [命令](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
+| 删除某个账号，或误登录的账号 | 设置 → 账号 → 删除账号…，或 `claude-multi-desktop remove Work --delete-data` | [命令](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
 
 ## 最近更新
 
+- **0.3.0** · **九种语言**：Mac 应用会跟随系统语言，本 README 和网站还提供 简体中文、繁體中文、日本語、한국어、Español、Français、Deutsch 和 Português。[语言 →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#languages)
 - **0.2.0** · **Windows 和 Linux**：相同的命令，每个账号都在开始菜单或应用程序菜单中。[Windows 和 Linux →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#windows-and-linux)
-- **0.1.8** · **每个账号可选共享或独立**：在设置窗口（Settings）→ 账号（Accounts）中的复选框可为账号提供独立的会话、记忆、技能、`CLAUDE.md` 和 MCP 服务器，基于你的配置副本。取消勾选即可恢复共享。[独立账号 →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
-- **0.1.7** · **检测 Claude Code 需要重新登录的时机**：当 claude.ai 停止向账号的 Claude Code 提供令牌时，菜单栏应用会变红，提示是否需要重新登录或批准 Claude，并在你完成登录后打开新的 Code 会话。因更新而被 Claude 关闭的账号会自动重新打开。[登录 →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#when-claude-code-asks-you-to-sign-in-again)
+- **0.1.8** · **每个账号可选共享或独立**：在 设置 → 账号 中有一个复选框，可让账号拥有自己的会话、记忆、技能、`CLAUDE.md` 和 MCP 服务器，初始会复制你的配置。取消勾选即可恢复共享。[独立账号 →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
 
 每个版本都在 [更新日志](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANGELOG.md) 中。
 
@@ -147,7 +147,7 @@ Claude Desktop 每个数据文件夹只允许运行一个实例。本工具的�
 
 ### 能否让两个账号的 Claude Code 会话和记忆保持独立？
 
-可以。在 设置窗口 → Accounts 中，勾选 **Keep sessions and setup separate from my other accounts**，或者运行 `claude-multi-desktop separate Work`。这样该账号将拥有自己的会话、记忆、技能、`CLAUDE.md`、设置和 MCP 服务器。取消勾选，或者运行 `share Work`，即可恢复共享。[详情](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
+可以。在 设置 → 账号 中，勾选 **保持会话和配置与其他账号独立**，或者运行 `claude-multi-desktop separate Work`。该账号将拥有自己的会话、记忆、技能、`CLAUDE.md`、设置和 MCP 服务器。取消勾选，或者运行 `share Work`，即可恢复共享。[详情](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
 
 ### 不同 Claude 账号中的 Claude Code 会话可以互相沟通吗？
 
@@ -171,7 +171,7 @@ Claude Desktop 每个数据文件夹只允许运行一个实例。本工具的�
 
 ### 如何删除账号或卸载？
 
-在菜单栏应用中，打开 Settings → Accounts（设置 → 账号），选择账号并点击 **Remove Account…**（删除账号…）；勾选 *Also delete its sign-in and chats on this Mac*（同时删除此 Mac 上的登录和聊天记录）可移除误登录的账号。在 Terminal（终端）中，`claude-multi-desktop remove Work` 会删除启动器，而 `remove Work --delete-data` 还会删除该账号的文件夹。要卸载工具，请先删除所有启动器，然后以安装时的方式删除命令（例如 `brew uninstall claude-multi-desktop`；Mac 安装包的卸载步骤见 [Install](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install)）。你的第一个账号不会被影响。
+在菜单栏应用中，打开 设置 → 账号，选择账号并点击 **删除账号…**；勾选 *同时删除其在本 Mac 上的登录和聊天记录* 可删除误登录的账号。在 Terminal 中，`claude-multi-desktop remove Work` 会删除启动器，而 `remove Work --delete-data` 还会删除该账号的文件夹。要卸载工具，请先删除你的启动器，然后以安装时的方式删除命令（例如 `brew uninstall claude-multi-desktop`；Mac 安装包的步骤见 [安装](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install)）。你的第一个账号不会被影响。
 
 ### 这是官方的 Anthropic 工具吗？
 

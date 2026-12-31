@@ -131,9 +131,9 @@ final class UsageGuard {
                 if overridden.remove(a.folder) != nil { save() }
                 if l.resumeOnReset, pausedCount(a.folder) > 0 {
                     let n = resume(a.folder)
-                    tell("resumed-\(a.folder)", "\(a.title)'s sessions are running again",
-                         "Its usage is below \(l.pauseAt)% again, so the \(sessions(n)) paused at the hard limit " +
-                         "carry on.", [("OK", {})])
+                    tell("resumed-\(a.folder)", L("\(a.title)'s sessions are running again"),
+                         L("Its usage is below \(l.pauseAt)% again, so the \(sessions(n)) paused at the hard limit ",
+                         "carry on."), [(L("OK"), {})])
                 }
                 if let w = warn { warned(a, w, limit: l.warnAt) }
             }
@@ -204,36 +204,39 @@ final class UsageGuard {
 
     // MARK: telling the user
 
-    func sessions(_ n: Int) -> String { n == 1 ? "1 Claude Code session" : "\(n) Claude Code sessions" }
+    func sessions(_ n: Int) -> String { n == 1 ? L("1 Claude Code session") : L("\(n) Claude Code sessions") }
 
     func resetText(_ d: Date?) -> String {
         guard let d = d else { return "" }
         let f = RelativeDateTimeFormatter()
         f.unitsStyle = .full
-        return " It resets \(f.localizedString(for: d, relativeTo: Date()))."
+        return L(" It resets \(f.localizedString(for: d, relativeTo: Date())).")
     }
 
     func warned(_ a: Account, _ w: (name: String, percent: Int, resets: Date?), limit: Int) {
-        tell("warn-\(a.folder)", "\(a.title) has used \(w.percent)% of its \(w.name) limit",
-             "You asked to be told at \(limit)%." + resetText(w.resets) + " Change this in Settings → Accounts.",
-             [("OK", {}), ("Settings…", { [weak self] in self?.bar.openSettings(select: a.folder) })])
+        tell("warn-\(a.folder)", L("\(a.title) has used \(w.percent)% of its \(w.name) limit"),
+             L("You asked to be told at \(limit)%.") + resetText(w.resets) + L(" Change this in Settings → Accounts."),
+             [(L("OK"), {}), (L("Settings…"), { [weak self] in self?.bar.openSettings(select: a.folder) })])
     }
 
     func hardLimitReached(_ a: Account, _ o: (name: String, percent: Int, resets: Date?), limit: Int,
                           newlyPaused: Int) {
         let n = pausedCount(a.folder)
         let l = limits(a.folder)
-        let title = "\(a.title) reached \(o.percent)% of its \(o.name) limit"
+        let title = L("\(a.title) reached \(o.percent)% of its \(o.name) limit")
         var text = n > 0 ?
-            "Its \(sessions(n)) \(n == 1 ? "is" : "are") paused, so \(n == 1 ? "it sends" : "they send") no more " +
-            "requests (a command already started finishes first)." :
-            "No Claude Code session is running in it now; any that starts is paused while usage stays at or over " +
-            "\(limit)%."
+            (n == 1 ?
+                L("Its 1 Claude Code session is paused, so it sends no more requests (a command already started ",
+                  "finishes first).") :
+                L("Its \(n) Claude Code sessions are paused, so they send no more requests (a command already started ",
+                  "finishes first).")) :
+            L("No Claude Code session is running in it now; any that starts is paused while usage stays at or over ",
+            "\(limit)%.")
         text += resetText(o.resets)
-        if l.resumeOnReset { text += " Paused sessions resume by themselves when usage is below \(limit)% again." }
-        var buttons: [(String, () -> Void)] = [("Keep Paused", {})]
-        if n > 0 { buttons.append(("Resume Now", { [weak self] in self?.resumeByUser(a) })) }
-        buttons.append(("Settings…", { [weak self] in self?.bar.openSettings(select: a.folder) }))
+        if l.resumeOnReset { text += L(" Paused sessions resume by themselves when usage is below \(limit)% again.") }
+        var buttons: [(String, () -> Void)] = [(L("Keep Paused"), {})]
+        if n > 0 { buttons.append((L("Resume Now"), { [weak self] in self?.resumeByUser(a) })) }
+        buttons.append((L("Settings…"), { [weak self] in self?.bar.openSettings(select: a.folder) }))
         tell("limit-\(a.folder)", title, text, buttons)
     }
 

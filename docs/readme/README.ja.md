@@ -88,22 +88,22 @@ Mac では Spotlight や Launchpad、Windows ではスタートメニュー、Li
 |---|---|---|
 | 別のアカウントを個別のウィンドウで開く | `claude-multi-desktop add Work` | [コマンド](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
 | メニューバーから各アカウントの使用状況を確認し、アカウントを切り替える | Claude Multi Desktop Bar | [メニューバーアプリ](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar) |
-| 別のアカウントの Claude Code セッションに作業を引き渡す | 名前をコピー（メニューバーまたは `claude-multi-desktop peers`）、Claude Code に依頼 | [アカウント間のセッション](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#a-sessions-name-is-its-address) |
-| アカウントが他のアカウントと Claude Code の設定を共有するか、個別に保持するかを選択 | 設定 (Settings) → アカウント (Accounts) → Claude Code、または `claude-multi-desktop separate Work` / `share Work` | [アカウントを個別に保持](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate) |
-| 複数のアカウントが開いている状態で Claude を更新 | `claude-multi-desktop update` | [Claude Desktop の更新](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#updating-claude-desktop) |
-| アカウントの使用制限に達する前に警告を受ける、または設定した制限で Claude Code セッションを一時停止 | 設定 (Settings) → アカウント (Accounts) → 使用制限 (Usage limits) | [使用制限](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#usage-limits) |
-| 任意のアプリからメニューバーメニューを開く | 設定 (Settings) → 全般 (General) → ショートカット (Shortcut) | [メニューバーアプリ](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar) |
+| 別のアカウントの Claude Code セッションに作業を引き継ぐ | 名前をコピー（メニューバーまたは `claude-multi-desktop peers`）、Claude Code に依頼 | [アカウント間のセッション](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#a-sessions-name-is-its-address) |
+| アカウントが他のアカウントと Claude Code の設定を共有するか、個別に保持するかを選択 | 設定 → アカウント → Claude Code、または `claude-multi-desktop separate Work` / `share Work` | [個別アカウント](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate) |
+| 複数のアカウントが開いた状態で Claude を更新 | `claude-multi-desktop update` | [Claude Desktop の更新](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#updating-claude-desktop) |
+| アカウントの使用制限に達する前に警告を受ける、または設定した制限で Claude Code セッションを一時停止 | 設定 → アカウント → 使用制限 | [使用制限](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#usage-limits) |
+| 任意のアプリからメニューバーメニューを開く | 設定 → 全般 → ショートカット | [メニューバーアプリ](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar) |
 | 開いているアカウントとその記録された使用状況を確認 | `claude-multi-desktop status` | [コマンド](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
-| 各ランチャーに独自のアイコンと名前を付ける、または後で変更 | 設定 (Settings) → アカウント (Accounts)、または `claude-multi-desktop add Work --icon claude` | [アイコンと名前](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#icons-and-names) |
-| ターミナルを使わずにすべてを行う | メニューバーアプリ（インストーラー (.pkg)、ディスクイメージ (.dmg) または `bar --install`） | [インストール](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install) |
+| 各ランチャーに独自のアイコンと名前を付ける、または後で変更 | 設定 → アカウント、または `claude-multi-desktop add Work --icon claude` | [アイコンと名前](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#icons-and-names) |
+| ターミナルを使わずにすべてを行う | メニューバーアプリ（インストーラー、ディスクイメージ、または `bar --install`） | [インストール](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install) |
 | Claude.app が移動した後にランチャーを修復 | `claude-multi-desktop doctor --fix` | [コマンド](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
-| アカウントを削除、または誤ってサインインしたアカウントを削除 | 設定 (Settings) → アカウント (Accounts) → アカウントを削除 (Remove Account…)、または `claude-multi-desktop remove Work --delete-data` | [コマンド](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
+| アカウントを削除、または誤ってサインインしたアカウントを削除 | 設定 → アカウント → アカウントを削除…、または `claude-multi-desktop remove Work --delete-data` | [コマンド](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
 
 ## 新着情報
 
-- **0.2.0** · **Windows および Linux**: 同じコマンドで、各アカウントがスタートメニューまたはアプリケーションメニューに表示されます。[Windows および Linux →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#windows-and-linux)
-- **0.1.8** · **各アカウントで共有または個別に選択可能**: 設定 (Settings) → アカウント (Accounts) にあるチェックボックスで、アカウントに独自のセッション、メモリ、スキル、`CLAUDE.md`、MCP サーバーを割り当てられます（現在の設定をコピーして開始）。チェックを外すと再び共有されます。[アカウントを個別にする →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
-- **0.1.7** · **Claude Code が新しいサインインを要求しているときを確認**: claude.ai がアカウントの Claude Code にトークンを提供しなくなると、メニューバーアプリが赤くなり、再度サインインするか Claude を承認するかを表示します。サインインが完了すると新しい Code セッションが開きます。アップデートで Claude がアカウントを閉じた場合は、再び開きます。[サインイン →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#when-claude-code-asks-you-to-sign-in-again)
+- **0.3.0** · **9言語に対応**: MacアプリはMacの言語に従い、このREADMEとウェブサイトも簡体字中国語、繁体字中国語、日本語、韓国語、スペイン語、フランス語、ドイツ語、ポルトガル語に対応。[言語 →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#languages)
+- **0.2.0** · **WindowsとLinuxに対応**: 同じコマンドで、各アカウントをスタートメニューまたはアプリケーションメニューに配置。[WindowsとLinux →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#windows-and-linux)
+- **0.1.8** · **アカウントごとに共有または個別に選択可能**: 設定 → アカウントのチェックボックスで、アカウントに独自のセッション、メモリ、スキル、`CLAUDE.md`、MCPサーバーを割り当て（現在の設定をコピーして開始）。チェックを外すと再び共有されます。[アカウントを個別に保つ →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
 
 各リリースの内容は [変更履歴](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANGELOG.md) に掲載されています。
 
@@ -147,7 +147,7 @@ Claude Desktop では、1つのデータフォルダーにつき1つの実行中
 
 ### 2 つのアカウントの Claude Code のセッションとメモリを個別に保つことはできますか？
 
-はい。設定 → Accounts で **Keep sessions and setup separate from my other accounts** にチェックを入れるか、`claude-multi-desktop separate Work` を実行します。これにより、そのアカウントは独自のセッション、メモリ、スキル、`CLAUDE.md`、設定、MCP サーバーを持つようになります。チェックを外すか、`share Work` を実行すると、再び共有されます。[詳細](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
+はい。設定 → アカウントで **セッションと設定を他のアカウントと個別にする** にチェックを入れるか、`claude-multi-desktop separate Work` を実行します。これにより、そのアカウントは独自のセッション、メモリ、スキル、`CLAUDE.md`、設定、MCP サーバーを持つようになります。チェックを外すか、`share Work` を実行すると、再び共有されます。[詳細](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
 
 ### 異なる Claude アカウント間で Claude Code セッションは相互に通信できますか？
 
@@ -171,7 +171,7 @@ Macの場合は不要です。メニューバーアプリ（Mac用インスト�
 
 ### アカウントを削除するか、アンインストールするには？
 
-メニューバーアプリで Settings → Accounts を開き、アカウントを選択して **Remove Account…** を選びます。間違えてサインインしたアカウントを削除する場合は、*Also delete its sign-in and chats on this Mac* にチェックを入れてください。ターミナルで `claude-multi-desktop remove Work` を実行するとランチャーが削除され、`remove Work --delete-data` を実行するとそのアカウントのフォルダも削除されます。ツールをアンインストールするには、ランチャーを削除してから、インストールした方法でコマンドを削除してください（例：`brew uninstall claude-multi-desktop`。Mac用インストーラーの手順は [Install](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install) にあります）。最初のアカウントが影響を受けることはありません。
+メニューバーアプリで 設定 → アカウント を開き、アカウントを選択して **アカウントを削除…** を選びます。間違えてサインインしたアカウントを削除する場合は、*このMac上のサインインとチャットも削除する* にチェックを入れてください。Terminal では、`claude-multi-desktop remove Work` でランチャーを削除し、`remove Work --delete-data` でそのアカウントのフォルダも削除できます。ツールをアンインストールするには、ランチャーを削除してから、インストールした方法でコマンドを削除してください（例：`brew uninstall claude-multi-desktop`。Mac用インストーラーの手順は [インストール](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install) にあります）。最初のアカウントが影響を受けることはありません。
 
 ### これは Anthropic 公式のツールですか？
 

@@ -17,7 +17,7 @@ has() { if grep -qF -- "$2" <<< "$menu"; then ok "$1"; else bad "$1"; fi; }
 
 echo "menu bar app tests"
 mkdir -p "$T/bin"
-swiftc -O -swift-version 5 "$ROOT"/packaging/menubar/main.swift "$ROOT"/packaging/menubar/live.swift "$ROOT"/packaging/menubar/settings.swift "$ROOT"/packaging/menubar/limits.swift "$ROOT"/packaging/menubar/updater.swift "$ROOT"/packaging/menubar/hotkey.swift "$ROOT"/packaging/menubar/signin.swift -o "$T/bin/bar" 2> "$T/build.log" || { cat "$T/build.log"; exit 1; }
+swiftc -O -swift-version 5 "$ROOT"/packaging/menubar/main.swift "$ROOT"/packaging/menubar/live.swift "$ROOT"/packaging/menubar/settings.swift "$ROOT"/packaging/menubar/limits.swift "$ROOT"/packaging/menubar/updater.swift "$ROOT"/packaging/menubar/hotkey.swift "$ROOT"/packaging/menubar/signin.swift "$ROOT"/packaging/menubar/strings.swift -o "$T/bin/bar" 2> "$T/build.log" || { cat "$T/build.log"; exit 1; }
 cp "$TOOL" "$T/bin/claude-multi-desktop"   # the app runs the script found beside it when it is not inside an app
 
 export HOME="$T/home" CMD_APPS_DIR="$T/apps" CLAUDE_APP="$T/Claude.app" CMD_SYSTEM_APPS="$T/none" CMD_BAR_PREFS="$PREFS"
@@ -89,6 +89,58 @@ has "option-click copies a take-over request" '⌥ Copy “Take over from blog r
 has "two sessions with one name are pointed out" "release notes  idle · 2 sessions share this name, rename one"
 has "the submenu says what a click does" "Click copies a session’s name.  (disabled)"
 has "and what an option-click does" "⌥-click copies a take-over request.  (disabled)"
+
+# Other languages. With a table that puts every text in [[ ]], the menu and the Settings window ask for no text that
+# the table lacks: the texts strings.py reads out of the code are the ones the app looks up.
+python3 "$ROOT/packaging/menubar/strings.py" pseudo "$T/pseudo.strings"
+marked_menu="$(CMD_BAR_STRINGS="$T/pseudo.strings" CMD_BAR_STRINGS_MISSED="$T/missed" "$T/bin/bar" --print-menu)"
+marked_settings="$(CMD_BAR_STRINGS="$T/pseudo.strings" CMD_BAR_STRINGS_MISSED="$T/missed" "$T/bin/bar" --print-settings)"
+[ -z "${CMD_TEST_DUMP:-}" ] || { printf '%s\n' "$marked_menu" > "$CMD_TEST_DUMP/menu.txt"; printf '%s\n' "$marked_settings" > "$CMD_TEST_DUMP/settings.txt"; }
+if [ ! -s "$T/missed" ]; then ok "every text the app asks for is in the table of texts"
+else bad "every text the app asks for is in the table of texts"; sed 's/^/        missing: /' "$T/missed" | sort -u | head -5; fi
+if grep -qF '[[Settings…]]' <<< "$marked_menu"; then ok "the menu takes its text from the table"; else bad "the menu takes its text from the table"; fi
+if grep -qF '[[Check for updates automatically]]' <<< "$marked_settings"; then ok "and so does the Settings window"
+else bad "and so does the Settings window"; fi
+if python3 "$ROOT/packaging/menubar/strings.py" --check >/dev/null; then ok "every translation fits its text"
+else bad "every translation fits its text"; python3 "$ROOT/packaging/menubar/strings.py" --check | head -5; fi
+
+# CMD_TEST_RENDER=FOLDER draws the Settings window and prints the menu in every language there, to look for text
+# that is cut off or that stayed in English.
+if [ -n "${CMD_TEST_RENDER:-}" ]; then
+  python3 "$ROOT/packaging/menubar/strings.py" lproj "$T/lproj" >/dev/null
+  for d in "$T"/lproj/*.lproj; do
+    l="$CMD_TEST_RENDER/$(basename "$d" .lproj)"; mkdir -p "$l"
+    CMD_BAR_STRINGS="$d/Localizable.strings" "$T/bin/bar" --render-settings "$l" >/dev/null
+    CMD_BAR_STRINGS="$d/Localizable.strings" "$T/bin/bar" --print-menu > "$l/menu.txt"
+    CMD_BAR_STRINGS="$d/Localizable.strings" "$T/bin/bar" --print-settings > "$l/settings.txt"
+  done
+fi
+
+# Claude's menus follow the language Claude runs in, so its Check for Updates item is looked up under the name it
+# has in each language. The names come from the installed Claude: here a small app.asar laid out like Claude's.
+mkdir -p "$CLAUDE_APP/Contents/Resources"
+python3 - "$CLAUDE_APP/Contents/Resources/app.asar" <<'ASAR'
+import json, struct, sys
+tables = {"en-US.json": {"a1": "Check for Updates…", "b2": "Quit"},
+          "de-DE.json": {"a1": "Nach Updates suchen…", "b2": "Beenden"},
+          "ja-JP.json": {"a1": "アップデートを確認…"}, "broken.json": None}
+body, entries = b"", {}
+for name, table in tables.items():
+    blob = b"{not json" if table is None else json.dumps(table, ensure_ascii=False).encode()
+    entries[name] = {"size": len(blob), "offset": str(len(body))}
+    body += blob
+index = json.dumps({"files": {"resources": {"files": {"i18n": {"files": entries}}}}}).encode()
+pad = -len(index) % 4
+open(sys.argv[1], "wb").write(struct.pack("<IIII", 4, len(index) + pad + 8, len(index) + pad + 4, len(index))
+                              + index + b"\0" * pad + body)
+ASAR
+titles="$("$T/bin/bar" --print-claude-menu-titles)"
+if [ "$titles" = "$(printf 'Check for Updates\nNach Updates suchen\nアップデートを確認')" ]; then
+  ok "Claude's Check for Updates is known under the name each of Claude's languages gives it"
+else bad "Claude's menu item in other languages: $titles"; fi
+rm "$CLAUDE_APP/Contents/Resources/app.asar"
+if [ "$("$T/bin/bar" --print-claude-menu-titles)" = "Check for Updates" ]; then ok "without Claude's language files the English name is used"
+else bad "the English name alone when Claude has no language files"; fi
 
 # The Settings window, printed pane by pane.
 settings="$("$T/bin/bar" --print-settings)"

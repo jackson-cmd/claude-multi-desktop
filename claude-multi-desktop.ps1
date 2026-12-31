@@ -6,7 +6,7 @@
 # Works with the Windows PowerShell 5.1 that comes with Windows, and with PowerShell 7. Plain ASCII on purpose: 5.1
 # misreads anything else in a file without a byte order mark.
 $ErrorActionPreference = 'Stop'
-$Version = '0.2.0'
+$Version = '0.3.0'
 
 $Home_ = $env:USERPROFILE
 $Data = Join-Path $env:LOCALAPPDATA 'Claude-Data'      # Claude's own data folder; see Get-Folder for Windows 10

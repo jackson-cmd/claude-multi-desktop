@@ -20,7 +20,7 @@ APP="$OUT/$NAME.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Helpers"
 for arch in arm64 x86_64; do
-  swiftc -O -swift-version 5 -target "$arch-apple-macos12" packaging/menubar/main.swift packaging/menubar/live.swift packaging/menubar/settings.swift packaging/menubar/limits.swift packaging/menubar/updater.swift packaging/menubar/hotkey.swift packaging/menubar/signin.swift -o "$W/$EXE-$arch"
+  swiftc -O -swift-version 5 -target "$arch-apple-macos12" packaging/menubar/main.swift packaging/menubar/live.swift packaging/menubar/settings.swift packaging/menubar/limits.swift packaging/menubar/updater.swift packaging/menubar/hotkey.swift packaging/menubar/signin.swift packaging/menubar/strings.swift -o "$W/$EXE-$arch"
 done
 lipo -create -output "$APP/Contents/MacOS/$EXE" "$W/$EXE-arm64" "$W/$EXE-x86_64"
 install -m 755 claude-multi-desktop "$APP/Contents/Resources/claude-multi-desktop"
@@ -46,6 +46,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>CFBundleExecutable</key><string>$EXE</string>
   <key>CFBundleIconFile</key><string>icon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
@@ -54,6 +55,8 @@ cat > "$APP/Contents/Info.plist" <<EOF
 </dict>
 </plist>
 EOF
+# The app's text in other languages: one table per language, which macOS picks by the languages in System Settings.
+python3 packaging/menubar/strings.py lproj "$APP/Contents/Resources"
 codesign --force --sign - "$APP" 2>/dev/null
 codesign --verify --deep --strict "$APP"
 echo "$APP"

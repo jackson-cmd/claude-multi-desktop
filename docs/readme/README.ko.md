@@ -88,22 +88,22 @@ claude-multi-desktop add Main --default  # a launcher for the account you alread
 |---|---|---|
 | 개별 창에서 다른 계정 열기 | `claude-multi-desktop add Work` | [명령어](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
 | 메뉴 바에서 모든 계정의 사용량 확인 및 계정 전환 | Claude Multi Desktop Bar | [메뉴 바](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar) |
-| 다른 계정의 Claude Code 세션에 작업 전달 | 이름 복사(메뉴 바 또는 `claude-multi-desktop peers`),然后 Claude Code에 요청 | [계정 간 세션](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#a-sessions-name-is-its-address) |
-| 계정이 Claude Code 설정을 다른 계정과 공유할지 개별로 사용할지 선택 | Settings → Accounts → Claude Code, 또는 `claude-multi-desktop separate Work` / `share Work` | [개별 계정](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate) |
+| 다른 계정의 Claude Code 세션에 작업 전달 | 이름 복사(메뉴 바 또는 `claude-multi-desktop peers`), Claude Code에 요청 | [계정 간 세션](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#a-sessions-name-is-its-address) |
+| 계정이 Claude Code 설정을 공유할지 개별로 사용할지 선택 | 환경설정 → 계정 → Claude Code, 또는 `claude-multi-desktop separate Work` / `share Work` | [개별 계정](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate) |
 | 여러 계정이 열려 있는 동안 Claude 업데이트 설치 | `claude-multi-desktop update` | [Claude Desktop 업데이트](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#updating-claude-desktop) |
-| 계정 사용 한도 경고 받기 또는 설정된 한도에서 Claude Code 세션 일시 중지 | Settings → Accounts → Usage limits | [사용 한도](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#usage-limits) |
-| 모든 앱에서 메뉴 바 메뉴 열기 | Settings → General → Shortcut | [메뉴 바](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar) |
+| 계정 사용 한도 경고 받기 또는 설정된 한도에서 Claude Code 세션 일시 중지 | 환경설정 → 계정 → 사용 한도 | [사용 한도](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#usage-limits) |
+| 모든 앱에서 메뉴 바 메뉴 열기 | 환경설정 → 일반 → 단축키 | [메뉴 바](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar) |
 | 열려 있는 계정과 기록된 사용량 확인 | `claude-multi-desktop status` | [명령어](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
-| 각 런처에 고유 아이콘과 이름 지정 또는 나중에 변경 | Settings → Accounts, 또는 `claude-multi-desktop add Work --icon claude` | [아이콘 및 이름](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#icons-and-names) |
+| 각 런처에 고유 아이콘 및 이름 지정 또는 나중에 변경 | 환경설정 → 계정, 또는 `claude-multi-desktop add Work --icon claude` | [아이콘 및 이름](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#icons-and-names) |
 | 터미널 없이 모두 수행 | 메뉴 바 앱(설치 프로그램(.pkg), 디스크 이미지(.dmg) 또는 `bar --install`) | [설치](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install) |
-| Claude.app이 이동한 후 런처 복구 | `claude-multi-desktop doctor --fix` | [명령어](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
-| 계정 삭제 또는 실수로 로그인한 계정 제거 | Settings → Accounts → Remove Account…, 또는 `claude-multi-desktop remove Work --delete-data` | [명령어](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
+| Claude.app 이동 후 런처 복구 | `claude-multi-desktop doctor --fix` | [명령어](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
+| 계정 제거 또는 실수로 로그인한 계정 삭제 | 환경설정 → 계정 → 계정 제거…, 또는 `claude-multi-desktop remove Work --delete-data` | [명령어](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
 
 ## 새로운 기능
 
-- **0.2.0** · **Windows 및 Linux**: 동일한 명령어로, 각 계정이 시작 메뉴(Start menu) 또는 응용 프로그램 메뉴에 표시됩니다. [Windows 및 Linux →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#windows-and-linux)
-- **0.1.8** · **각 계정별로 공유 또는 개별 선택 가능**: 환경설정(Settings) → 계정(Accounts)에서 체크박스를 통해 계정의 세션, 기억, 기술, `CLAUDE.md` 및 MCP 서버를 자신의 복사본으로 개별적으로 사용할 수 있습니다. 체크를 해제하면 다시 공유됩니다. [개별 계정 →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
-- **0.1.7** · **Claude Code에서 새로운 로그인이 필요한 경우 확인**: claude.ai에서 계정의 Claude Code 토큰 제공이 중단되면 메뉴 바가 빨간색으로 변하며, 다시 로그인하거나 Claude를 승인해야 하는지 표시하고, 로그인 후 새로운 Code 세션을 엽니다. 업데이트로 인해 Claude에서 닫힌 계정은 다시 열립니다. [로그인 →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#when-claude-code-asks-you-to-sign-in-again)
+- **0.3.0** · **9개 언어 지원**: Mac 앱은 Mac의 언어를 따라가며, 이 README와 웹사이트는 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch, Português로도 제공됩니다. [언어 설정 →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#languages)
+- **0.2.0** · **Windows 및 Linux 지원**: 동일한 명령어로, 각 계정은 시작 메뉴(Start menu) 또는 응용 프로그램 메뉴에 표시됩니다. [Windows 및 Linux →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#windows-and-linux)
+- **0.1.8** · **각 계정별로 공유 또는 개별 설정 선택 가능**: 환경설정 → 계정에서 체크박스를 통해 계정의 세션, 기억, 기술, `CLAUDE.md` 및 MCP 서버를 개별적으로 사용할 수 있으며, 체크 해제 시 다시 공유할 수 있습니다. [개별 계정 설정 →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
 
 모든 릴리스는 [변경 로그](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANGELOG.md)에 있습니다.
 
@@ -147,7 +147,7 @@ Claude Desktop은 데이터 폴더당 하나의 실행 인스턴스만 허용합
 
 ### 두 계정의 Claude Code 세션과 기억을 개별로 유지할 수 있나요?
 
-네. 환경설정 창 → Accounts에서 **Keep sessions and setup separate from my other accounts**를 체크하거나 `claude-multi-desktop separate Work`를 실행하면 해당 계정은 자체 세션, 기억, 기술, `CLAUDE.md`, 설정 및 MCP 서버를 사용합니다. 체크를 해제하거나 `share Work`를 실행하면 다시 공유됩니다. [자세한 내용](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
+네. 환경설정 → 계정에서 **세션과 Claude Code 설정을 다른 계정과 분리하여 사용**에 체크하거나 `claude-multi-desktop separate Work`를 실행하면 해당 계정은 자체 세션, 기억, 기술, `CLAUDE.md`, 설정 및 MCP 서버를 갖습니다. 체크를 해제하거나 `share Work`를 실행하면 다시 공유됩니다. [자세한 내용](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
 
 ### 다른 Claude 계정의 Claude Code 세션끼리 서로 대화할 수 있나요?
 
@@ -171,7 +171,7 @@ Mac에서는 필요 없습니다. Mac용 설치 프로그램과 디스크 이미
 
 ### 계정을 제거하거나 제거하려면 어떻게 하나요?
 
-메뉴 바 앱에서 Settings → Accounts를 열고, 계정을 선택한 뒤 **Remove Account…**를 선택하세요. 실수로 로그인한 계정을 삭제하려면 *Also delete its sign-in and chats on this Mac*에 체크하세요. 터미널(Terminal)에서 `claude-multi-desktop remove Work`를 입력하면 런처가 삭제되며, `remove Work --delete-data`를 입력하면 해당 계정의 폴더까지 삭제됩니다. 도구를 제거하려면 런처를 삭제한 다음, 설치한 방식에 따라 명령어를 제거하세요 (예: `brew uninstall claude-multi-desktop`; Mac 설치 프로그램의 제거 단계는 [설치](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install) 섹션에 있습니다). 첫 번째 계정은 절대 영향을 받지 않습니다.
+메뉴 바 앱에서 환경설정 → 계정을 열고, 해당 계정을 선택한 뒤 **계정 제거…**를 선택하세요. 실수로 로그인한 계정을 삭제하려면 *이 Mac의 로그인과 채팅도 삭제*를 체크하세요. 터미널(Terminal)에서 `claude-multi-desktop remove Work`를 입력하면 런처가 삭제되며, `remove Work --delete-data`를 입력하면 해당 계정의 폴더까지 삭제됩니다. 도구를 제거하려면 런처들을 삭제한 다음, 설치한 방식에 따라 명령어를 제거하세요 (예: `brew uninstall claude-multi-desktop`; Mac 설치 프로그램의 제거 단계는 [설치](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install) 섹션에 있습니다). 첫 번째 계정은 절대 영향을 받지 않습니다.
 
 ### Anthropic의 공식 도구인가요?
 

@@ -89,21 +89,21 @@ claude-multi-desktop add Main --default  # a launcher for the account you alread
 | 在獨立視窗中開啟另一個帳號 | `claude-multi-desktop add Work` | [命令](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
 | 從選單列查看每個帳號的用量並切換帳號 | Claude Multi Desktop Bar | [選單列 App](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar) |
 | 將工作交給另一個帳號的 Claude Code 工作階段 | 複製其名稱（選單列或 `claude-multi-desktop peers`），然後要求 Claude Code | [跨帳號的工作階段](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#a-sessions-name-is-its-address) |
-| 選擇某個帳號是否與其他帳號共用 Claude Code 或保持獨立 | 設定視窗 → Accounts → Claude Code，或 `claude-multi-desktop separate Work` / `share Work` | [獨立帳號](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate) |
+| 選擇某個帳號是否與其他帳號共用 Claude Code 或保持獨立 | 設定 → 帳號 → Claude Code，或 `claude-multi-desktop separate Work` / `share Work` | [獨立帳號](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate) |
 | 在多個帳號開啟時安裝 Claude 更新 | `claude-multi-desktop update` | [更新 Claude](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#updating-claude-desktop) |
-| 在帳號用量即將用完前收到警告，或在設定的用量上限暫停其 Claude Code 工作階段 | 設定視窗 → Accounts → Usage limits | [用量上限](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#usage-limits) |
-| 從任何 App 開啟選單列選單 | 設定視窗 → General → Shortcut | [選單列 App](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar) |
-| 查看已開啟的帳號及其記錄的用量 | `claude-multi-desktop status` | [命令](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
-| 為每個啟動器設定獨立的圖示和名稱，或稍後變更 | 設定視窗 → Accounts，或 `claude-multi-desktop add Work --icon claude` | [圖示和名稱](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#icons-and-names) |
-| 全部操作都不需用到終端機 | 選單列 App（安裝程式、磁碟映像檔或 `bar --install`） | [安裝](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install) |
+| 在帳號用量即將用盡前收到警告，或在設定的上限暫停其 Claude Code 工作階段 | 設定 → 帳號 → 用量上限 | [用量上限](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#usage-limits) |
+| 從任何 App 開啟選單列選單 | 設定 → 一般 → 快捷鍵 | [選單列 App](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar) |
+| 查看哪些帳號已開啟及其記錄的用量 | `claude-multi-desktop status` | [命令](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
+| 為每個啟動器設定獨立的圖示和名稱，或稍後變更 | 設定 → 帳號，或 `claude-multi-desktop add Work --icon claude` | [圖示和名稱](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#icons-and-names) |
+| 全部操作都不需使用終端機 | 選單列 App（安裝程式、磁碟映像檔或 `bar --install`） | [安裝](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install) |
 | 在 Claude.app 移動後修復啟動器 | `claude-multi-desktop doctor --fix` | [命令](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
-| 移除某個帳號，或移除誤登入的帳號 | 設定視窗 → Accounts → Remove Account…，或 `claude-multi-desktop remove Work --delete-data` | [命令](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
+| 移除帳號，或移除誤登入的帳號 | 設定 → 帳號 → 移除帳號…，或 `claude-multi-desktop remove Work --delete-data` | [命令](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#commands) |
 
 ## 新功能
 
-- **0.2.0** · **Windows 和 Linux**：相同指令，每個帳號都在「開始功能表」或「應用程式選單」中。[Windows 和 Linux →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#windows-and-linux)
-- **0.1.8** · **每個帳號可選擇共用或獨立**：在設定視窗 → Accounts 中的勾選方塊可讓帳號擁有自己的工作階段、記憶、技能、`CLAUDE.md` 和 MCP 伺服器，並從你的複製開始。取消勾選即可恢復共用。[獨立帳號 →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
-- **0.1.7** · **檢查 Claude Code 何時需要重新登入**：當 claude.ai 停止提供帳號的 Claude Code 權杖時，選單列 App 會變成紅色，提示你是否需要重新登入或授權 Claude，並在你登入後開啟新的 Code 工作階段。因更新而被 Claude 關閉的帳號也會自動重新開啟。[登入 →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#when-claude-code-asks-you-to-sign-in-again)
+- **0.3.0** · **九種語言**：Mac App 會跟隨你的 Mac 語言，而此 README 和網站也提供 简体中文、繁體中文、日本語、한국어、Español、Français、Deutsch 和 Português。[語言 →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#languages)
+- **0.2.0** · **Windows 和 Linux**：相同的指令，每個帳號都會出現在「開始功能表」或「應用程式選單」中。[Windows 和 Linux →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#windows-and-linux)
+- **0.1.8** · **每個帳號可選擇共用或獨立**：在 設定 → 帳號 中的勾選方塊可讓帳號擁有自己的工作階段、記憶、技能、`CLAUDE.md` 和 MCP 伺服器，並從你的複製開始。取消勾選即可恢復共用。[獨立帳號 →](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
 
 每個版本都在 [變更記錄](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANGELOG.md) 中。
 
@@ -147,7 +147,7 @@ Claude Desktop 每個資料夾只允許執行一個實例。這個工具的啟�
 
 ### 我可以讓兩個帳號的 Claude Code 工作階段和記憶保持獨立嗎？
 
-可以。在 Settings → Accounts，勾選 **Keep sessions and setup separate from my other accounts**（將工作階段與設定與我的其他帳號分開），或執行 `claude-multi-desktop separate Work`。該帳號隨後將擁有獨立的工作階段、記憶、技能、`CLAUDE.md`、設定和 MCP 伺服器。取消勾選或執行 `share Work` 即可恢復共用。[詳情](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
+可以。在 設定 → 帳號 中，勾選 **保持工作階段和設定與其他帳號分開**，或執行 `claude-multi-desktop separate Work`。該帳號就會有自己的工作階段、記憶、技能、`CLAUDE.md`、設定和 MCP 伺服器。取消勾選，或執行 `share Work`，即可恢復共用。[詳細說明](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate)
 
 ### 不同 Claude 帳號中的 Claude Code 工作階段能否互相溝通？
 
@@ -171,7 +171,7 @@ Claude Desktop 每個資料夾只允許執行一個實例。這個工具的啟�
 
 ### 如何移除帳號或卸載？
 
-在選單列 App 中，開啟 Settings → Accounts，選取帳號後選擇 **Remove Account…**；勾選 *Also delete its sign-in and chats on this Mac* 即可移除誤登入的帳號。在終端機中，`claude-multi-desktop remove Work` 會刪除啟動器，而 `remove Work --delete-data` 會一併刪除該帳號的資料夾。若要卸載工具，請先移除你的啟動器，再以安裝時的方式移除指令（例如 `brew uninstall claude-multi-desktop`；Mac 安裝程式的步驟請參閱 [安裝](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install)）。你的第一個帳號不會被影響。
+在選單列 App 中，開啟 設定 → 帳號，選取帳號後選擇 **移除帳號…**；勾選 *也刪除其在這台 Mac 上的登入和對話紀錄* 可移除誤登入的帳號。在終端機中，`claude-multi-desktop remove Work` 會刪除啟動器，而 `remove Work --delete-data` 會一併刪除該帳號的資料夾。要移除工具，請先刪除你的啟動器，再以安裝時的方式移除指令（例如 `brew uninstall claude-multi-desktop`；Mac 安裝程式的步驟請見 [安裝](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install)）。你的第一個帳號不會被影響。
 
 ### 這是官方的 Anthropic 工具嗎？
 
