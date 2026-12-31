@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>在 Mac、Windows 和 Linux 上同时运行多个 Claude Desktop 账号 | claude-multi-desktop</title>
+<meta name="description" content="免费、开源的脚本，可在 macOS、Windows 和 Linux 上同时运行两个或多个 Claude Desktop 账号。各账号独立登录，且可为每个账号选择：共享同一套 Claude Code 配置，或完全保持独立。">
+<link rel="canonical" href="https://jackson-cmd.github.io/claude-multi-desktop/zh-cn/">
+<!-- hreflang -->
+<link rel="alternate" hreflang="en" href="https://jackson-cmd.github.io/claude-multi-desktop/">
+<link rel="alternate" hreflang="zh-CN" href="https://jackson-cmd.github.io/claude-multi-desktop/zh-cn/">
+<link rel="alternate" hreflang="zh-TW" href="https://jackson-cmd.github.io/claude-multi-desktop/zh-tw/">
+<link rel="alternate" hreflang="ja" href="https://jackson-cmd.github.io/claude-multi-desktop/ja/">
+<link rel="alternate" hreflang="ko" href="https://jackson-cmd.github.io/claude-multi-desktop/ko/">
+<link rel="alternate" hreflang="es" href="https://jackson-cmd.github.io/claude-multi-desktop/es/">
+<link rel="alternate" hreflang="fr" href="https://jackson-cmd.github.io/claude-multi-desktop/fr/">
+<link rel="alternate" hreflang="de" href="https://jackson-cmd.github.io/claude-multi-desktop/de/">
+<link rel="alternate" hreflang="pt-BR" href="https://jackson-cmd.github.io/claude-multi-desktop/pt-br/">
+<link rel="alternate" hreflang="x-default" href="https://jackson-cmd.github.io/claude-multi-desktop/">
+<!-- /hreflang -->
+<link rel="stylesheet" href="../style.css">
+<meta property="og:type" content="website">
+<meta property="og:title" content="claude-multi-desktop：在 Mac、Windows 和 Linux 上同时运行多个 Claude Desktop 账号">
+<meta property="og:description" content="独立登录。可在多个账号间共享同一套 Claude Code 配置，或让某个账号完全独立。支持 macOS、Windows 和 Linux。">
+<meta property="og:url" content="https://jackson-cmd.github.io/claude-multi-desktop/zh-cn/">
+<meta property="og:image" content="https://jackson-cmd.github.io/claude-multi-desktop/assets/social.png">
+<meta property="og:image:width" content="2560">
+<meta property="og:image:height" content="1280">
+<meta property="og:image:alt" content="claude-multi-desktop：三个 Claude Desktop 窗口，每个窗口对应一个账号；其中两个账号共享一套 Claude Code 配置，第三个账号保持独立配置">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "claude-multi-desktop",
+  "description": "在 macOS、Windows 或 Linux 上同时运行两个或多个 Claude Desktop 账号，各自独立登录。每个账号可以共享同一套 Claude Code 配置（各账号的会话可互相发送消息），也可以保持各自独立的配置。",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "macOS 12+, Windows 10, Windows 11, Linux",
+  "url": "https://jackson-cmd.github.io/claude-multi-desktop/",
+  "downloadUrl": "https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg",
+  "softwareVersion": "0.2.0",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "codeRepository": "https://github.com/jackson-cmd/claude-multi-desktop",
+  "programmingLanguage": [
+    "Bash",
+    "PowerShell"
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "如何同时使用两个 Claude 账号？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "运行 claude-multi-desktop add Work，打开 Claude Work 并用第二个账号的邮箱地址登录。在手机上打开邮件中的链接，将显示的代码输入到 Claude Work 窗口中。第一个账号会继续在自己的窗口中运行，两个窗口可以同时保持打开状态。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "如何在 Windows 上同时运行两个 Claude Desktop 账号？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "在 PowerShell 中运行这两行安装命令，打开一个新终端并运行 claude-multi-desktop add Work。Claude Work 会出现在开始菜单中，并在自己的窗口中以独立登录的方式打开。它支持 Windows 10 和 11。菜单栏应用、实时用量显示和一键更新仅限 macOS。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "如何在 Linux 上运行两个 Claude Desktop 账号？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "在终端中运行安装命令，然后执行 claude-multi-desktop add Work。Claude Work 会出现在应用程序菜单中，并在自己的窗口中以独立登录的方式打开。它已在 Ubuntu 22.04 和 24.04 上通过 Anthropic 的安装包测试。菜单栏应用、实时用量显示和一键更新仅限 macOS。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "为什么第二次打开 Claude 只会回到同一个窗口？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Claude Desktop 每个数据文件夹只允许运行一个实例。claude-multi-desktop 的启动器会使用不同的数据文件夹启动 Claude，因此会打开第二个独立的窗口。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "我的每个账号里都能用 Claude Code 技能、CLAUDE.md 和 MCP 服务器吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "是的，默认情况下：所有账号都读取同一个 ~/.claude，因此技能、CLAUDE.md、记忆、钩子和 MCP 服务器在各处都可用。如果你将某个账号设置为独立，它会拥有自己的配置。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "我能让两个账号的 Claude Code 会话和记忆保持独立吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "可以。在设置窗口中，选择 Accounts，勾选 Keep sessions and setup separate from my other accounts，或者运行 claude-multi-desktop separate Work。此时该账号将拥有自己的会话、记忆、技能、CLAUDE.md、设置和 MCP 服务器。取消勾选，或运行 share Work，即可恢复共享。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "不同 Claude 账号中的 Claude Code 会话可以相互通信吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "可以。会话的名称就是它的地址：复制一个账号中某个会话的名称（从菜单栏或 claude-multi-desktop peers 获取），然后让另一个账号中的会话向它发送消息或接管其工作。它使用 Claude Code 的 ListAgents 和 SendMessage 工具，回复会自动返回。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "这会修改、复制或重新签名 Claude 吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不会。启动器仅通过 Electron 的公开 --user-data-dir 标志打开你已有的 Claude，因此 Claude 自身的更新仍会对每个账号正常生效。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "设置第二个 Claude 账号需要用到 Terminal 吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "在 Mac 上，不需要。Mac 安装包和磁盘映像中的菜单栏应用 Claude Multi Desktop Bar 可以添加账号并打开其窗口；其设置窗口可重命名账号、修改其图标和颜色，或删除账号。命令行也能完成相同操作，并且可以编写脚本。在 Windows 和 Linux 上，你可以通过一条命令添加账号，然后从菜单中打开它。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "为什么打开的窗口显示的是普通的 Claude 图标？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "自定义图标属于启动器。窗口打开后，Dock 或任务栏中的图标和名称由 Claude 提供，claude-multi-desktop 从不修改 Claude。"
+      }
+    }
+  ]
+}
+</script>
+<link rel="icon" href="../icons/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("../sw.js",{updateViaCache:"none"}).catch(function(){})})</script>
+</head>
+<body>
+<!-- site-header -->
+<header class="site">
+  <div class="bar">
+    <a class="brand" href="./"><img src="../icons/icon.svg" width="26" height="26" alt="">claude-multi-desktop</a>
+    <nav aria-label="网站">
+      <a href="../manual.html">使用手册</a>
+      <a href="./#install">安装</a>
+      <a href="./#faq">常见问题</a>
+      <a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANGELOG.md">更新日志</a>
+      <a href="https://github.com/jackson-cmd/claude-multi-desktop">GitHub</a>
+    </nav>
+  </div>
+</header>
+<!-- /site-header -->
+<!-- languages -->
+<nav class="langs" aria-label="Language">
+  <a href="../" data-lang="en" lang="en" hreflang="en">English</a>
+  <a href="./" data-lang="zh-cn" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a>
+  <a href="../zh-tw/" data-lang="zh-tw" lang="zh-TW" hreflang="zh-TW">繁體中文</a>
+  <a href="../ja/" data-lang="ja" lang="ja" hreflang="ja">日本語</a>
+  <a href="../ko/" data-lang="ko" lang="ko" hreflang="ko">한국어</a>
+  <a href="../es/" data-lang="es" lang="es" hreflang="es">Español</a>
+  <a href="../fr/" data-lang="fr" lang="fr" hreflang="fr">Français</a>
+  <a href="../de/" data-lang="de" lang="de" hreflang="de">Deutsch</a>
+  <a href="../pt-br/" data-lang="pt-br" lang="pt-BR" hreflang="pt-BR">Português</a>
+</nav>
+<script>document.querySelector(".langs").addEventListener("click",function(e){var a=e.target.closest("a[data-lang]");if(a)try{localStorage.setItem("lang",a.getAttribute("data-lang"))}catch(x){}})</script>
+<!-- /languages -->
+<main class="home">
+<div class="wrap">
+  <section class="hero">
+    <img class="icon" src="../icons/icon.svg" width="88" height="88" alt="">
+    <h1>同时运行多个 Claude Desktop 账号</h1>
+    <p class="lead">每个账号都有自己的窗口和登录。你可以让它们共享一套 Claude Code 配置，或者让某个账号完全独立：由你决定。它支持 macOS、Windows 和 Linux。在 Mac 上，一个小巧的菜单栏应用还能显示每个账号的用量，并一键为所有账号更新 Claude。</p>
+    <div class="actions">
+      <a class="button primary" href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg">下载 Mac 版</a>
+      <a class="button primary" href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop-setup.cmd">下载 Windows 版</a>
+      <a class="button primary" href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.deb">下载 Linux 版</a>
+    </div>
+    <p class="meta">免费且开源（MIT）。适用于 macOS 12 或更高版本、Windows 10 和 11 以及 Linux，需已安装 Claude Desktop。初次使用？<a href="../manual.html">阅读用户手册</a>。</p>
+  </section>
+  <video class="demo" src="../assets/demo.mp4" poster="../assets/demo-poster.png" width="860" height="520" autoplay muted loop playsinline preload="metadata" aria-label="一个 75 秒的演示：claude-multi-desktop add Work 会创建一个启动器；Work 和 Personal 账号会在两个窗口中打开，各自使用自己的登录，共享一个 ~/.claude；Work 账号中某个 Claude Code 会话的名称从菜单栏复制，然后粘贴到 Personal 账号的会话中，后者会询问它之前停在哪里并接手其工作；在设置窗口中勾选一个复选框后，Work 账号会变为独立，原来的一个共享文件夹变成两个，Work 使用 ~/.claude-work，其他账号使用 ~/.claude；菜单栏应用会显示每个账号的用量，并提供一键更新 Claude 的功能；在设置窗口中为 Work 账号设置一个硬性用量限额，达到限额后窗口会提示，其 Claude Code 会话会暂停，直到从菜单栏恢复或通过快捷键重新打开。这些账号和数字仅为示例。"></video>
+  <p class="demo-note">演示录自 Mac。点击视频可暂停。其中的账号和数字仅为示例。</p>
+  <script>(function(){var v=document.querySelector("video.demo");v.addEventListener("click",function(){v.paused?v.play():v.pause()});if(matchMedia("(prefers-reduced-motion: reduce)").matches){v.removeAttribute("autoplay");v.pause();v.controls=true}})()</script>
+
+  <h2 id="what-it-does">它能做什么</h2>
+  <p class="intro">其他工具通常会替你决定哪些账号共享。而这里的登录始终是独立的，你可以为每个账号选择是否共享其余部分。</p>
+
+  <div class="feature">
+    <div class="text">
+      <h3 id="accounts">每个账号在各自的窗口中</h3>
+      <p>添加一个账号并用其邮箱地址登录一次。该账号会保持登录状态，与你的其他账号并列显示。你可以像打开其他应用一样打开它：在 Mac 上通过 Spotlight 或 Launchpad，在 Windows 上通过开始菜单，在 Linux 上通过应用程序菜单。</p>
+      <p>Claude 本身不会被修改，因此 Claude 的官方更新会同步到每个账号。</p>
+    </div>
+    <img src="../assets/manual/two-windows.png" width="856" height="400" loading="lazy" alt="两个 Claude 窗口并排，一个登录 Work 账号，一个登录 Personal 账号，都在读取同一个 ~/.claude">
+  </div>
+  <div class="feature flip">
+    <div class="text">
+      <h3 id="menu-bar">在 Mac 上：菜单栏中每个账号的用量</h3>
+      <p>菜单栏项会显示每个账号的套餐已用用量、5 小时和每周用量限额及重置时间。点击某个账号可将其窗口置于前台。</p>
+      <p>当 Claude 下载完更新后，点一下即可为所有账号安装更新并重新打开它们。</p>
+    </div>
+    <img src="../assets/manual/menu-usage.png" width="404" height="466" loading="lazy" alt="菜单：一个 Claude 更新等待中，每个账号显示其 5 小时和每周用量及重置时间">
+  </div>
+  <div class="feature">
+    <div class="text">
+      <h3 id="shared-or-separate">每个账号的共享或独立</h3>
+      <p><strong>共享</strong> 是默认设置：技能、<code>CLAUDE.md</code>、记忆和 MCP 服务器只需设置一次，即可在所有账号中使用，且 Claude Code 会话可以跨账号互相发送消息。</p>
+      <p><strong>独立</strong> 会为账号分配自己的会话、记忆、技能、<code>CLAUDE.md</code>、设置和 MCP 服务器，之后该账号的工作内容将仅保留在该账号内。它会从你当前配置的副本或空配置开始，之前的会话也会一并迁移，并且你可以随时切换回去。</p>
+      <p><a href="../manual.html#keep-an-account-separate">如何切换</a></p>
+    </div>
+    <img src="../assets/manual/keep-separate.png" width="688" height="242" loading="lazy" alt="设置窗口，账号面板：勾选了“Keep sessions and setup separate from my other accounts”复选框，Work 账号已启用">
+  </div>
+  <div class="feature flip">
+    <div class="text">
+      <h3 id="sessions">将工作移交给另一个账号的会话</h3>
+      <p>在共享的账号之间，从菜单栏复制一个 Claude Code 会话的名称，或者从 <code>peers</code> 命令输出的列表中复制，然后提供给另一个账号的会话，该会话会询问工作停在哪里并继续。</p>
+      <p><a href="../guides/claude-code-sessions-across-accounts.html">跨账号的会话交互方式</a></p>
+    </div>
+    <img src="../assets/manual/copy-session-name.png" width="701" height="466" loading="lazy" alt="Claude Code Sessions 在菜单中会列出每个账号正在运行的会话">
+  </div>
+  <div class="feature">
+    <div class="text">
+      <h3 id="limits">在 Mac 上：你自己设置的用量限额</h3>
+      <p>每个账号可以在你选择的用量占比时提醒你，并在达到硬性用量限额时暂停其 Claude Code 会话，直到你恢复。这两项功能默认关闭，需手动启用。</p>
+    </div>
+    <img src="../assets/manual/usage-limits.png" width="688" height="242" loading="lazy" alt="设置窗口，账号面板：Work 账号在用量达到 80% 时显示警告，95% 时达到硬性限额">
+  </div>
+
+  <h3>Mac 应用还有</h3>
+  <ul class="also">
+    <li><strong>设置窗口</strong> 可重命名账号、为其更换图标、颜色或图片，拖动账号以设定菜单和 ⌘1–⌘9 的使用顺序，或删除某个账号（可选择是否同时删除其登录和聊天记录）。</li>
+    <li><strong>每天自动从 GitHub 更新一次</strong>，会先核对下载文件的 GitHub 校验和。</li>
+    <li><strong>你录制的快捷键</strong> 可从任意应用打开菜单。</li>
+    <li><strong>相同的命令</strong>在 Terminal 和脚本中使用。</li>
+  </ul>
+
+  <h2 id="without-and-with">不用它和用了它</h2>
+  <table>
+    <tr><th>问题</th><th>没有它</th><th>使用 claude-multi-desktop</th></tr>
+    <tr><td>每次只能使用一个账号</td><td>再次打开 Claude 会回到同一个窗口，因此需要先登出再登录才能切换</td><td>每个账号都有自己的启动器和窗口，且所有账号都保持登录状态</td></tr>
+    <tr><td>配置要手动复制</td><td>在一个账号中设置的技能、<code>CLAUDE.md</code>、记忆和 MCP 服务器在其他账号中缺失</td><td>每个账号都会读取同一个 <code>~/.claude</code>，所以只需设置一次</td></tr>
+    <tr><td>每个账号中的工作数据</td><td>记忆和 <code>CLAUDE.md</code> 要么混用，要么你手动为每个账号单独设置</td><td>勾选一个复选框，就能让一个账号拥有独立的配置（从你的配置副本创建，<a href="../manual.html#keep-an-account-separate">操作方法</a>）</td></tr>
+    <tr><td>在账号之间复制和粘贴</td><td>一个账号的会话无法访问另一个账号的会话</td><td>复制一个会话的名称并提供给另一个账号的会话，后者可通过 Claude Code 的 <code>ListAgents</code> 和 <code>SendMessage</code> 与其发送消息或接管其工作（<a href="../guides/claude-code-sessions-across-accounts.html">操作方法</a>）</td></tr>
+    <tr><td>Claude 更新不了</td><td>Claude 的安装包会因检测到其他账号窗口仍在运行而放弃（显示“App Still Running”）</td><td><code>claude-multi-desktop update</code>，或者在菜单栏应用中点击一次，会退出所有账号，安装更新后重新打开它们（macOS）</td></tr>
+    <tr><td>看不到用量</td><td>每个账号的用量限额在其各自的设置窗口中</td><td>菜单栏实时显示每个账号的 5 小时和每周用量及重置时间（macOS）</td></tr>
+    <tr><td>分不清哪个窗口是哪个账号</td><td>每个窗口看起来都像同一个 Claude</td><td>每个启动器都有自己的名称、颜色和图标</td></tr>
+  </table>
+
+  <h2 id="how-it-works">工作原理</h2>
+  <div class="prose">
+    <p>每个启动器都会用 Electron 的公开 <code>--user-data-dir</code> 标记打开你已有的 Claude，这样每个窗口都会有自己的文件夹来存放登录和聊天记录。它不会复制 Claude，也不会重新签名或在后台运行任何内容。每个窗口中的 Claude Code 都会读取同一个 <code>~/.claude</code> 文件夹，但如果某个账号保持独立，它会读取自己的文件夹，例如 <code>~/.claude-personal</code>。</p>
+  </div>
+  <img class="diagram" src="../assets/how-it-works.svg" width="900" height="430" alt="一个 Claude.app 会为每个账号打开一个窗口。每个窗口都有自己的登录和聊天记录。Main 和 Work 读取同一个共享的 ~/.claude，因此它们的 Claude Code 会话可以互相发送消息。Personal 保持独立，读取自己的 ~/.claude-personal。">
+  <table>
+    <tr><th></th><th class="c">共享账号</th><th class="c">独立账号</th></tr>
+    <tr><td>登录、套餐、聊天记录和项目</td><td class="c">各自独立</td><td class="c">各自独立</td></tr>
+    <tr><td>桌面设置、连接器、扩展</td><td class="c">各自独立</td><td class="c">各自独立</td></tr>
+    <tr><td>Claude Code 技能、命令、代理、钩子、设置</td><td class="c">共享</td><td class="c">各自独立</td></tr>
+    <tr><td><code>CLAUDE.md</code>、记忆和 MCP 服务器</td><td class="c">共享</td><td class="c">各自独立</td></tr>
+    <tr><td>Claude Code 会话，以及哪些账号可以向它们发送消息</td><td class="c">共享</td><td class="c">各自独立</td></tr>
+  </table>
+  <p class="prose">共享即共享：在某个共享账号中写入的记忆或 <code>CLAUDE.md</code> 文本对其他账号可见。通过常规方式打开的 Claude 账号始终使用 <code>~/.claude</code>，因此需要将其他账号设为独立。独立模式会将数据分开存储，但并非安全边界，因为所有数据都属于计算机上的同一个用户（<a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate">详情</a>）。</p>
+
+  <h2 id="install">安装</h2>
+  <p class="intro">你需要 <a href="https://claude.ai/download">Claude Desktop</a>。然后下载对应系统的文件，或在终端中添加命令。</p>
+
+  <h3 id="windows">Windows 10 和 11</h3>
+  <p><a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop-setup.cmd">下载安装包</a> 并双击运行。它会安装命令，要求你输入一个名称（如 Work），将 <em>Claude Work</em> 添加到开始菜单并打开它。Windows 可能会显示 <em>Windows 已保护你的电脑</em>：点击 <strong>更多信息</strong>（More info），然后点击 <strong>仍要运行</strong>（Run anyway）。无需管理员权限。</p>
+  <p>或在 PowerShell 中运行以下两行命令，然后打开一个新终端。</p>
+<pre><code>irm https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.ps1 -OutFile "$env:TEMP\claude-multi-desktop.ps1"
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\claude-multi-desktop.ps1" install</code></pre>
+
+  <h3 id="linux">Linux</h3>
+  <p>对于 Claude Desktop，请使用 <a href="https://code.claude.com/docs/en/desktop-linux">Anthropic 的软件包</a>。在 Ubuntu 和 Debian 上，<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.deb">下载安装包</a> 并打开，或在其所在文件夹中运行 <code>sudo apt install ./claude-multi-desktop.deb</code>。</p>
+  <p>在任何 Linux 系统上，这三行命令可实现相同效果，无需安装包。如果后续命令未找到，请注销后再重新登录。</p>
+<pre><code>mkdir -p ~/.local/bin
+curl -fsSL https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop -o ~/.local/bin/claude-multi-desktop
+chmod +x ~/.local/bin/claude-multi-desktop</code></pre>
+
+  <p>在两者上，<code>claude-multi-desktop add Work</code> 会将 <em>Claude Work</em> 添加到你的菜单中。分步操作：<a href="../guides/two-claude-accounts-on-windows.html">Windows</a>、<a href="../guides/two-claude-accounts-on-linux.html">Linux</a>。</p>
+
+  <h3 id="macos">macOS</h3>
+  <p><a href="../manual.html">使用手册</a> 会引导你逐步从当前状态添加第二个账号。</p>
+  <table>
+    <tr><th>方法</th><th>做法</th></tr>
+    <tr><td><strong>Homebrew</strong>（最简方式）</td><td><code>brew install jackson-cmd/tap/claude-multi-desktop</code>，然后 <code>claude-multi-desktop bar --install</code> 安装 <a href="#menu-bar">菜单栏应用</a></td></tr>
+    <tr><td><strong>磁盘映像 (.dmg)</strong></td><td><a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg">下载磁盘映像</a>，打开后将 <strong>Claude Multi Desktop Bar</strong> 拖动到“应用程序”文件夹，然后在其中双击运行。你无需使用终端：其菜单和设置窗口可用于添加、打开、退出、重命名、重新设置样式和删除账号，安装 Claude 更新并修复启动器。</td></tr>
+    <tr><td><strong>Mac 安装包 (.pkg)</strong></td><td><a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.pkg">下载安装包</a> 并打开。它会将 <a href="#menu-bar">菜单栏应用</a> <strong>Claude Multi Desktop Bar</strong> 安装到 <code>/Applications</code>，启动它，并将命令安装到 <code>/usr/local/bin</code>。</td></tr>
+    <tr><td><strong>PyPI</strong></td><td><code>uvx claude-multi-desktop add Work</code> 无需安装即可运行；<code>pipx install claude-multi-desktop</code> 会安装该命令，在 Windows 和 Linux 上同样适用；<code>claude-multi-desktop bar --install</code> 会添加菜单栏应用</td></tr>
+    <tr><td><strong>Claude Code 插件</strong></td><td><code>/plugin marketplace add jackson-cmd/claude-multi-desktop</code>，然后 <code>/plugin install account-handoff@multi-desktop</code>。它只会添加交接技能（<a href="../guides/claude-code-sessions-across-accounts.html">其作用</a>），而非命令。</td></tr>
+  </table>
+
+  <h3 id="if-macos-blocks">如果 macOS 阻止应用或安装包</h3>
+  <p>安装包和菜单栏应用没有使用 Apple Developer ID 签名，所以 macOS 在第一次运行时会拦截它们。你只需要允许一次即可：在 macOS 15 及更高版本中，点击 <strong>Done</strong>，然后在“系统设置” → “隐私与安全性” (Privacy &amp; Security) 中点击 <strong>Open Anyway</strong>；在 macOS 14 及更早版本中，右键点击应用并选择 <strong>Open</strong>。通过 Homebrew 安装，以及使用 <code>bar --install</code> 安装的应用不需要额外操作。</p>
+  <details>
+    <summary>分步操作</summary>
+    <p><strong>macOS 15（Sequoia）及更高版本</strong></p>
+    <ol>
+      <li>双击该应用（或 <code>.pkg</code>）。当 macOS 阻止时，点击 <strong>完成</strong>。</li>
+      <li>打开 <strong>系统设置 → 隐私与安全性</strong>，向下滚动到 <strong>安全性</strong> 部分。你会看到 <em>“‘Claude Multi Desktop’ 被拦截以保护你的 Mac。”</em>（如果是安装包，则显示其文件名）。点击 <strong>仍要打开 (Open Anyway)</strong>。</li>
+      <li>输入你的 Mac 登录密码（或使用 Touch ID）。如果 macOS 再次询问，再次点击 <strong>Open Anyway</strong>。之后即可正常打开。</li>
+    </ol>
+    <p><strong>macOS 14（Sonoma）及更早版本：</strong> 右键（或按 Control 点击）应用（或 <code>.pkg</code>），选择 <strong>打开</strong>（Open），然后在对话框中点击 <strong>打开</strong>。只需操作一次。磁盘映像中会附带一个文本文件，说明相同的步骤。</p>
+  </details>
+  <details>
+    <summary>卸载 .pkg、curl 和 git clone</summary>
+    <p>卸载用 Mac 安装包装上的版本：</p>
+<pre><code>sudo rm /usr/local/bin/claude-multi-desktop
+sudo rm -rf "/Applications/Claude Multi Desktop Bar.app"
+sudo pkgutil --forget io.github.jackson-cmd.claude-multi-desktop</code></pre>
+    <p>使用 curl 安装（无需 Homebrew）：</p>
+<pre><code>mkdir -p ~/.local/bin
+curl -fsSL https://raw.githubusercontent.com/jackson-cmd/claude-multi-desktop/main/claude-multi-desktop -o ~/.local/bin/claude-multi-desktop
+chmod +x ~/.local/bin/claude-multi-desktop
+echo 'export PATH="$HOME/.local/bin:$PATH"' &gt;&gt; ~/.zshrc   # then open a new terminal</code></pre>
+    <p>或克隆仓库并从文件夹中运行脚本：</p>
+<pre><code>git clone https://github.com/jackson-cmd/claude-multi-desktop.git
+cd claude-multi-desktop
+./claude-multi-desktop add Work</code></pre>
+  </details>
+
+  <h2 id="commands">命令</h2>
+  <p class="prose">它们在所有系统上都相同，除了 <code>update</code> 和 <code>bar</code>，这两个是 macOS 专用。菜单栏应用会为你运行它们。</p>
+  <table>
+    <tr><th>命令</th><th>它能做什么</th></tr>
+    <tr><td><code>add NAME</code></td><td>添加账号 <em>Claude NAME</em>，使用独立登录</td></tr>
+    <tr><td><code>add NAME --default</code></td><td>为你已有的账号创建启动器</td></tr>
+    <tr><td><code>open NAME</code></td><td>打开该账号的窗口</td></tr>
+    <tr><td><code>list</code></td><td>显示启动器和已打开的账号</td></tr>
+    <tr><td><code>status</code></td><td>Claude 的版本、已下载的更新、每个账号的状态和记录用量</td></tr>
+    <tr><td><code>update</code></td><td>安装 Claude 已下载的更新：退出所有账号，安装更新，然后重新打开这些账号</td></tr>
+    <tr><td><code>quit --all</code></td><td>在每个账号中退出 Claude</td></tr>
+    <tr><td><code>peers</code></td><td>显示每个账号中正在运行的 Claude Code 会话；会话的名称即为其地址</td></tr>
+    <tr><td><code>separate NAME</code></td><td>为该账号分配独立的 Claude Code 会话和配置（<code>--empty</code> 会在不复制你现有配置的情况下启动）</td></tr>
+    <tr><td><code>share NAME</code></td><td>让它重新使用共享的 <code>~/.claude</code></td></tr>
+    <tr><td><code>remove NAME</code></td><td>删除启动器并保留账号的登录和聊天记录</td></tr>
+    <tr><td><code>bar</code></td><td>打开菜单栏应用 (<code>--install</code> 会将其下载到 <code>~/Applications</code>)</td></tr>
+  </table>
+  <details>
+    <summary>所有其他命令和选项</summary>
+    <table>
+      <tr><th>命令</th><th>它能做什么</th></tr>
+      <tr><td><code>add NAME --color HEX</code></td><td>选择图标颜色，例如 <code>--color 7A5AE0</code></td></tr>
+      <tr><td><code>add NAME --icon claude</code></td><td>使用自定义 Claude 图标，并添加彩色字母徽章（macOS 和 Linux）</td></tr>
+      <tr><td><code>add NAME --icon /path/to/picture</code></td><td>使用图片作为图标</td></tr>
+      <tr><td><code>icon NAME --icon … --color HEX</code></td><td>修改现有启动器的图标或颜色</td></tr>
+      <tr><td><code>rename NAME NEW</code></td><td>重命名启动器并保留其登录和聊天记录（账号文件夹保持原名）</td></tr>
+      <tr><td><code>list --names</code></td><td>仅打印启动器名称，每行一个</td></tr>
+      <tr><td><code>quit NAME</code></td><td>退出该账号的 Claude</td></tr>
+      <tr><td><code>doctor [--fix]</code></td><td>检查每个启动器；<code>--fix</code> 会在 Claude.app 移动后修复启动器</td></tr>
+      <tr><td><code>remove NAME --delete-data</code></td><td>也要删除该账号的文件夹（切勿删除你的第一个账号的文件夹）</td></tr>
+    </table>
+  </details>
+
+  <h2 id="faq">常见问题</h2>
+  <details class="faq">
+    <summary>如何同时使用两个 Claude 账号？</summary>
+    <p>运行 <code>claude-multi-desktop add Work</code>，打开 <em>Claude Work</em> 并用第二个账号的邮箱地址登录。在手机上打开邮件中的链接，将显示的代码输入到 Claude Work 窗口中。第一个账号会继续在自己的窗口中运行。分步教程：<a href="../guides/two-claude-accounts-on-mac.html">在 Mac 上</a>、<a href="../guides/two-claude-accounts-on-windows.html">在 Windows 上</a>、<a href="../guides/two-claude-accounts-on-linux.html">在 Linux 上</a>。</p>
+  </details>
+  <details class="faq">
+    <summary>如何在 Windows 上同时运行两个 Claude Desktop 账号？</summary>
+    <p>在 PowerShell 中运行 <a href="#windows">安装命令</a>，打开新终端并运行 <code>claude-multi-desktop add Work</code>。Claude Work 会出现在开始菜单中，并在自己的窗口中以独立登录的方式打开。支持 Windows 10 和 11。菜单栏应用、实时用量显示和一键更新仅限 macOS。<a href="../guides/two-claude-accounts-on-windows.html">分步教程</a>。</p>
+  </details>
+  <details class="faq">
+    <summary>如何在 Linux 上运行两个 Claude Desktop 账号？</summary>
+    <p>在终端中运行 <a href="#linux">安装命令</a>，然后执行 <code>claude-multi-desktop add Work</code>。Claude Work 会出现在应用程序菜单中，并以自己的窗口和登录打开。它已在 Ubuntu 22.04 和 24.04 上通过 Anthropic 的安装包测试。菜单栏应用、实时用量显示和一键更新仅限 macOS。<a href="../guides/two-claude-accounts-on-linux.html">分步教程</a>。</p>
+  </details>
+  <details class="faq">
+    <summary>为什么第二次打开 Claude 只会回到同一个窗口？</summary>
+    <p>Claude Desktop 每个数据文件夹只能运行一个实例。启动器会用不同的数据文件夹启动 Claude，这样就会打开第二个独立的窗口。</p>
+  </details>
+  <details class="faq">
+    <summary>我的每个账号里都能用 Claude Code 技能、CLAUDE.md 和 MCP 服务器吗？</summary>
+    <p>是的，默认情况下：所有账号都会读取同一个 <code>~/.claude</code>。如果你将某个账号设为独立，它就会拥有自己的配置。</p>
+  </details>
+  <details class="faq">
+    <summary>我能让两个账号的 Claude Code 会话和记忆保持独立吗？</summary>
+    <p>是的。在 设置窗口 → Accounts 中，勾选 <strong>Keep sessions and setup separate from my other accounts</strong>，或者运行 <code>claude-multi-desktop separate Work</code>。该账号将拥有自己的会话、记忆、技能、<code>CLAUDE.md</code>、设置和 MCP 服务器。取消勾选，或者运行 <code>share Work</code>，即可恢复共享。<a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate">详细信息</a></p>
+  </details>
+  <details class="faq">
+    <summary>不同账号中的 Claude Code 会话可以相互通信吗？</summary>
+    <p>可以。会话的名称就是它的地址：复制一个账号中某个会话的名称，然后让另一个账号中的会话向它发送消息或接管其工作。回复会自动返回。<a href="../guides/claude-code-sessions-across-accounts.html">阅读指南</a>。</p>
+  </details>
+  <details class="faq">
+    <summary>我需要用到 Terminal 吗？</summary>
+    <p>在 Mac 上，不需要。<a href="#menu-bar">菜单栏应用</a>（在<a href="#install">安装包和磁盘映像</a>中）可以添加账号并打开其窗口；其设置窗口可重命名账号、修改其图标和颜色，或删除账号。命令行能完成相同操作，还可用于脚本自动化。在 Windows 和 Linux 上，你需用一条命令添加账号，然后从菜单中打开它。</p>
+  </details>
+  <details class="faq">
+    <summary>为什么打开的窗口显示的是普通的 Claude 图标？</summary>
+    <p>自定义图标属于启动器。窗口打开后，Dock 或任务栏中的图标和名称来自 Claude，而此工具不会修改 Claude。</p>
+  </details>
+  <details class="faq">
+    <summary>这会修改、复制或重新签名 Claude 吗？</summary>
+    <p>不。启动器仅会用一个公开的 Electron 标志打开你已有的 Claude，不会做其他操作。</p>
+  </details>
+
+  <h2 id="who-it-is-for">适合谁用</h2>
+  <div class="prose">
+  <p>claude-multi-desktop 专为需要同时使用两个自己的 Claude 账号（一个个人账号、一个工作账号）且无法在同一窗口中打开的用户设计。这种情况有两种：</p>
+  <ul>
+    <li><strong>你的个人和工作账号使用不同的电子邮件地址。</strong> 每个邮箱都是独立的登录，而 Claude Desktop 同一时间只能保持一个登录，因此如果没有这个工具，你需要先退出当前账号才能使用另一个。</li>
+    <li><strong>你的工作账号早于个人账号注册。</strong> 例如，你的雇主可能先用工作邮箱为你创建了一个席位，之后你才用个人邮箱注册了另一个独立的登录。</li>
+  </ul>
+  <p>在这两种情况下，工具都会为每个账号提供独立的窗口，因此两个账号都能保持登录状态，而 Claude Code 则会为你作为单一用户保留一套配置。</p>
+  <p><strong>其他用途。</strong> 启动器适用于任何账号文件夹，因此该工具理论上也能运行其他类型的配置文件。但这并非其设计初衷。如果你在上述两种情况之外使用它，需自行承担风险，作者概不负责。</p>
+  <p><strong>用量限额。</strong> 同时运行多个账号来刷取、池化或突破用量限额的做法不受支持。相关问题和拉取请求将被关闭。</p>
+  </div>
+
+  <h2 id="disclaimer">免责声明</h2>
+  <div class="prose">
+  <p>claude-multi-desktop 是一个独立的开源项目。它与 Anthropic 无关联，未获其认可或支持。“Claude” 和 “Claude Desktop” 是 Anthropic 的商标。</p>
+  <p><strong>预期用途。</strong> 该工具专为需要同时打开个人和工作 Claude 账号的用户而设计，详见 <a href="#who-it-is-for">适用人群</a>。其他用途（例如运行其他类型的配置文件）超出其预期用途范围，需自行承担风险。</p>
+  <p><strong>可接受的用法。</strong> 仅将此工具用于合法目的，并且仅用于你有权使用的 Claude 账号。切勿用于：</p>
+  <ul>
+    <li>用于滥用用量限额，即绕过、刷取、池化或拉伸用量限额、速率限制或套餐限制，例如在一个账号达到限额后切换到另一个账号继续使用。本项目不支持此类用法；</li>
+    <li>与他人共享账号或登录，或使用非自己所有的账号；</li>
+    <li>用于任何 Anthropic 的《消费者条款》、《商业条款》或《使用政策》，或你的雇主规则所不允许的用途。</li>
+  </ul>
+  <p>你需对自己使用账号的方式负责。Anthropic 可能会限制或关闭违反其条款的账号，本项目的作者对因此产生的任何后果概不负责。软件按“原样”提供，不附带任何形式的保证。</p>
+  </div>
+</div>
+</main>
+<!-- site-footer -->
+<footer class="site">
+  <div class="cols">
+    <div>
+      <p><strong>claude-multi-desktop</strong></p>
+      <p>在 macOS、Windows 和 Linux 上同时运行多个 Claude Desktop 账号。基于 MIT 许可证的免费开源工具。</p>
+    </div>
+    <div>
+      <p><strong>学习</strong></p>
+      <p><a href="../manual.html">用户手册</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md">完整指南</a><br><a href="../guides/two-claude-accounts-on-mac.html">在 Mac 上使用两个账号</a><br><a href="../guides/two-claude-accounts-on-windows.html">在 Windows 上使用两个账号</a><br><a href="../guides/two-claude-accounts-on-linux.html">在 Linux 上使用两个账号</a><br><a href="../guides/claude-code-sessions-across-accounts.html">跨账号的会话</a></p>
+    </div>
+    <div>
+      <p><strong>项目</strong></p>
+      <p><a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest">最新版本</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANGELOG.md">更新日志</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop/issues">报告问题</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop">源代码</a></p>
+    </div>
+  </div>
+  <p class="fine">一个独立项目，与 Anthropic 无关联且未获其认可。“Claude”是 Anthropic 的商标。为同时拥有个人和工作账号的用户而构建，仅限合法使用：不可用于绕过用量限额或共享账号（<a href="./#disclaimer">免责声明</a>）。</p>
+</footer>
+<!-- /site-footer -->
+</body>
+</html>

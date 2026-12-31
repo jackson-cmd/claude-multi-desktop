@@ -6,6 +6,38 @@
 <title>Run multiple Claude Desktop accounts at once on Mac, Windows and Linux | claude-multi-desktop</title>
 <meta name="description" content="Free, open-source script to run two or more Claude Desktop accounts side by side on macOS, Windows and Linux. Separate sign-ins, and a choice per account: share one Claude Code setup, or keep it fully separate.">
 <link rel="canonical" href="https://jackson-cmd.github.io/claude-multi-desktop/">
+<!-- hreflang -->
+<link rel="alternate" hreflang="en" href="https://jackson-cmd.github.io/claude-multi-desktop/">
+<link rel="alternate" hreflang="zh-CN" href="https://jackson-cmd.github.io/claude-multi-desktop/zh-cn/">
+<link rel="alternate" hreflang="zh-TW" href="https://jackson-cmd.github.io/claude-multi-desktop/zh-tw/">
+<link rel="alternate" hreflang="ja" href="https://jackson-cmd.github.io/claude-multi-desktop/ja/">
+<link rel="alternate" hreflang="ko" href="https://jackson-cmd.github.io/claude-multi-desktop/ko/">
+<link rel="alternate" hreflang="es" href="https://jackson-cmd.github.io/claude-multi-desktop/es/">
+<link rel="alternate" hreflang="fr" href="https://jackson-cmd.github.io/claude-multi-desktop/fr/">
+<link rel="alternate" hreflang="de" href="https://jackson-cmd.github.io/claude-multi-desktop/de/">
+<link rel="alternate" hreflang="pt-BR" href="https://jackson-cmd.github.io/claude-multi-desktop/pt-br/">
+<link rel="alternate" hreflang="x-default" href="https://jackson-cmd.github.io/claude-multi-desktop/">
+<!-- /hreflang -->
+<!-- autolang -->
+<script>
+(function () {
+  try {
+    var have = {"zh-cn":1,"zh-tw":1,"ja":1,"ko":1,"es":1,"fr":1,"de":1,"pt-br":1}, to = localStorage.getItem("lang");
+    if (!to) {
+      var tags = navigator.languages || [navigator.language];
+      for (var i = 0; i < tags.length && !to; i++) {
+        var t = String(tags[i] || "").toLowerCase(), first = t.split("-")[0];
+        if (first === "en") to = "en";
+        else if (first === "zh") to = /hant|tw|hk|mo/.test(t) ? "zh-tw" : "zh-cn";
+        else if (first === "pt") to = "pt-br";
+        else if (have[first]) to = first;
+      }
+    }
+    if (to && have[to]) location.replace(to + "/" + location.search + location.hash);
+  } catch (e) {}
+})();
+</script>
+<!-- /autolang -->
 <link rel="stylesheet" href="style.css">
 <meta property="og:type" content="website">
 <meta property="og:title" content="claude-multi-desktop: multiple Claude Desktop accounts on Mac, Windows and Linux">
@@ -83,6 +115,20 @@
   </div>
 </header>
 <!-- /site-header -->
+<!-- languages -->
+<nav class="langs" aria-label="Language">
+  <a href="./" data-lang="en" lang="en" hreflang="en" aria-current="true">English</a>
+  <a href="zh-cn/" data-lang="zh-cn" lang="zh-CN" hreflang="zh-CN">简体中文</a>
+  <a href="zh-tw/" data-lang="zh-tw" lang="zh-TW" hreflang="zh-TW">繁體中文</a>
+  <a href="ja/" data-lang="ja" lang="ja" hreflang="ja">日本語</a>
+  <a href="ko/" data-lang="ko" lang="ko" hreflang="ko">한국어</a>
+  <a href="es/" data-lang="es" lang="es" hreflang="es">Español</a>
+  <a href="fr/" data-lang="fr" lang="fr" hreflang="fr">Français</a>
+  <a href="de/" data-lang="de" lang="de" hreflang="de">Deutsch</a>
+  <a href="pt-br/" data-lang="pt-br" lang="pt-BR" hreflang="pt-BR">Português</a>
+</nav>
+<script>document.querySelector(".langs").addEventListener("click",function(e){var a=e.target.closest("a[data-lang]");if(a)try{localStorage.setItem("lang",a.getAttribute("data-lang"))}catch(x){}})</script>
+<!-- /languages -->
 <main class="home">
 <div class="wrap">
   <section class="hero">

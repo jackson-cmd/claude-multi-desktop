@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Execute várias contas do Claude Desktop ao mesmo tempo no Mac, Windows e Linux | claude-multi-desktop</title>
+<meta name="description" content="Script gratuito e de código aberto para executar duas ou mais contas do Claude Desktop lado a lado no macOS, Windows e Linux. Entradas separadas e, para cada conta, a escolha: compartilhar uma configuração do Claude Code ou mantê-la totalmente separada.">
+<link rel="canonical" href="https://jackson-cmd.github.io/claude-multi-desktop/pt-br/">
+<!-- hreflang -->
+<link rel="alternate" hreflang="en" href="https://jackson-cmd.github.io/claude-multi-desktop/">
+<link rel="alternate" hreflang="zh-CN" href="https://jackson-cmd.github.io/claude-multi-desktop/zh-cn/">
+<link rel="alternate" hreflang="zh-TW" href="https://jackson-cmd.github.io/claude-multi-desktop/zh-tw/">
+<link rel="alternate" hreflang="ja" href="https://jackson-cmd.github.io/claude-multi-desktop/ja/">
+<link rel="alternate" hreflang="ko" href="https://jackson-cmd.github.io/claude-multi-desktop/ko/">
+<link rel="alternate" hreflang="es" href="https://jackson-cmd.github.io/claude-multi-desktop/es/">
+<link rel="alternate" hreflang="fr" href="https://jackson-cmd.github.io/claude-multi-desktop/fr/">
+<link rel="alternate" hreflang="de" href="https://jackson-cmd.github.io/claude-multi-desktop/de/">
+<link rel="alternate" hreflang="pt-BR" href="https://jackson-cmd.github.io/claude-multi-desktop/pt-br/">
+<link rel="alternate" hreflang="x-default" href="https://jackson-cmd.github.io/claude-multi-desktop/">
+<!-- /hreflang -->
+<link rel="stylesheet" href="../style.css">
+<meta property="og:type" content="website">
+<meta property="og:title" content="claude-multi-desktop: várias contas do Claude Desktop no Mac, Windows e Linux">
+<meta property="og:description" content="Entradas separadas. Compartilhe uma configuração do Claude Code entre as contas ou mantenha uma conta totalmente separada. Para macOS, Windows e Linux.">
+<meta property="og:url" content="https://jackson-cmd.github.io/claude-multi-desktop/pt-br/">
+<meta property="og:image" content="https://jackson-cmd.github.io/claude-multi-desktop/assets/social.png">
+<meta property="og:image:width" content="2560">
+<meta property="og:image:height" content="1280">
+<meta property="og:image:alt" content="claude-multi-desktop: três janelas do Claude Desktop, uma por conta; duas compartilham uma configuração do Claude Code e a terceira mantém a sua própria">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "claude-multi-desktop",
+  "description": "Execute duas ou mais contas do Claude Desktop ao mesmo tempo no macOS, Windows ou Linux, com entradas separadas. Cada conta compartilha uma configuração do Claude Code, com sessões que se comunicam entre as contas, ou mantém a sua própria.",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "macOS 12+, Windows 10, Windows 11, Linux",
+  "url": "https://jackson-cmd.github.io/claude-multi-desktop/",
+  "downloadUrl": "https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg",
+  "softwareVersion": "0.2.0",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "codeRepository": "https://github.com/jackson-cmd/claude-multi-desktop",
+  "programmingLanguage": [
+    "Bash",
+    "PowerShell"
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Como uso duas contas do Claude ao mesmo tempo?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Execute claude-multi-desktop add Work, abra o Claude Work e entre com o endereço de e-mail da segunda conta. Abra o link enviado por e-mail no seu celular e digite o código exibido na janela do Claude Work. Sua primeira conta continua funcionando na própria janela, e ambas permanecem abertas lado a lado."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Como executar duas contas do Claude Desktop no Windows?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Execute as duas linhas de instalação no PowerShell, abra um novo terminal e execute claude-multi-desktop add Work. O Claude Work estará no menu Iniciar e será aberto em sua própria janela com sua própria entrada. Funciona no Windows 10 e 11. O app da barra de menus, o uso em tempo real e as atualizações com um clique são apenas para macOS."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Como executar duas contas do Claude Desktop no Linux?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Execute os comandos de instalação em um terminal, depois execute claude-multi-desktop add Work. O Claude Work ficará no menu de aplicativos e abrirá em uma janela própria com seu próprio login. Ele foi testado no Ubuntu 22.04 e 24.04 com o Claude Desktop do pacote da Anthropic. O app da barra de menus, o uso em tempo real e as atualizações com um clique são apenas para macOS."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Por que abrir o Claude uma segunda vez apenas traz a mesma janela de volta?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Claude Desktop permite apenas uma instância em execução por pasta de dados. Um iniciador do claude-multi-desktop inicia o Claude com uma pasta de dados diferente, então uma segunda janela independente é aberta."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "As minhas habilidades, CLAUDE.md e servidores MCP do Claude Code funcionam em todas as contas?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Sim, por padrão: todas as contas leem o mesmo ~/.claude, então habilidades, CLAUDE.md, memória, hooks e servidores MCP estão disponíveis em todas. Uma conta mantida separada tem a sua própria."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Posso manter as sessões e a memória do Claude Code de duas contas separadas?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Sim. Em Configurações, Contas, marque Keep sessions and setup separate from my other accounts ou execute claude-multi-desktop separate Work. A conta então terá suas próprias sessões, memória, habilidades, CLAUDE.md, configurações e servidores MCP. Desmarque ou execute share Work para compartilhar novamente."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "As sessões do Claude Code em contas diferentes do Claude podem se comunicar?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Sim. O nome de uma sessão é o endereço dela: copie o nome de uma sessão em uma conta (no menu bar ou claude-multi-desktop peers) e peça a uma sessão em outra conta para enviar uma mensagem ou assumir o trabalho dela. Ele usa as ferramentas ListAgents e SendMessage do Claude Code, e as respostas voltam automaticamente."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Isso modifica, copia ou reassina o Claude?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Não. Os iniciadores apenas abrem o Claude que você já tem com a flag pública --user-data-dir do Electron, então as atualizações próprias do Claude continuam funcionando para todas as contas."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Preciso do Terminal para configurar uma segunda conta do Claude?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No Mac, não. O app da barra de menus Claude Multi Desktop Bar, no instalador e na imagem de disco, adiciona uma conta e abre a janela dela; a janela de Configurações renomeia uma conta, altera seu ícone e cor ou a remove. A linha de comando faz o mesmo e pode ser usada em scripts. No Windows e no Linux, você adiciona uma conta com um comando e depois a abre pelo menu."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Por que uma janela aberta mostra o ícone normal do Claude?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "O ícone personalizado pertence ao iniciador. Assim que uma janela é aberta, seu ícone e nome no Dock ou na barra de tarefas vêm do Claude, e o claude-multi-desktop nunca modifica o Claude."
+      }
+    }
+  ]
+}
+</script>
+<link rel="icon" href="../icons/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("../sw.js",{updateViaCache:"none"}).catch(function(){})})</script>
+</head>
+<body>
+<!-- site-header -->
+<header class="site">
+  <div class="bar">
+    <a class="brand" href="./"><img src="../icons/icon.svg" width="26" height="26" alt="">claude-multi-desktop</a>
+    <nav aria-label="Site">
+      <a href="../manual.html">Manual</a>
+      <a href="./#install">Instalar</a>
+      <a href="./#faq">FAQ</a>
+      <a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANGELOG.md">Histórico de alterações</a>
+      <a href="https://github.com/jackson-cmd/claude-multi-desktop">GitHub</a>
+    </nav>
+  </div>
+</header>
+<!-- /site-header -->
+<!-- languages -->
+<nav class="langs" aria-label="Language">
+  <a href="../" data-lang="en" lang="en" hreflang="en">English</a>
+  <a href="../zh-cn/" data-lang="zh-cn" lang="zh-CN" hreflang="zh-CN">简体中文</a>
+  <a href="../zh-tw/" data-lang="zh-tw" lang="zh-TW" hreflang="zh-TW">繁體中文</a>
+  <a href="../ja/" data-lang="ja" lang="ja" hreflang="ja">日本語</a>
+  <a href="../ko/" data-lang="ko" lang="ko" hreflang="ko">한국어</a>
+  <a href="../es/" data-lang="es" lang="es" hreflang="es">Español</a>
+  <a href="../fr/" data-lang="fr" lang="fr" hreflang="fr">Français</a>
+  <a href="../de/" data-lang="de" lang="de" hreflang="de">Deutsch</a>
+  <a href="./" data-lang="pt-br" lang="pt-BR" hreflang="pt-BR" aria-current="true">Português</a>
+</nav>
+<script>document.querySelector(".langs").addEventListener("click",function(e){var a=e.target.closest("a[data-lang]");if(a)try{localStorage.setItem("lang",a.getAttribute("data-lang"))}catch(x){}})</script>
+<!-- /languages -->
+<main class="home">
+<div class="wrap">
+  <section class="hero">
+    <img class="icon" src="../icons/icon.svg" width="88" height="88" alt="">
+    <h1>Execute várias contas do Claude Desktop ao mesmo tempo</h1>
+    <p class="lead">Cada conta mantém sua própria janela e entrada. Compartilhe uma configuração do Claude Code entre elas ou mantenha uma conta totalmente separada: você decide. Funciona no macOS, Windows e Linux. No Mac, um pequeno app da barra de menus também exibe o uso de cada conta e atualiza o Claude para todas elas com um clique.</p>
+    <div class="actions">
+      <a class="button primary" href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg">Baixar para Mac</a>
+      <a class="button primary" href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop-setup.cmd">Baixar para Windows</a>
+      <a class="button primary" href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.deb">Baixar para Linux</a>
+    </div>
+    <p class="meta">Grátis e de código aberto (MIT). Para macOS 12 ou posterior, Windows 10 e 11 e Linux, com o Claude Desktop instalado. Não conhece? <a href="../manual.html">Leia o manual</a>.</p>
+  </section>
+  <video class="demo" src="../assets/demo.mp4" poster="../assets/demo-poster.png" width="860" height="520" autoplay muted loop playsinline preload="metadata" aria-label="Uma demonstração de 75 segundos: claude-multi-desktop add Work cria um iniciador; as contas Work e Personal abrem em duas janelas, cada uma com seu próprio entrar, compartilhando um ~/.claude; o nome de uma sessão do Claude Code na conta Work é copiado da barra de menus e colado em uma sessão na conta Personal, que pergunta onde ela parou e assume o trabalho; uma caixa de seleção em Settings (Configurações) então mantém a conta Work separada, e a pasta compartilhada torna-se duas, ~/.claude-work para Work e ~/.claude para as outras; o item da barra de menus mostra o uso de cada conta e oferece uma atualização do Claude com um clique; um limite de uso rigoroso é definido para a conta Work em Settings, e quando ele é atingido, uma janela avisa e suas sessões do Claude Code pausam, até serem retomadas pelo menu, aberto com um atalho de teclado. As contas e valores são exemplos."></video>
+  <p class="demo-note">Exibido em um Mac. Clique no vídeo para pausá-lo. As contas e valores nele são exemplos.</p>
+  <script>(function(){var v=document.querySelector("video.demo");v.addEventListener("click",function(){v.paused?v.play():v.pause()});if(matchMedia("(prefers-reduced-motion: reduce)").matches){v.removeAttribute("autoplay");v.pause();v.controls=true}})()</script>
+
+  <h2 id="what-it-does">O que ele faz</h2>
+  <p class="intro">A maioria das outras ferramentas decide por você quais contas compartilham o que. Aqui, as contas sempre entram separadas, e você escolhe para cada uma se compartilha o restante.</p>
+
+  <div class="feature">
+    <div class="text">
+      <h3 id="accounts">Cada conta em sua própria janela</h3>
+      <p>Adicione uma conta e entre uma vez, com o endereço de e-mail dela. Ela permanece conectada, ao lado das suas outras contas. Você a abre como qualquer outro app: pelo Spotlight ou Launchpad no Mac, pelo menu Iniciar (Start) no Windows ou pelo menu de aplicativos no Linux.</p>
+      <p>Nada no Claude é alterado, então as atualizações do próprio Claude chegam a todas as contas.</p>
+    </div>
+    <img src="../assets/manual/two-windows.png" width="856" height="400" loading="lazy" alt="Duas janelas do Claude lado a lado, uma com login na conta Work e outra na conta Personal, ambas lendo o mesmo ~/.claude">
+  </div>
+  <div class="feature flip">
+    <div class="text">
+      <h3 id="menu-bar">No Mac: uso de cada conta na barra de menus</h3>
+      <p>O item da barra de menus mostra quanto do plano de cada conta já foi usado, com os limites de 5 horas e semanais e quando eles reiniciam. Clique em uma conta para trazer sua janela para frente.</p>
+      <p>Quando o Claude baixar uma atualização, um clique a instala para todas as contas e as abre novamente.</p>
+    </div>
+    <img src="../assets/manual/menu-usage.png" width="404" height="466" loading="lazy" alt="O menu: uma atualização do Claude aguardando, e cada conta com seu limite de uso de 5 horas e limite semanal, além dos horários de reinício">
+  </div>
+  <div class="feature">
+    <div class="text">
+      <h3 id="shared-or-separate">Compartilhada ou separada, para cada conta</h3>
+      <p><strong>Compartilhada</strong> é o padrão: habilidades, <code>CLAUDE.md</code>, memória e servidores MCP são configurados uma vez e funcionam em todas as contas, e as sessões do Claude Code podem se comunicar entre contas.</p>
+      <p><strong>Separate</strong> dá à conta suas próprias sessões, memória, habilidades, <code>CLAUDE.md</code>, configurações e servidores MCP, para que, a partir daí, seu trabalho fique apenas nessa conta. Ela começa com uma cópia da sua configuração ou vazia, suas sessões anteriores a acompanham e você pode voltar atrás a qualquer momento.</p>
+      <p><a href="../manual.html#keep-an-account-separate">Como alternar</a></p>
+    </div>
+    <img src="../assets/manual/keep-separate.png" width="688" height="242" loading="lazy" alt="Settings, painel Accounts: a caixa de seleção Keep sessions and setup separate from my other accounts, marcada para a conta Work">
+  </div>
+  <div class="feature flip">
+    <div class="text">
+      <h3 id="sessions">Passe o trabalho para uma sessão em outra conta</h3>
+      <p>Entre contas que compartilham a configuração do Claude Code, copie o nome de uma sessão do Claude Code na barra de menus ou da lista que <code>peers</code> exibe e passe para uma sessão em outra conta, que pergunta onde o trabalho parou e continua.</p>
+      <p><a href="../guides/claude-code-sessions-across-accounts.html">Como as sessões se comunicam entre contas</a></p>
+    </div>
+    <img src="../assets/manual/copy-session-name.png" width="701" height="466" loading="lazy" alt="Claude Code Sessions no menu lista as sessões em execução de cada conta">
+  </div>
+  <div class="feature">
+    <div class="text">
+      <h3 id="limits">No Mac: limites que você mesmo define</h3>
+      <p>Cada conta pode avisar você em uma porcentagem do limite que você escolher e pode pausar suas sessões do Claude Code em um limite rígido até você retomá-las. Ambas as opções estão desativadas até você ativá-las.</p>
+    </div>
+    <img src="../assets/manual/usage-limits.png" width="688" height="242" loading="lazy" alt="Configurações, painel Contas: um aviso em 80% e um limite rígido em 95% para a conta Work">
+  </div>
+
+  <h3>O app para Mac também tem</h3>
+  <ul class="also">
+    <li><strong>Uma janela de Configurações</strong> para renomear uma conta, atribuir outro ícone, cor ou imagem a ela, arrastar as contas para a ordem usada pelo menu e ⌘1–⌘9 ou removê-las com ou sem seus dados de acesso e conversas.</li>
+    <li><strong>Atualiza automaticamente</strong> uma vez por dia do GitHub, após verificar o download em relação ao checksum do GitHub.</li>
+    <li><strong>Um atalho</strong> que você gravar abre o menu de qualquer app.</li>
+    <li><strong>Os mesmos comandos</strong> no Terminal e em scripts.</li>
+  </ul>
+
+  <h2 id="without-and-with">Sem ele e com ele</h2>
+  <table>
+    <tr><th>Problema</th><th>Sem ele</th><th>Com o claude-multi-desktop</th></tr>
+    <tr><td>Apenas uma conta por vez</td><td>Abrir o Claude novamente traz a mesma janela de volta, então você precisa sair e entrar para trocar de conta</td><td>Cada conta recebe seu próprio iniciador e janela, e todas permanecem conectadas</td></tr>
+    <tr><td>Configuração copiada manualmente</td><td>Habilidades, <code>CLAUDE.md</code>, memória e servidores MCP configurados em uma conta estão ausentes na outra</td><td>Todas as contas leem o mesmo <code>~/.claude</code>, então você configura uma vez</td></tr>
+    <tr><td>Dados de trabalho em todas as contas</td><td>Memory e <code>CLAUDE.md</code> ou se misturam, ou você configura cada conta manualmente</td><td>Uma caixa de seleção dá à conta sua própria configuração do Claude Code, a partir de uma cópia da sua configuração (<a href="../manual.html#keep-an-account-separate">como fazer</a>)</td></tr>
+    <tr><td>Copiar e colar entre contas</td><td>Uma sessão em uma conta não pode acessar uma sessão em outra</td><td>Copie o nome de uma sessão e passe para uma sessão em outra conta, que envia mensagens a ela ou assume seu trabalho com os comandos <code>ListAgents</code> e <code>SendMessage</code> do Claude Code (<a href="../guides/claude-code-sessions-across-accounts.html">como fazer</a>)</td></tr>
+    <tr><td>O Claude não atualiza</td><td>O instalador do Claude desiste ("App Still Running") enquanto a janela de outra conta está aberta</td><td><code>claude-multi-desktop update</code>, ou um clique no app da barra de menus, fecha todas as contas, instala a atualização e as reabre (macOS)</td></tr>
+    <tr><td>Uso que você não pode ver</td><td>Os limites de uso de cada conta estão na janela de Configurações dela</td><td>A barra de menus mostra o uso de 5 horas e semanal de cada conta, ao vivo, com os horários de reinício (macOS)</td></tr>
+    <tr><td>Qual janela é qual</td><td>Todas as janelas parecem com o mesmo Claude</td><td>Cada iniciador recebe seu próprio nome, cor e ícone</td></tr>
+  </table>
+
+  <h2 id="how-it-works">Como funciona</h2>
+  <div class="prose">
+    <p>Cada iniciador abre o Claude que você já tem com a flag pública do Electron <code>--user-data-dir</code>, que fornece uma pasta própria para essa janela, para o login e as conversas. Ele não faz cópia do Claude, não reassina nada e não executa nada em segundo plano. O Claude Code em todas as janelas lê o mesmo <code>~/.claude</code>, exceto em uma conta mantida separada: essa lê uma pasta própria, como <code>~/.claude-personal</code>.</p>
+  </div>
+  <img class="diagram" src="../assets/how-it-works.svg" width="900" height="430" alt="Um Claude.app abre uma janela por conta. Cada janela tem seu próprio login e conversas. Main e Work leem um ~/.claude compartilhado, então suas sessões do Claude Code podem se comunicar. Personal é mantida separada e lê seu próprio ~/.claude-personal.">
+  <table>
+    <tr><th></th><th class="c">Conta compartilhada</th><th class="c">Conta separada</th></tr>
+    <tr><td>Entrar, plano, conversas e projetos</td><td class="c">própria</td><td class="c">própria</td></tr>
+    <tr><td>Configurações do Desktop, conectores, extensões</td><td class="c">própria</td><td class="c">própria</td></tr>
+    <tr><td>habilidades, comandos, agentes, hooks e configurações do Claude Code</td><td class="c">compartilhada</td><td class="c">própria</td></tr>
+    <tr><td><code>CLAUDE.md</code>, memória e servidores MCP</td><td class="c">compartilhada</td><td class="c">própria</td></tr>
+    <tr><td>Sessões do Claude Code e quem pode enviar mensagens para elas</td><td class="c">compartilhada</td><td class="c">própria</td></tr>
+  </table>
+  <p class="prose">Compartilhada significa compartilhada: memória ou texto do <code>CLAUDE.md</code> escrito em uma conta compartilhada fica visível para as outras. A conta que o Claude abre normalmente sempre usa <code>~/.claude</code>, então separe as outras. Separada mantém os dados separados, mas não é uma barreira de segurança, pois todos pertencem a um único usuário do computador (<a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate">detalhes</a>).</p>
+
+  <h2 id="install">Instalar</h2>
+  <p class="intro">Você precisa do <a href="https://claude.ai/download">Claude Desktop</a>. Depois, baixe o arquivo para o seu sistema ou adicione o comando em um terminal.</p>
+
+  <h3 id="windows">Windows 10 e 11</h3>
+  <p><a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop-setup.cmd">Baixe o arquivo de instalação</a> e clique duas vezes nele. Ele instala o comando, pede um nome como Work, coloca <em>Claude Work</em> no menu Iniciar (Start) e o abre. O Windows pode exibir <em>O Windows protegeu seu PC</em>: clique em <strong>Mais informações</strong> e depois em <strong>Executar mesmo assim</strong>. Não são necessários direitos de administrador.</p>
+  <p>Ou execute essas duas linhas no PowerShell e, em seguida, abra um novo terminal.</p>
+<pre><code>irm https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.ps1 -OutFile "$env:TEMP\claude-multi-desktop.ps1"
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\claude-multi-desktop.ps1" install</code></pre>
+
+  <h3 id="linux">Linux</h3>
+  <p>Para o Claude Desktop do <a href="https://code.claude.com/docs/en/desktop-linux">pacote da Anthropic</a>. No Ubuntu e Debian, <a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.deb">baixe o pacote</a> e abra-o ou execute <code>sudo apt install ./claude-multi-desktop.deb</code> na pasta em que ele está.</p>
+  <p>Em qualquer Linux, estas três linhas fazem a mesma coisa sem um pacote. Se o comando não for encontrado depois, saia e entre novamente.</p>
+<pre><code>mkdir -p ~/.local/bin
+curl -fsSL https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop -o ~/.local/bin/claude-multi-desktop
+chmod +x ~/.local/bin/claude-multi-desktop</code></pre>
+
+  <p>Em ambos, <code>claude-multi-desktop add Work</code> adiciona o <em>Claude Work</em> ao seu menu. Passo a passo: <a href="../guides/two-claude-accounts-on-windows.html">Windows</a>, <a href="../guides/two-claude-accounts-on-linux.html">Linux</a>.</p>
+
+  <h3 id="macos">macOS</h3>
+  <p>O <a href="../manual.html">manual</a> o guia desde aqui até a sua segunda conta, passo a passo.</p>
+  <table>
+    <tr><th>Método</th><th>Como</th></tr>
+    <tr><td><strong>Homebrew</strong> (mais curto)</td><td><code>brew install jackson-cmd/tap/claude-multi-desktop</code>, depois <code>claude-multi-desktop bar --install</code> para o <a href="#menu-bar">app da barra de menus</a></td></tr>
+    <tr><td><strong>Imagem de disco (.dmg)</strong></td><td><a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg">Baixe a imagem de disco (.dmg)</a>, abra-a, arraste <strong>Claude Multi Desktop Bar</strong> para Aplicativos e dê um duplo clique nele lá. Você nunca precisa do Terminal: seu menu e janela de Configurações adicionam, abrem, fecham, renomeiam, redefinem o estilo e removem contas, instalam uma atualização do Claude e repararam os iniciadores.</td></tr>
+    <tr><td><strong>Instalador (.pkg) para Mac</strong></td><td><a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.pkg">Baixe o instalador</a> e abra-o. Ele instala o <a href="#menu-bar">app da barra de menus</a> <strong>Claude Multi Desktop Bar</strong> em <code>/Applications</code>, inicia-o e instala o comando em <code>/usr/local/bin</code>.</td></tr>
+    <tr><td><strong>PyPI</strong></td><td><code>uvx claude-multi-desktop add Work</code> executa sem instalar; <code>pipx install claude-multi-desktop</code> instala o comando, no Windows e Linux também; <code>claude-multi-desktop bar --install</code> adiciona o app da barra de menus</td></tr>
+    <tr><td><strong>Plugin do Claude Code</strong></td><td><code>/plugin marketplace add jackson-cmd/claude-multi-desktop</code>, depois <code>/plugin install account-handoff@multi-desktop</code>. Ele adiciona apenas a habilidade de transferência (<a href="../guides/claude-code-sessions-across-accounts.html">o que ela faz</a>), não o comando.</td></tr>
+  </table>
+
+  <h3 id="if-macos-blocks">Se o macOS bloquear o app ou o instalador</h3>
+  <p>O instalador e o app da barra de menus não são assinados com um Apple Developer ID, então o macOS bloqueia cada um deles na primeira vez. Permita uma vez: no macOS 15 e posteriores, clique em <strong>Done</strong>, depois em <strong>Open Anyway</strong> em Configurações do Sistema → Privacidade e Segurança; no macOS 14 e anteriores, clique com o botão direito no app e escolha <strong>Open</strong>. O Homebrew e o app instalado com <code>bar --install</code> não precisam de etapa adicional.</p>
+  <details>
+    <summary>Passo a passo</summary>
+    <p><strong>macOS 15 (Sequoia) e versões posteriores</strong></p>
+    <ol>
+      <li>Dê um duplo clique no app (ou no <code>.pkg</code>). Quando o macOS bloqueá-lo, clique em <strong>Done</strong>.</li>
+      <li>Abra <strong>Configurações do Sistema → Privacidade e Segurança</strong> e role até a seção <strong>Segurança</strong>. Você verá <em>“‘Claude Multi Desktop’ foi bloqueado para proteger seu Mac.”</em> (para o instalador, o nome do arquivo). Clique em <strong>Abrir Mesmo Assim</strong>.</li>
+      <li>Digite a senha de login do Mac (ou use o Touch ID). Se o macOS perguntar novamente, clique em <strong>Open Anyway</strong> mais uma vez. A partir daí, ele abre normalmente.</li>
+    </ol>
+    <p><strong>macOS 14 (Sonoma) e versões anteriores:</strong> clique com o botão direito (ou Control+clique) no app (ou no <code>.pkg</code>), selecione <strong>Abrir</strong>, depois clique em <strong>Abrir</strong> na janela. Você faz isso apenas uma vez. A imagem de disco (.dmg) segue os mesmos passos de um arquivo de texto ao lado do app.</p>
+  </details>
+  <details>
+    <summary>Desinstalando o .pkg, curl e git clone</summary>
+    <p>Desinstalar o instalador do Mac:</p>
+<pre><code>sudo rm /usr/local/bin/claude-multi-desktop
+sudo rm -rf "/Applications/Claude Multi Desktop Bar.app"
+sudo pkgutil --forget io.github.jackson-cmd.claude-multi-desktop</code></pre>
+    <p>Instale com curl, sem o Homebrew:</p>
+<pre><code>mkdir -p ~/.local/bin
+curl -fsSL https://raw.githubusercontent.com/jackson-cmd/claude-multi-desktop/main/claude-multi-desktop -o ~/.local/bin/claude-multi-desktop
+chmod +x ~/.local/bin/claude-multi-desktop
+echo 'export PATH="$HOME/.local/bin:$PATH"' &gt;&gt; ~/.zshrc   # then open a new terminal</code></pre>
+    <p>Ou clone o repositório e execute o script a partir da pasta:</p>
+<pre><code>git clone https://github.com/jackson-cmd/claude-multi-desktop.git
+cd claude-multi-desktop
+./claude-multi-desktop add Work</code></pre>
+  </details>
+
+  <h2 id="commands">Comandos</h2>
+  <p class="prose">Eles são os mesmos em todos os sistemas, exceto <code>update</code> e <code>bar</code>, que são para macOS. O app da barra de menus os executa para você.</p>
+  <table>
+    <tr><th>Comando</th><th>O que ele faz</th></tr>
+    <tr><td><code>add NAME</code></td><td>Adicione a conta <em>Claude NAME</em>, com seu próprio login</td></tr>
+    <tr><td><code>add NAME --default</code></td><td>Crie um iniciador para a conta que você já usa</td></tr>
+    <tr><td><code>open NAME</code></td><td>Abra a janela dessa conta</td></tr>
+    <tr><td><code>list</code></td><td>Mostrar iniciadores e quais contas estão abertas</td></tr>
+    <tr><td><code>status</code></td><td>Versão do Claude, uma atualização baixada e o estado e o uso registrado de cada conta</td></tr>
+    <tr><td><code>update</code></td><td>Instale a atualização baixada pelo Claude: feche todas as contas, instale-a e reabra-as</td></tr>
+    <tr><td><code>quit --all</code></td><td>Feche o Claude em todas as contas</td></tr>
+    <tr><td><code>peers</code></td><td>Mostre as sessões do Claude Code em execução em cada conta; o nome de uma sessão é o seu endereço</td></tr>
+    <tr><td><code>separate NAME</code></td><td>Dê a essa conta suas próprias sessões e configuração do Claude Code (<code>--empty</code> inicia sem uma cópia da sua)</td></tr>
+    <tr><td><code>share NAME</code></td><td>Deixe-a usar o <code>~/.claude</code> compartilhado novamente</td></tr>
+    <tr><td><code>remove NAME</code></td><td>Exclua um iniciador e mantenha o entrar e as conversas da conta</td></tr>
+    <tr><td><code>bar</code></td><td>Abra o app da barra de menus (<code>--install</code> faz o download para <code>~/Applications</code>)</td></tr>
+  </table>
+  <details>
+    <summary>Todos os outros comandos e opções</summary>
+    <table>
+      <tr><th>Comando</th><th>O que ele faz</th></tr>
+      <tr><td><code>add NAME --color HEX</code></td><td>Escolha a cor do ícone, por exemplo <code>--color 7A5AE0</code></td></tr>
+      <tr><td><code>add NAME --icon claude</code></td><td>Use seu próprio ícone do Claude com um distintivo de letra colorida (macOS e Linux)</td></tr>
+      <tr><td><code>add NAME --icon /path/to/picture</code></td><td>Use uma imagem como o ícone</td></tr>
+      <tr><td><code>icon NAME --icon … --color HEX</code></td><td>Alterar o ícone ou a cor de um iniciador existente</td></tr>
+      <tr><td><code>rename NAME NEW</code></td><td>Renomear um iniciador e manter sua entrada e conversas (a pasta da conta mantém seu nome)</td></tr>
+      <tr><td><code>list --names</code></td><td>Exibir apenas os nomes dos iniciadores, um por linha</td></tr>
+      <tr><td><code>quit NAME</code></td><td>Feche o Claude nessa conta</td></tr>
+      <tr><td><code>doctor [--fix]</code></td><td>Verifique cada iniciador; <code>--fix</code> repara iniciadores após o Claude.app ter sido movido</td></tr>
+      <tr><td><code>remove NAME --delete-data</code></td><td>Também exclua a pasta dessa conta (nunca a sua primeira conta)</td></tr>
+    </table>
+  </details>
+
+  <h2 id="faq">Perguntas</h2>
+  <details class="faq">
+    <summary>Como uso duas contas do Claude ao mesmo tempo?</summary>
+    <p>Execute <code>claude-multi-desktop add Work</code>, abra o <em>Claude Work</em> e entre com o endereço de e-mail da segunda conta. Abra o link enviado por e-mail no seu celular e digite o código exibido na janela do Claude Work. Sua primeira conta continua funcionando na própria janela. Passo a passo: <a href="../guides/two-claude-accounts-on-mac.html">no Mac</a>, <a href="../guides/two-claude-accounts-on-windows.html">no Windows</a>, <a href="../guides/two-claude-accounts-on-linux.html">no Linux</a>.</p>
+  </details>
+  <details class="faq">
+    <summary>Como executar duas contas do Claude Desktop no Windows?</summary>
+    <p>Execute os <a href="#windows">comandos de instalação</a> no PowerShell, abra um novo terminal e execute <code>claude-multi-desktop add Work</code>. O Claude Work ficará no menu Iniciar e abrirá em sua própria janela com sua própria autenticação. Funciona no Windows 10 e 11. O app da barra de menus, o uso ao vivo e as atualizações com um clique são apenas para macOS. <a href="../guides/two-claude-accounts-on-windows.html">Passo a passo</a>.</p>
+  </details>
+  <details class="faq">
+    <summary>Como executar duas contas do Claude Desktop no Linux?</summary>
+    <p>Execute as <a href="#linux">linhas de instalação</a> em um terminal e, em seguida, <code>claude-multi-desktop add Work</code>. O Claude Work estará no menu de aplicativos e abrirá em sua própria janela com sua própria entrada. Foi testado no Ubuntu 22.04 e 24.04 com o Claude Desktop do pacote da Anthropic. O app da barra de menus, o uso ao vivo e as atualizações com um clique são apenas para macOS. <a href="../guides/two-claude-accounts-on-linux.html">Passo a passo</a>.</p>
+  </details>
+  <details class="faq">
+    <summary>Por que abrir o Claude uma segunda vez apenas traz a mesma janela de volta?</summary>
+    <p>Claude Desktop permite apenas uma instância em execução por pasta de dados. Um iniciador inicia o Claude com uma pasta de dados diferente, então uma segunda janela independente é aberta.</p>
+  </details>
+  <details class="faq">
+    <summary>As minhas habilidades, CLAUDE.md e servidores MCP do Claude Code funcionam em todas as contas?</summary>
+    <p>Sim, por padrão: todas as contas leem o mesmo <code>~/.claude</code>. Uma conta que você mantém separada tem a dela.</p>
+  </details>
+  <details class="faq">
+    <summary>Posso manter as sessões e a memória do Claude Code de duas contas separadas?</summary>
+    <p>Sim. Em Configurações → Accounts, marque <strong>Keep sessions and setup separate from my other accounts</strong>, ou execute <code>claude-multi-desktop separate Work</code>. A conta passará a ter suas próprias sessões, memória, habilidades, <code>CLAUDE.md</code>, configurações e servidores MCP. Desmarque a opção ou execute <code>share Work</code> para compartilhar novamente. <a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate">Detalhes</a></p>
+  </details>
+  <details class="faq">
+    <summary>As sessões do Claude Code em contas diferentes podem se comunicar?</summary>
+    <p>Sim. O nome de uma sessão é o endereço dela: copie o nome de uma sessão em uma conta e peça para uma sessão em outra conta enviar uma mensagem ou assumir o trabalho dela. As respostas voltam automaticamente. <a href="../guides/claude-code-sessions-across-accounts.html">Leia o guia</a>.</p>
+  </details>
+  <details class="faq">
+    <summary>Preciso do Terminal?</summary>
+    <p>No Mac, não. O <a href="#menu-bar">app da barra de menus</a>, no <a href="#install">instalador e na imagem de disco</a>, adiciona uma conta e abre a janela dela; a janela de Configurações renomeia uma conta, altera seu ícone e cor ou a remove. A linha de comando faz o mesmo e também permite criar scripts. No Windows e no Linux, você adiciona uma conta com um comando e depois a abre pelo menu.</p>
+  </details>
+  <details class="faq">
+    <summary>Por que uma janela aberta mostra o ícone normal do Claude?</summary>
+    <p>O ícone personalizado pertence ao iniciador. Depois que uma janela é aberta, seu ícone e nome no Dock ou na barra de tarefas vêm do Claude, e esta ferramenta nunca modifica o Claude.</p>
+  </details>
+  <details class="faq">
+    <summary>Isso modifica, copia ou reassina o Claude?</summary>
+    <p>Não. Os iniciadores apenas abrem o Claude que você já tem, com uma flag pública do Electron.</p>
+  </details>
+
+  <h2 id="who-it-is-for">Para quem é</h2>
+  <div class="prose">
+  <p>claude-multi-desktop foi criado para uma pessoa que tem duas contas Claude próprias, uma pessoal e uma de trabalho, que não podem ser abertas na mesma janela. Isso acontece em dois casos:</p>
+  <ul>
+    <li><strong>Suas contas pessoal e de trabalho usam endereços de e-mail diferentes.</strong> Cada e-mail é uma entrada separada, e o Claude Desktop mantém apenas uma entrada por vez, então, sem esta ferramenta, você precisa sair de uma conta para usar a outra.</li>
+    <li><strong>Sua conta de trabalho veio antes da pessoal.</strong> Por exemplo, seu empregador configurou uma licença com seu e-mail de trabalho antes de você ter uma conta pessoal, e a conta pessoal que você adicionou depois é um entrar separado.</li>
+  </ul>
+  <p>Em ambos os casos, a ferramenta fornece uma janela separada para cada conta, então ambas permanecem conectadas, enquanto o Claude Code mantém uma única configuração para você como um único usuário.</p>
+  <p><strong>Outros usos.</strong> Os iniciadores funcionam para qualquer pasta de conta, então a ferramenta pode, tecnicamente, executar outros tipos de perfis também. Não foi para isso que ela foi criada. Se você usá-la fora dos dois casos acima, fará por sua conta e risco, e os autores não se responsabilizam pelas consequências.</p>
+  <p><strong>Limites de uso.</strong> Executar várias contas para burlar, compartilhar ou estender limites de uso não é suportado. Problemas e pull requests que pedirem ajuda com isso serão fechados.</p>
+  </div>
+
+  <h2 id="disclaimer">Aviso legal</h2>
+  <div class="prose">
+  <p>claude-multi-desktop é um projeto open-source independente. Não é afiliado, endossado ou apoiado pela Anthropic. “Claude” e “Claude Desktop” são marcas registradas da Anthropic.</p>
+  <p><strong>Uso pretendido.</strong> A ferramenta foi criada para uma pessoa que mantém uma conta pessoal e uma conta de trabalho do Claude abertas lado a lado, como descrito em <a href="#who-it-is-for">Para quem é</a>. Qualquer outro uso, como executar outros tipos de perfis, está fora do uso pretendido e é por sua conta e risco.</p>
+  <p><strong>Uso aceitável.</strong> Use esta ferramenta apenas para fins legítimos e apenas com contas Claude que você tem direito de usar. Não a utilize:</p>
+  <ul>
+    <li>para burlar cotas de uso, ou seja, para contornar, explorar, agrupar ou esticar limites de uso, limites de taxa ou restrições de plano, por exemplo, trocando para outra conta para continuar trabalhando após uma ter atingido seu limite. Este projeto não apoia esse tipo de uso;</li>
+    <li>para compartilhar contas ou acessos de entrada com outras pessoas, ou para usar contas que não são suas;</li>
+    <li>para qualquer coisa que os Termos de Uso para Consumidores, Termos Comerciais ou Política de Uso da Anthropic, ou as regras da sua empresa, não permitam.</li>
+  </ul>
+  <p>Você é responsável por como usa suas contas. A Anthropic pode restringir ou fechar contas que violarem seus termos, e os autores deste projeto não se responsabilizam por isso nem por qualquer outra consequência do uso. O software é fornecido "no estado em que se encontra", sem garantia de qualquer tipo.</p>
+  </div>
+</div>
+</main>
+<!-- site-footer -->
+<footer class="site">
+  <div class="cols">
+    <div>
+      <p><strong>claude-multi-desktop</strong></p>
+      <p>Várias contas do Claude Desktop lado a lado no macOS, Windows e Linux. Gratuito e de código aberto sob a licença MIT.</p>
+    </div>
+    <div>
+      <p><strong>Saiba mais</strong></p>
+      <p><a href="../manual.html">Manual</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md">Guia completo</a><br><a href="../guides/two-claude-accounts-on-mac.html">Duas contas em um Mac</a><br><a href="../guides/two-claude-accounts-on-windows.html">Duas contas no Windows</a><br><a href="../guides/two-claude-accounts-on-linux.html">Duas contas no Linux</a><br><a href="../guides/claude-code-sessions-across-accounts.html">Sessões entre contas</a></p>
+    </div>
+    <div>
+      <p><strong>Projeto</strong></p>
+      <p><a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest">Último lançamento</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/CHANGELOG.md">Registro de alterações</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop/issues">Reportar um problema</a><br><a href="https://github.com/jackson-cmd/claude-multi-desktop">Código-fonte</a></p>
+    </div>
+  </div>
+  <p class="fine">Um projeto independente, sem afiliação ou endosso da Anthropic. “Claude” é uma marca registrada da Anthropic. Criado para uma pessoa com uma conta pessoal e uma conta de trabalho, para uso legítimo apenas: não para contornar limites de uso ou compartilhar contas (<a href="./#disclaimer">aviso legal</a>).</p>
+</footer>
+<!-- /site-footer -->
+</body>
+</html>

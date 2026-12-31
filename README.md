@@ -1,5 +1,9 @@
 # claude-multi-desktop
 
+<!-- languages -->
+**English** | [简体中文](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/readme/README.zh-CN.md) | [繁體中文](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/readme/README.zh-TW.md) | [日本語](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/readme/README.ja.md) | [한국어](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/readme/README.ko.md) | [Español](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/readme/README.es.md) | [Français](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/readme/README.fr.md) | [Deutsch](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/readme/README.de.md) | [Português](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/readme/README.pt-BR.md)
+<!-- /languages -->
+
 **Run several Claude Desktop accounts at the same time, on macOS, Windows and Linux.** Each window keeps its own sign-in. For Claude Code you choose per account. Shared accounts use one setup, and their sessions can message each other. A separate account has its own sessions, memory, skills and `CLAUDE.md`. On a Mac, a free menu bar item also shows every account's usage live and updates Claude for all of them in one click.
 
 <p>
@@ -62,7 +66,7 @@ You now have **Claude Work** and **Claude Main** with your other apps: in Spotli
 
 New to it? On a Mac, the [manual](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/manual.md) goes from the install to your second account and everyday use, step by step, with pictures. What is different on the other systems is in [Windows and Linux](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#windows-and-linux).
 
-Rather click than type? On a Mac, `claude-multi-desktop bar --install` adds the [menu bar app](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar), whose Settings window adds, renames, restyles and removes accounts. No Homebrew? [Download the disk image](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg) and drag the app to Applications, or see [Install](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install) for a Mac installer that also adds the command, PyPI and a Claude Code plugin.
+Rather click than type? On a Mac, `claude-multi-desktop bar --install` adds the [menu bar app](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#menu-bar), whose Settings window adds, renames, restyles and removes accounts. No Homebrew? [Download the disk image](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg) and drag the app to Applications, or see [Install](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#install) for the other ways: a Mac installer (it also adds the command), PyPI and a Claude Code plugin.
 
 ## Why it is different
 
