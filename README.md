@@ -10,7 +10,9 @@ One script for each system, with nothing else to install. It never modifies Clau
 
 [![tests](https://github.com/jackson-cmd/claude-multi-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/jackson-cmd/claude-multi-desktop/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/LICENSE)
-![macOS, Windows, Linux](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey.svg)
+[![macOS: tested on a Mac](https://img.shields.io/badge/macOS-tested%20on%20a%20Mac-2ea44f.svg)](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#what-has-been-tested)
+[![Linux: tested on Ubuntu](https://img.shields.io/badge/Linux-tested%20on%20Ubuntu-2ea44f.svg)](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#what-has-been-tested)
+[![Windows: tested in a Windows 11 VM](https://img.shields.io/badge/Windows-tested%20in%20a%20Windows%2011%20VM-2ea44f.svg)](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#what-has-been-tested)
 
 <p align="center"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/demo.gif" alt="A 75-second demo: claude-multi-desktop add Work makes a launcher; the Work and Personal accounts open in two windows, each with its own sign-in, sharing one ~/.claude; the name of a Claude Code session in the Work account is copied from the menu bar and pasted into a session in the Personal account, which asks it where it stopped and takes over its work; a checkbox in Settings then keeps the Work account separate, and the one shared folder becomes two, ~/.claude-work for Work and ~/.claude for the others; the menu bar item shows each account's usage and offers a one-click Claude update; a hard usage limit is set for the Work account in Settings, and when it is reached a window says so and its Claude Code sessions pause, until they are resumed from the menu, opened with a keyboard shortcut. The accounts and figures are examples." width="860"></p>
 
