@@ -38,6 +38,14 @@ It is one bash script you can read in five minutes. Each launcher opens the Clau
 - **Updates itself.** Once a day it asks GitHub whether there is a newer version, shows what is new and installs it when you click **Install Update**: **Skip This Version** and **Remind Me Later** are there too, and Settings → General can turn the check off or let updates install by themselves ([details](#updating-claude-multi-desktop)).
 - **Stays in view.** The item starts at the right end of the menu bar, next to the clock. When the menu bar is full, macOS hides the items furthest left first, so other items go before this one. ⌘-drag it elsewhere and it stays there.
 
+### Languages
+
+The app, its Settings window and its notifications follow your Mac's language: English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch and Português (Brasil). Any other language shows English. The Mac installer's pages and the note in the disk image come in the same languages.
+
+To give this app another language than your Mac's, open System Settings → General → Language & Region → Applications, add Claude Multi Desktop Bar and pick the language. Account names, the launchers' names (such as Claude Work) and the `claude-multi-desktop` command are the same in every language. Claude's own windows and menus follow the language Claude is set to, which this app does not change. The command's messages in Terminal are in English.
+
+The translations are made by machine and checked by rule for commands, links and numbers. If a sentence reads wrong in your language, [docs/i18n](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/i18n/README.md) says how to correct it.
+
 ### Settings window
 
 **Settings…** in the menu (⌘,) opens a window with three panes.

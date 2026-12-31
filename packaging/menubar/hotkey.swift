@@ -45,7 +45,7 @@ struct Shortcut: Equatable {
 
     static func keyName(_ e: NSEvent) -> String {
         let named: [Int: String] = [
-            kVK_Space: "Space", kVK_Return: "↩", kVK_Tab: "⇥", kVK_Delete: "⌫", kVK_ForwardDelete: "⌦",
+            kVK_Space: L("Space"), kVK_Return: "↩", kVK_Tab: "⇥", kVK_Delete: "⌫", kVK_ForwardDelete: "⌦",
             kVK_LeftArrow: "←", kVK_RightArrow: "→", kVK_UpArrow: "↑", kVK_DownArrow: "↓",
             kVK_Home: "↖", kVK_End: "↘", kVK_PageUp: "⇞", kVK_PageDown: "⇟",
             kVK_F1: "F1", kVK_F2: "F2", kVK_F3: "F3", kVK_F4: "F4", kVK_F5: "F5", kVK_F6: "F6", kVK_F7: "F7",
@@ -97,7 +97,7 @@ final class ShortcutRecorder: NSButton {
     @objc func toggle() { monitor == nil ? start() : stop() }
 
     func start() {
-        title = "Type a shortcut…"
+        title = L("Type a shortcut…")
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
             guard let self = self else { return e }
             let mods = e.modifierFlags.intersection([.command, .option, .control, .shift])
@@ -122,7 +122,7 @@ final class ShortcutRecorder: NSButton {
         showTitle()
     }
 
-    func showTitle() { title = shortcut?.display ?? "Record Shortcut" }
+    func showTitle() { title = shortcut?.display ?? L("Record Shortcut") }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()

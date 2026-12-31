@@ -26,6 +26,10 @@ pkgbuild --quiet --root "$W/root" --component-plist "$W/components.plist" --iden
   --scripts packaging/pkg/scripts --install-location / "$W/component.pkg"
 mkdir -p "$W/res"
 cp packaging/pkg/welcome.html packaging/pkg/conclusion.html "$W/res/"
+# The same two pages in other languages (the installer picks by the languages in System Settings), and the note for
+# the disk image in every language.
+python3 packaging/menubar/strings.py docs "$W/docs"
+cp -R "$W"/docs/*.lproj "$W/res/"
 cp LICENSE "$W/res/LICENSE.txt"
 cat > "$W/distribution.xml" <<XML
 <?xml version="1.0" encoding="utf-8"?>
@@ -48,7 +52,8 @@ productbuild --quiet --distribution "$W/distribution.xml" --resources "$W/res" -
 
 # 3. The disk image: drag the app to Applications, then open it
 ln -s /Applications "$W/stage/Applications"
-cp "packaging/dmg/If macOS blocks the app.txt" "$W/stage/"
+cp "$W/docs/If macOS blocks the app.txt" "$W/stage/"
+xattr -w com.apple.TextEncoding "utf-8;134217984" "$W/stage/If macOS blocks the app.txt"   # so TextEdit reads it as UTF-8
 hdiutil create -quiet -volname "claude-multi-desktop $VERSION" -srcfolder "$W/stage" -fs HFS+ -format UDZO -ov \
   "$OUT/claude-multi-desktop-$VERSION.dmg"
 

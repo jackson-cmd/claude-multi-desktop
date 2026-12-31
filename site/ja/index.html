@@ -38,7 +38,7 @@
   "operatingSystem": "macOS 12+, Windows 10, Windows 11, Linux",
   "url": "https://jackson-cmd.github.io/claude-multi-desktop/",
   "downloadUrl": "https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg",
-  "softwareVersion": "0.2.0",
+  "softwareVersion": "0.3.0",
   "license": "https://opensource.org/licenses/MIT",
   "isAccessibleForFree": true,
   "offers": {
@@ -103,7 +103,7 @@
       "name": "2つのアカウントのClaude Codeのセッションとメモリを個別に保つことはできますか？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "はい。Settings、Accounts で Keep sessions and setup separate from my other accounts にチェックを入れるか、claude-multi-desktop separate Work を実行します。そうすると、そのアカウントは独自のセッション、メモリ、スキル、CLAUDE.md、設定、MCP サーバーを持つようになります。チェックを外すか、share Work を実行すると、再び共有されます。"
+        "text": "はい。設定のアカウントで「セッションと設定を他のアカウントと個別にする」にチェックを入れるか、claude-multi-desktop separate Work を実行します。これにより、そのアカウントは独自のセッション、メモリ、スキル、CLAUDE.md、設定、MCP サーバーを持つようになります。チェックを外すか、share Work を実行すると、再び共有されます。"
       }
     },
     {
@@ -219,7 +219,7 @@
       <p><strong>個別</strong>にすると、アカウントごとに独自のセッション、メモリ、スキル、<code>CLAUDE.md</code>、設定、MCP サーバーを持つため、そのアカウント内の作業は他のアカウントと分離されます。初期状態は現在の設定をコピーするか空の状態から始まり、以前のセッションも引き継がれます。また、いつでも元に戻すことができます。</p>
       <p><a href="../manual.html#keep-an-account-separate">個別設定に切り替える方法</a></p>
     </div>
-    <img src="../assets/manual/keep-separate.png" width="688" height="242" loading="lazy" alt="Settings ウィンドウ、Accounts 画面: チェックボックス Keep sessions and setup separate from my other accounts (他のアカウントとセッションと Claude Code の設定を個別に保持する)、Work アカウントでチェックが入っている">
+    <img src="../assets/manual/keep-separate.png" width="688" height="242" loading="lazy" alt="設定ウィンドウのアカウントペイン: チェックボックス「セッションと設定を他のアカウントと個別にする」が Work アカウントでオンになっている">
   </div>
   <div class="feature flip">
     <div class="text">
@@ -234,7 +234,7 @@
       <h3 id="limits">Macの場合: 自分で設定した使用制限</h3>
       <p>各アカウントで、使用制限の割合を選択して警告を表示させたり、ハードリミットに達すると Claude Code のセッションを一時停止しておくことができます（再開するまで停止したまま）。いずれも初期状態ではオフになっており、有効にするまで動作しません。</p>
     </div>
-    <img src="../assets/manual/usage-limits.png" width="688" height="242" loading="lazy" alt="Settings、アカウントペイン: Work アカウントの使用状況が 80% で警告、95% で使用制限が適用される">
+    <img src="../assets/manual/usage-limits.png" width="688" height="242" loading="lazy" alt="設定、アカウント画面: Work アカウントの使用状況が 80% で警告、95% で使用制限が適用される">
   </div>
 
   <h3>Mac用アプリには以下のような機能もあります。</h3>
@@ -386,7 +386,7 @@ cd claude-multi-desktop
   </details>
   <details class="faq">
     <summary>2つのアカウントのClaude Codeのセッションとメモリを個別に保つことはできますか？</summary>
-    <p>Yes. 設定 → アカウントで <strong>Keep sessions and setup separate from my other accounts</strong> にチェックを入れるか、<code>claude-multi-desktop separate Work</code> を実行します。すると、そのアカウントは独自のセッション、メモリ、スキル、<code>CLAUDE.md</code>、設定、MCP サーバーを持つようになります。チェックを外すか、<code>share Work</code> を実行すると、再び共有されます。<a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate">詳細</a></p>
+    <p>はい。設定 (Settings) → アカウント (Accounts) で、<strong>セッションと設定を他のアカウントと個別にする</strong>にチェックを入れるか、<code>claude-multi-desktop separate Work</code>を実行してください。これにより、そのアカウントは独自のセッション、メモリ、スキル、<code>CLAUDE.md</code>、設定、および MCP サーバーを持つようになります。再び共有にするには、チェックを外すか、<code>share Work</code>を実行してください。<a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate">詳細</a></p>
   </details>
   <details class="faq">
     <summary>異なるアカウント間の Claude Code セッションは互いにやり取りできますか？</summary>

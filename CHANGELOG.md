@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 (2026-12-31)
+
+- **The Mac app in nine languages.** Claude Multi Desktop Bar, its Settings window and its notifications follow your Mac's language: English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch and Português (Brasil). So do the pages of the Mac installer and the note in the disk image. Account names, the launchers' names ("Claude Work") and the `claude-multi-desktop` command stay as they are. To give this app another language than your Mac's, add it under System Settings → General → Language & Region → Applications.
+- **The README and the website's home page in the same languages.** The website opens in your browser's language, and a row at the top switches. The README has a row of languages under its title.
+- **Check for Claude Updates works when Claude is not in English.** Claude's menus follow the language Claude runs in, and the app looked for Claude's Check for Updates item under its English name only, so on a Mac set to another language it reported that it could not reach Claude's menu. It now reads the item's name from the installed Claude, for every language Claude comes in.
+- **Machine translation, checked by rule.** The translations are made by machine from the English text. A script refuses any that lost a link, a command, a number or a placeholder, so those are the same in every language; the wording itself was read by a person only for 简体中文. Corrections are welcome: [docs/i18n](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/i18n/README.md) says how.
+
 ## 0.2.0 (2026-12-28)
 
 - **Windows and Linux.** `add`, `open`, `quit`, `separate`, `share`, `list`, `status`, `peers`, `doctor`, `icon`, `rename` and `remove` now work on Windows 10 and 11 and on Linux. Each account gets its own entry in the Start menu or the applications menu, with its own icon. Windows has its own PowerShell script, `claude-multi-desktop.ps1`; Linux uses the same bash script as macOS. The menu bar app, live usage, usage limits and `update` stay macOS only. [What is different](https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#windows-and-linux)

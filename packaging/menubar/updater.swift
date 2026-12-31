@@ -142,7 +142,7 @@ final class Updater: NSObject, URLSessionDownloadDelegate {
         cleanUp()
         if let from = prefs.string(forKey: "updatedFrom") {
             prefs.removeObject(forKey: "updatedFrom")
-            if from != current { bar.showFlash("Updated to \(current)", seconds: 8) }
+            if from != current { bar.showFlash(L("Updated to \(current)"), seconds: 8) }
         }
         timer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in self?.checkIfDue() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in self?.checkIfDue() }
@@ -167,7 +167,7 @@ final class Updater: NSObject, URLSessionDownloadDelegate {
             switch result {
             case .failure(let e):
                 self.lastError = e.localizedDescription
-                if userInitiated { self.bar.alert("Could not check for updates", e.localizedDescription) }
+                if userInitiated { self.bar.alert(L("Could not check for updates"), e.localizedDescription) }
             case .success(let r):
                 self.lastError = nil
                 if let r = r, versionIsNewer(r.version, than: self.current) {
@@ -181,8 +181,8 @@ final class Updater: NSObject, URLSessionDownloadDelegate {
                 } else {
                     self.available = nil
                     if userInitiated {
-                        self.bar.alert("Claude Multi Desktop Bar is up to date",
-                                       "Version \(self.current) is the newest version.")
+                        self.bar.alert(L("Claude Multi Desktop Bar is up to date"),
+                                       L("Version \(self.current) is the newest version."))
                     }
                 }
             }
@@ -192,7 +192,7 @@ final class Updater: NSObject, URLSessionDownloadDelegate {
     }
 
     func fetch(_ done: @escaping (Result<Release?, Error>) -> Void) {
-        guard let url = URL(string: Updater.feed) else { return done(.failure(UpdateError("Bad address"))) }
+        guard let url = URL(string: Updater.feed) else { return done(.failure(UpdateError(L("Bad address")))) }
         var req = URLRequest(url: url, timeoutInterval: 30)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         req.setValue("Claude-Multi-Desktop-Bar/\(current)", forHTTPHeaderField: "User-Agent")
@@ -201,7 +201,7 @@ final class Updater: NSObject, URLSessionDownloadDelegate {
             if let err = err {
                 result = .failure(err)
             } else if let h = resp as? HTTPURLResponse, h.statusCode != 200 {
-                result = .failure(UpdateError("GitHub answered with status \(h.statusCode). Try again later."))
+                result = .failure(UpdateError(L("GitHub answered with status \(h.statusCode). Try again later.")))
             } else {
                 result = .success(data.flatMap(parseRelease))
             }
@@ -232,7 +232,7 @@ final class Updater: NSObject, URLSessionDownloadDelegate {
     /// Download the release's disk image, check it, and copy its app next to this one, ready to replace it.
     func prepare(_ r: Release, progress: @escaping (Double) -> Void, done: @escaping (Result<URL, Error>) -> Void) {
         guard !working else { return }
-        guard let dmg = r.dmg else { return done(.failure(UpdateError("This release has no disk image."))) }
+        guard let dmg = r.dmg else { return done(.failure(UpdateError(L("This release has no disk image.")))) }
         working = true
         download(dmg, progress: progress) { [weak self] result in
             guard let self = self else { return }
@@ -261,7 +261,7 @@ final class Updater: NSObject, URLSessionDownloadDelegate {
         prepare(r, progress: { _ in }) { [weak self] result in
             guard let self = self else { return }
             switch result {
-            case .success: self.bar.showFlash("Update \(r.version) is ready", seconds: 6)
+            case .success: self.bar.showFlash(L("Update \(r.version) is ready"), seconds: 6)
             case .failure(let e): self.lastError = e.localizedDescription; self.showWindow()
             }
         }
@@ -297,11 +297,11 @@ final class Updater: NSObject, URLSessionDownloadDelegate {
         // The file is gone once this returns: keep it.
         let keep = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".dmg")
         if let h = downloadTask.response as? HTTPURLResponse, h.statusCode != 200 {
-            onDownloaded?(.failure(UpdateError("The download failed (status \(h.statusCode)).")))
+            onDownloaded?(.failure(UpdateError(L("The download failed (status \(h.statusCode))."))))
         } else if (try? FileManager.default.moveItem(at: location, to: keep)) != nil {
             onDownloaded?(.success(keep))
         } else {
-            onDownloaded?(.failure(UpdateError("Could not keep the download.")))
+            onDownloaded?(.failure(UpdateError(L("Could not keep the download."))))
         }
         onDownloaded = nil
     }
@@ -335,15 +335,15 @@ final class Updater: NSObject, URLSessionDownloadDelegate {
     /// Check the disk image and copy its app to the staging folder. Runs off the main thread.
     func stage(_ dmg: URL, _ r: Release) throws -> URL {
         guard let want = r.digest else {
-            throw UpdateError("GitHub lists no checksum for this release, so it cannot be checked.")
+            throw UpdateError(L("GitHub lists no checksum for this release, so it cannot be checked."))
         }
         let data = try Data(contentsOf: dmg, options: .mappedIfSafe)
-        if r.dmgSize > 0 && data.count != r.dmgSize { throw UpdateError("The download is incomplete.") }
+        if r.dmgSize > 0 && data.count != r.dmgSize { throw UpdateError(L("The download is incomplete.")) }
         let got = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-        guard got == want else { throw UpdateError("The download does not match the checksum GitHub lists for it.") }
+        guard got == want else { throw UpdateError(L("The download does not match the checksum GitHub lists for it.")) }
         guard canReplaceItself else {
-            throw UpdateError("This copy of the app cannot be replaced without an administrator password (it was " +
-                              "installed by the Mac installer).")
+            throw UpdateError(L("This copy of the app cannot be replaced without an administrator password (it was ",
+                              "installed by the Mac installer)."))
         }
 
         let mounts = FileManager.default.temporaryDirectory.appendingPathComponent("claude-multi-desktop-mount")
@@ -354,28 +354,28 @@ final class Updater: NSObject, URLSessionDownloadDelegate {
               let plist = try? PropertyListSerialization.propertyList(from: Data(attach.output.utf8), format: nil)
                 as? [String: Any],
               let mount = (plist["system-entities"] as? [[String: Any]])?.compactMap({ $0["mount-point"] as? String }).first
-        else { throw UpdateError("Could not open the disk image.") }
+        else { throw UpdateError(L("Could not open the disk image.")) }
         defer { _ = run("/usr/bin/hdiutil", ["detach", "-force", mount]) }
 
         let app = URL(fileURLWithPath: mount).appendingPathComponent(Updater.appName + ".app")
         guard let info = NSDictionary(contentsOf: app.appendingPathComponent("Contents/Info.plist")) else {
-            throw UpdateError("The disk image has no \(Updater.appName).")
+            throw UpdateError(L("The disk image has no \(Updater.appName)."))
         }
         guard info["CFBundleIdentifier"] as? String == Bundle.main.bundleIdentifier else {
-            throw UpdateError("The app in the disk image is not \(Updater.appName).")
+            throw UpdateError(L("The app in the disk image is not \(Updater.appName)."))
         }
         guard info["CFBundleShortVersionString"] as? String == r.version else {
-            throw UpdateError("The app in the disk image is not version \(r.version).")
+            throw UpdateError(L("The app in the disk image is not version \(r.version)."))
         }
         guard run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app.path]).status == 0 else {
-            throw UpdateError("The app in the disk image has a broken signature.")
+            throw UpdateError(L("The app in the disk image has a broken signature."))
         }
         let folder = stagingFolder
         try? FileManager.default.removeItem(at: folder)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let dest = folder.appendingPathComponent(Updater.appName + ".app")
         guard run("/usr/bin/ditto", [app.path, dest.path]).status == 0 else {
-            throw UpdateError("Could not copy the new version next to this one.")
+            throw UpdateError(L("Could not copy the new version next to this one."))
         }
         return dest
     }
@@ -427,7 +427,7 @@ final class Updater: NSObject, URLSessionDownloadDelegate {
 final class UpdateWindow: NSWindowController {
     unowned let updater: Updater
     let release: Release
-    let auto = checkbox("Automatically download and install updates in the future")
+    let auto = checkbox(L("Automatically download and install updates in the future"))
     let status = label("", secondary: true)
     let progress = NSProgressIndicator()
     var skip: NSButton!
@@ -439,7 +439,7 @@ final class UpdateWindow: NSWindowController {
         self.release = release
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 580, height: 440),
                          styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-        w.title = "Software Update"
+        w.title = L("Software Update")
         w.minSize = NSSize(width: 480, height: 360)
         super.init(window: w)
         build()
@@ -452,15 +452,15 @@ final class UpdateWindow: NSWindowController {
         let icon = NSImageView(image: NSApp.applicationIconImage ?? NSImage())
         icon.widthAnchor.constraint(equalToConstant: 64).isActive = true
         icon.heightAnchor.constraint(equalToConstant: 64).isActive = true
-        let title = label("A new version of Claude Multi Desktop Bar is available!", size: 15, weight: .semibold)
-        let sub = label("Version \(release.version) is available; you have \(updater.current). Would you like to " +
-                        "install it now?", wraps: true)
-        let notesTitle = label("Release Notes:", weight: .semibold)
+        let title = label(L("A new version of Claude Multi Desktop Bar is available!"), size: 15, weight: .semibold)
+        let sub = label(L("Version \(release.version) is available; you have \(updater.current). Would you like to ",
+                        "install it now?"), wraps: true)
+        let notesTitle = label(L("Release Notes:"), weight: .semibold)
         let text = NSTextView()
         text.isEditable = false
         text.textContainerInset = NSSize(width: 8, height: 8)
         text.textStorage?.setAttributedString(renderNotes(release.notes.isEmpty ?
-            "No release notes." : release.notes))
+            L("No release notes.") : release.notes))
         text.autoresizingMask = [.width]
         let scroll = NSScrollView()
         scroll.documentView = text
@@ -479,9 +479,9 @@ final class UpdateWindow: NSWindowController {
         progress.maxValue = 1
         progress.isHidden = true
         status.lineBreakMode = .byTruncatingTail
-        skip = button("Skip This Version", self, #selector(skipIt))
-        later = button("Remind Me Later", self, #selector(remindLater))
-        install = button("Install Update", self, #selector(installIt))
+        skip = button(L("Skip This Version"), self, #selector(skipIt))
+        later = button(L("Remind Me Later"), self, #selector(remindLater))
+        install = button(L("Install Update"), self, #selector(installIt))
         install.keyEquivalent = "\r"
         let gap = NSView()
         gap.setContentHuggingPriority(.defaultLow, for: .horizontal)
@@ -527,8 +527,8 @@ final class UpdateWindow: NSWindowController {
 
     func readyToInstall() {
         progress.isHidden = true
-        status.stringValue = "Ready to install."
-        install.title = "Install and Relaunch"
+        status.stringValue = L("Ready to install.")
+        install.title = L("Install and Relaunch")
         install.isEnabled = true
     }
 
@@ -541,22 +541,22 @@ final class UpdateWindow: NSWindowController {
         skip.isEnabled = false
         progress.isHidden = false
         progress.doubleValue = 0
-        status.stringValue = "Downloading…"
+        status.stringValue = L("Downloading…")
         let total = release.dmgSize
         updater.prepare(release, progress: { [weak self] f in
             guard let self = self else { return }
             self.progress.doubleValue = f
             if total > 0 {
                 let fmt = ByteCountFormatter()
-                self.status.stringValue = "Downloading… \(fmt.string(fromByteCount: Int64(Double(total) * f))) of " +
-                    fmt.string(fromByteCount: Int64(total))
+                let got = fmt.string(fromByteCount: Int64(Double(total) * f))
+                self.status.stringValue = L("Downloading… \(got) of \(fmt.string(fromByteCount: Int64(total)))")
             }
-            if f >= 1 { self.status.stringValue = "Checking the download…" }
+            if f >= 1 { self.status.stringValue = L("Checking the download…") }
         }) { [weak self] result in
             guard let self = self else { return }
             switch result {
             case .success:
-                self.status.stringValue = "Installing…"
+                self.status.stringValue = L("Installing…")
                 do { try self.updater.install(relaunch: true) } catch { self.failed(error) }
             case .failure(let e):
                 self.failed(e)
@@ -569,14 +569,14 @@ final class UpdateWindow: NSWindowController {
         status.stringValue = ""
         skip.isEnabled = true
         install.isEnabled = true
-        install.title = "Try Again"
+        install.title = L("Try Again")
         let a = NSAlert()
-        a.messageText = "The update was not installed"
+        a.messageText = L("The update was not installed")
         a.informativeText = e.localizedDescription + (release.pkg == nil ? "" :
-            "\n\nYou can install it with the Mac installer instead, which asks for your password.")
-        if release.pkg != nil { a.addButton(withTitle: "Download the Installer") }
-        a.addButton(withTitle: "Open the Release Page")
-        a.addButton(withTitle: "Cancel")
+            L("\n\nYou can install it with the Mac installer instead, which asks for your password."))
+        if release.pkg != nil { a.addButton(withTitle: L("Download the Installer")) }
+        a.addButton(withTitle: L("Open the Release Page"))
+        a.addButton(withTitle: L("Cancel"))
         guard let w = window else { return }
         a.beginSheetModal(for: w) { [weak self] r in
             guard let self = self else { return }
