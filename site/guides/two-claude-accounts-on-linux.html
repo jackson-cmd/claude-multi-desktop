@@ -94,7 +94,7 @@ claude-multi-desktop separate Work   # "share Work" goes back</code></pre>
   <p>Update Claude with your package manager, then quit and open the accounts again. The menu bar app with live usage and one-click updates is for macOS only; <code>claude-multi-desktop status</code> shows the usage Claude last recorded.</p>
 
   <h2 id="tested">What has been tested</h2>
-  <p>It is tested with the real Claude Desktop on Ubuntu 22.04 and 24.04, on x86 and ARM: opening three accounts at once, quitting, separating and removing them. Those tests do not sign in, so messages between sessions in different accounts, and Cowork in an added account, are not covered yet. If something does not work, please <a href="https://github.com/jackson-cmd/claude-multi-desktop/issues">report it</a>.</p>
+  <p>It is tested with the real Claude Desktop on Ubuntu 22.04 and 24.04, on x86 and ARM: opening three accounts at once, quitting, separating and removing them. Those tests do not sign in. Signing in was tested by hand on Ubuntu 24.04 with version 0.2.0: two accounts were signed in at the same time, and both sign-ins were still there after quitting, opening them again and reinstalling Claude Desktop. Messages between sessions in different accounts, and Cowork in an added account, are not covered yet. If something does not work, please <a href="https://github.com/jackson-cmd/claude-multi-desktop/issues">report it</a>.</p>
 
   <h2 id="remove">Remove an account</h2>
 <pre><code>claude-multi-desktop remove Work                # keep its sign-in and chats

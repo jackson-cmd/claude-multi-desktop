@@ -166,8 +166,6 @@ The commands, the choice between shared and separate, and the sign-in are the sa
 
 **What you need.** Windows 10 (version 2004) or 11 with Claude Desktop from [claude.ai/download](https://claude.ai/download). On Linux, [Claude Desktop from Anthropic's package](https://code.claude.com/docs/en/desktop-linux) and `python3`, which Ubuntu and Debian desktops come with.
 
-**What has been tested.** Changes to these scripts are tested with the real Claude Desktop on Ubuntu 22.04 and 24.04, and on Windows Server 2022 and 2025, the closest that GitHub offers to Windows 10 and 11. The test opens three accounts at once, one of them separate, checks that each has its own data, then quits and removes them. It never signs in. So signing in, sessions that message each other across accounts, and Cowork in an added account are not covered on these systems yet. If something does not work, please [open an issue](https://github.com/jackson-cmd/claude-multi-desktop/issues).
-
 Good to know:
 
 - **Signing in** works as [described below](#signing-in): type the code from your phone. A link clicked on the computer goes to the account Claude opens the normal way.
@@ -175,6 +173,19 @@ Good to know:
 - **Closing a window does not quit that account on Windows.** Claude stays in the notification area. `claude-multi-desktop quit NAME` ends it.
 - **On Windows 10, uninstalling Claude deletes every account's sign-in and chats.** Windows 10 keeps them inside Claude's app package, under `%LOCALAPPDATA%\Packages`; `list` shows where. On Windows 11 they stay in `Claude-Data`.
 - **On Windows, add accounts from your own terminal,** not from a Claude Code session in Claude Desktop. Windows would hide the new shortcut from the Start menu, so the command stops and says so.
+
+### What has been tested
+
+On a Mac, it is used every day with two signed-in accounts, and the tests run on macOS.
+
+Every change to the Windows and Linux scripts is tested with the real Claude Desktop on Ubuntu 22.04 and 24.04, and on Windows Server 2022 and 2025, the closest that GitHub offers to Windows 10 and 11. The test opens three accounts at once, one of them separate, checks that each has its own data, then quits and removes them. It never signs in.
+
+Signing in was tested by hand with version 0.2.0, in December 2026:
+
+- **Ubuntu 24.04:** two accounts were signed in at the same time. Both sign-ins were still there after quitting one account, quitting all of them, opening them again from the applications menu, and reinstalling the Claude Desktop package.
+- **Windows 11, in a virtual machine:** two accounts were signed in at the same time, each in its own window.
+
+Not covered on Windows and Linux yet: sessions that message each other across accounts, Cowork in an added account, and signing in on Windows 10. If something does not work, please [open an issue](https://github.com/jackson-cmd/claude-multi-desktop/issues).
 
 ## Commands
 

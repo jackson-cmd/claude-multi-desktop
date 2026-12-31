@@ -92,7 +92,7 @@ claude-multi-desktop separate Work   # "share Work" goes back</code></pre>
   <p>Claude updates itself. If an update does not install, run <code>claude-multi-desktop quit --all</code> first. The menu bar app with live usage and one-click updates is for macOS only; <code>claude-multi-desktop status</code> shows the usage Claude last recorded.</p>
 
   <h2 id="tested">What has been tested</h2>
-  <p>It is tested with the real Claude Desktop on Windows Server 2022 and 2025, the closest to Windows 10 and 11 that GitHub offers for tests: opening three accounts at once, quitting, separating and removing them. Those tests do not sign in, so messages between sessions in different accounts, and Cowork in an added account, are not covered yet. If something does not work, please <a href="https://github.com/jackson-cmd/claude-multi-desktop/issues">report it</a>.</p>
+  <p>It is tested with the real Claude Desktop on Windows Server 2022 and 2025, the closest to Windows 10 and 11 that GitHub offers for tests: opening three accounts at once, quitting, separating and removing them. Those tests do not sign in. Signing in was tested by hand on Windows 11 in a virtual machine with version 0.2.0: two accounts were signed in at the same time, each in its own window. Messages between sessions in different accounts, Cowork in an added account, and signing in on Windows 10 are not covered yet. If something does not work, please <a href="https://github.com/jackson-cmd/claude-multi-desktop/issues">report it</a>.</p>
 
   <h2 id="remove">Remove an account</h2>
 <pre><code>claude-multi-desktop remove Work                # keep its sign-in and chats
