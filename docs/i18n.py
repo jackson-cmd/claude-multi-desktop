@@ -50,6 +50,7 @@ LANGS = [  # (code, the language's own name); the website's folder is the code i
     ("pt-BR", "Português"),
 ]
 BUTTONS = [("macos", "Download for macOS"), ("windows", "Download for Windows"), ("linux", "Download for Linux")]
+TALL = 32                                           # the buttons' height, also the height the README gives them
 NOTE = f"This page is a translation. The [English README]({REPO}#readme) is the reference."
 
 
@@ -422,19 +423,33 @@ def translated_page(page, code, pairs):
 
 # ---------- the Download buttons ----------
 
+# How wide a letter is in a bold sans-serif, in thousandths of the font size (Helvetica Bold's figures, which the
+# system fonts stay close to). The label is then set to exactly that width, so the space around it is the same
+# on every system whatever font it has.
+NARROW = {**dict.fromkeys("ijlI", 278), **dict.fromkeys("ft", 333), "r": 389, " ": 278}
+WIDE = {"m": 889, "w": 778, "M": 833, "W": 944, "G": 778, "O": 778, "Q": 778}
+
+
+def advance(ch):
+    if unicodedata.east_asian_width(ch) in "WF":
+        return 1000
+    base = unicodedata.normalize("NFD", ch)[0]
+    if base in NARROW or base in WIDE:
+        return NARROW.get(base) or WIDE[base]
+    return 685 if base.isupper() else 585 if base.isalnum() else 400
+
+
 def button(label):
-    width = 50 + 20
-    for ch in label:
-        wide = unicodedata.east_asian_width(ch) in "WF"
-        width += 16 if wide else 4.5 if ch == " " else 10.5 if ch.isupper() else 9
-    width = int(width + 0.5)
+    """A green button 32 high, the size of GitHub's own buttons, as wide as its label."""
+    long = int(sum(advance(ch) for ch in label) * 14 / 1000 + 0.5)
+    width = 34 + long + 14
     text = html.escape(label)
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="44" viewBox="0 0 {width} 44" role="img" aria-label="{text}">\n'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{TALL}" viewBox="0 0 {width} {TALL}" role="img" aria-label="{text}">\n'
             f"  <title>{text}</title>\n"
-            f'  <rect width="{width}" height="44" rx="8" fill="#1f883d"/>\n'
-            '  <path d="M30 12v13m-6-5 6 6 6-6M22 31h16" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>\n'
-            '  <text x="50" y="27.5" font-family="-apple-system,BlinkMacSystemFont,\'Segoe UI\',Helvetica,Arial,sans-serif" '
-            f'font-size="16" font-weight="600" fill="#fff">{text}</text>\n'
+            f'  <rect width="{width}" height="{TALL}" rx="6" fill="#1f883d"/>\n'
+            '  <path d="M20 8.5v10m-4.5-4 4.5 4.5 4.5-4.5M14 23.5h12" fill="none" stroke="#fff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>\n'
+            f'  <text x="34" y="21" textLength="{long}" font-family="-apple-system,BlinkMacSystemFont,\'Segoe UI\',Helvetica,Arial,sans-serif" '
+            f'font-size="14" font-weight="600" fill="#fff">{text}</text>\n'
             "</svg>\n")
 
 
@@ -467,6 +482,8 @@ def outputs():
     page = english_page((SITE / "index.html").read_text(encoding="utf-8"))
     files = {ROOT / "README.md": readme, SITE / "index.html": page,
              SITE / "sitemap.xml": sitemap((SITE / "sitemap.xml").read_text(encoding="utf-8"))}
+    for key, label in BUTTONS:                      # the English buttons come from the same drawing
+        files[SITE / "assets" / f"download-{key}.svg"] = button(label)
     if re.search(r"\]\((?!https?://|#|mailto:)", readme):
         raise SystemExit("README.md: a link that is not a full URL would break in docs/readme/")
     for code, _ in LANGS:

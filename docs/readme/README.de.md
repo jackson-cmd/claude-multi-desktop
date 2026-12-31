@@ -9,9 +9,9 @@ Diese Seite ist eine Übersetzung. Das [englische README](https://github.com/jac
 **Führe mehrere Claude Desktop-Konten gleichzeitig auf macOS, Windows und Linux aus.** Jedes Fenster behält seine eigene Anmeldung. Für Claude Code wählst du pro Konto. Gemeinsame Konten nutzen eine Claude-Code-Einrichtung, und ihre Sitzungen können miteinander kommunizieren. Ein eigenständiges Konto hat eigene Sitzungen, Speicher, Skills und `CLAUDE.md`. Auf einem Mac zeigt zudem eine kostenlose Menüleisten-App die Nutzung jedes Kontos live an und aktualisiert Claude für alle mit einem Klick.
 
 <p>
-<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/download-macos.de.svg" alt="Download für macOS" height="44"></a>
-<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop-setup.cmd"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/download-windows.de.svg" alt="Download für Windows" height="44"></a>
-<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.deb"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/download-linux.de.svg" alt="Download für Linux" height="44"></a>
+<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/download-macos.de.svg" alt="Download für macOS" height="32"></a>
+<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop-setup.cmd"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/download-windows.de.svg" alt="Download für Windows" height="32"></a>
+<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.deb"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/download-linux.de.svg" alt="Download für Linux" height="32"></a>
 </p>
 
 - **macOS:** Öffne das Disk-Image (.dmg), ziehe **Claude Multi Desktop Bar** in den Ordner „Programme“ und öffne es. Im Einstellungen-Fenster fügst du deine Konten hinzu.
