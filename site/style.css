@@ -52,7 +52,7 @@ header.site nav a[aria-current="page"] { color: var(--link); }
 .hero .lead { font-size: 21px; line-height: 1.45; color: var(--muted); max-width: 700px; margin: 0 auto 28px; }
 .actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
 .button {
-  display: inline-block; padding: 11px 22px; border-radius: 980px; font-size: 16px; font-weight: 500;
+  display: inline-block; padding: 8px 18px; border-radius: 980px; font-size: 15px; font-weight: 500;
   border: 1px solid var(--line); color: var(--fg); background: var(--bg);
 }
 .button.primary { background: var(--btn); border-color: var(--btn); color: var(--btn-fg); }

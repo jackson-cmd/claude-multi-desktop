@@ -7,9 +7,9 @@
 **Run several Claude Desktop accounts at the same time, on macOS, Windows and Linux.** Each window keeps its own sign-in. For Claude Code you choose per account. Shared accounts use one setup, and their sessions can message each other. A separate account has its own sessions, memory, skills and `CLAUDE.md`. On a Mac, a free menu bar item also shows every account's usage live and updates Claude for all of them in one click.
 
 <p>
-<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/download-macos.svg" alt="Download for macOS" height="44"></a>
-<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop-setup.cmd"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/download-windows.svg" alt="Download for Windows" height="44"></a>
-<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.deb"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/download-linux.svg" alt="Download for Linux" height="44"></a>
+<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/download-macos.svg" alt="Download for macOS" height="32"></a>
+<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop-setup.cmd"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/download-windows.svg" alt="Download for Windows" height="32"></a>
+<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.deb"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/download-linux.svg" alt="Download for Linux" height="32"></a>
 </p>
 
 - **macOS:** open the disk image, drag **Claude Multi Desktop Bar** to Applications and open it. Its Settings window adds your accounts.

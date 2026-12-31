@@ -9,9 +9,9 @@
 **在 macOS、Windows 和 Linux 上同時執行多個 Claude Desktop 帳號。** 每個視窗都保持各自的登入。針對 Claude Code，你可以為每個帳號選擇。共用的帳號會使用同一組 Claude Code 設定，且它們的工作階段可以互相傳送訊息。獨立的帳號則有自己的工作階段、記憶、技能和 `CLAUDE.md`。在 Mac 上，還有一個免費的選單列 App，能即時顯示每個帳號的用量，並可一鍵為所有帳號更新 Claude。
 
 <p>
-<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/download-macos.zh-tw.svg" alt="下載 macOS 版" height="44"></a>
-<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop-setup.cmd"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/download-windows.zh-tw.svg" alt="下載 Windows 版" height="44"></a>
-<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.deb"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/download-linux.zh-tw.svg" alt="下載 Linux 版" height="44"></a>
+<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/download-macos.zh-tw.svg" alt="下載 macOS 版" height="32"></a>
+<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop-setup.cmd"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/download-windows.zh-tw.svg" alt="下載 Windows 版" height="32"></a>
+<a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.deb"><img src="https://jackson-cmd.github.io/claude-multi-desktop/assets/download-linux.zh-tw.svg" alt="下載 Linux 版" height="32"></a>
 </p>
 
 - **macOS：** 開啟磁碟映像檔，將 **Claude Multi Desktop Bar** 拖移到「應用程式」後開啟。其設定視窗可新增你的帳號。
