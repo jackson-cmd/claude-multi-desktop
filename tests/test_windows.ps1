@@ -32,6 +32,8 @@ function Refuse($name) { Result $name (-not (Run @args)) }
 function Says($name, $want) { [void](Run @args); Result $name ($script:out -match "(?m)$want") }
 function Wait-File($f) { foreach ($i in 1..80) { if (Test-Path -LiteralPath $f) { return $true }; Start-Sleep -Milliseconds 100 }; $false }
 function Lnk($n) { (New-Object -ComObject WScript.Shell).CreateShortcut("$T\menu\Claude $n.lnk") }
+function Setup { $ErrorActionPreference = 'Continue'; $script:out = (& cmd /c "$root\packaging\windows\claude-multi-desktop-setup.cmd" 2>&1 | ForEach-Object { "$_" }) -join "`n"; $LASTEXITCODE }
+$userPath = [Environment]::GetEnvironmentVariable('Path', 'User')   # the setup file's install adds a throwaway folder to it
 
 "claude-multi-desktop tests (Windows, $Shell)"
 try {
@@ -136,7 +138,25 @@ try {
   Check 'remove --delete-data' remove Work --delete-data --yes
   Result 'its folders are gone' (-not (Test-Path "$D\Claude-Work") -and -not (Test-Path $S))
   Refuse 'refuse to delete the default account''s data' remove Main --delete-data --yes
+
+  # The file behind the Download button: it installs the command, adds an account and opens it.
+  if ($Shell -eq 'powershell') {
+    $env:CMD_SETUP_SOURCE = $tool; $env:CMD_SETUP_NAME = 'Setup Test'
+    Result 'the setup file finishes' ((Setup) -eq 0 -and $script:out -match 'Claude Setup Test is in the Start menu')
+    Result 'it installed the command' (Test-Path "$U\.claude-multi-desktop\claude-multi-desktop.cmd")
+    Result 'it made the shortcut' (Test-Path "$T\menu\Claude Setup Test.lnk")
+    Result 'it opened the account' (Wait-File "$D\Claude-Setup Test\started-with")
+    Check 'quit it' quit 'Setup Test'
+    $env:CMD_SETUP_NO_OPEN = '1'
+    Result 'run again, it keeps the account it made' ((Setup) -eq 0)
+    $env:CMD_SETUP_NAME = 'a/b'
+    Result 'it fails on a name the tool refuses' ((Setup) -eq 1)
+    $env:CMD_SETUP_SOURCE = "$T\missing.ps1"
+    Result 'it fails when it cannot get the script' ((Setup) -eq 1)
+    $env:CMD_SETUP_SOURCE = $null; $env:CMD_SETUP_NAME = $null; $env:CMD_SETUP_NO_OPEN = $null
+  }
 } finally {
+  if ([Environment]::GetEnvironmentVariable('Path', 'User') -ne $userPath) { [Environment]::SetEnvironmentVariable('Path', $userPath, 'User') }
   Get-Process claude -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq "$T\app\claude.exe" } | Stop-Process -Force
 }
 ''; "$script:pass passed, $script:fail failed"

@@ -18,14 +18,22 @@ claude-multi-desktop bar --install    # adds the menu bar app to ~/Applications
 - **Mac installer:** \`claude-multi-desktop-$v.pkg\` below installs the menu bar app Claude Multi Desktop Bar and the command, and starts the app.
 - **Disk image:** \`claude-multi-desktop-$v.dmg\` below; drag Claude Multi Desktop Bar to Applications and double-click it.
 
-**Windows 10 and 11**, in PowerShell; then open a new terminal:
+**Windows 10 and 11**
+
+- **Setup file:** \`claude-multi-desktop-setup.cmd\` below; double-click it. It installs the command, asks for a name such as Work, puts Claude Work in the Start menu and opens it. If Windows shows *Windows protected your PC*, click **More info**, then **Run anyway**.
+
+Or in PowerShell; then open a new terminal:
 
 \`\`\`powershell
 irm https://github.com/jackson-cmd/claude-multi-desktop/releases/download/v$v/claude-multi-desktop.ps1 -OutFile "\$env:TEMP\\claude-multi-desktop.ps1"
 powershell -ExecutionPolicy Bypass -File "\$env:TEMP\\claude-multi-desktop.ps1" install
 \`\`\`
 
-**Linux**, with Claude Desktop from [Anthropic's package](https://code.claude.com/docs/en/desktop-linux):
+**Linux**, with Claude Desktop from [Anthropic's package](https://code.claude.com/docs/en/desktop-linux)
+
+- **Debian package**, for Ubuntu and Debian: \`claude-multi-desktop_${v}_all.deb\` below; open it, or run \`sudo apt install ./claude-multi-desktop_${v}_all.deb\`.
+
+On any Linux:
 
 \`\`\`bash
 mkdir -p ~/.local/bin

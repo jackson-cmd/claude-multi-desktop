@@ -232,13 +232,17 @@ Launchers go to `~/Applications`; set `CMD_APPS_DIR` to put them elsewhere. If C
 | **Disk image (.dmg)** | [Download the disk image](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg), open it, drag **Claude Multi Desktop Bar** to Applications and double-click it there. You never need Terminal: its menu and Settings window add, open, quit, rename, restyle and remove accounts, install a Claude update and repair launchers. |
 | **Mac installer (.pkg)** | [Download the installer](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.pkg) and open it. It installs the [menu bar app](#menu-bar) **Claude Multi Desktop Bar** to `/Applications`, starts it, and installs the command to `/usr/local/bin`. |
 | **PyPI** | `uvx claude-multi-desktop add Work` runs it without installing; `pipx install claude-multi-desktop` (or `uv tool install`) installs the command; `claude-multi-desktop bar --install` adds the menu bar app on a Mac. `uvx` and `pipx` work on Windows and Linux too. |
-| **Windows** | In PowerShell, the two lines [below](#windows). They add the command to every new terminal. |
-| **Linux** | The three lines [below](#linux) |
+| **Windows setup file** | [Download the setup file](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop-setup.cmd) and double-click it. It installs the command, asks for a name, puts **Claude NAME** in the Start menu and opens it. Or in PowerShell, the two lines [below](#windows). |
+| **Debian package (.deb)** | For Ubuntu and Debian: [download the package](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.deb) and open it, or run `sudo apt install ./claude-multi-desktop.deb` in the folder it is in. Other systems: the three lines [below](#linux). |
 | **Claude Code plugin** | `/plugin marketplace add jackson-cmd/claude-multi-desktop`, then `/plugin install account-handoff@multi-desktop`. It adds the hand-over skill only, not the command. |
 
 The installer and the app are not signed with an Apple Developer ID, so macOS blocks them the first time you open them; see below. Homebrew, and the app installed with `bar --install`, need no extra step. Releases before 0.1.5 also carried a small window app, **Claude Multi Desktop**; the menu bar app does everything it did, and the installer removes it.
 
 ### Windows
+
+**With a double-click:** download [claude-multi-desktop-setup.cmd](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop-setup.cmd) and double-click it. It downloads the script below, runs its `install`, asks for a name such as Work, puts **Claude Work** in the Start menu and opens it. Run it again for another account or to update the command. Windows may show *Windows protected your PC* for a file it has not seen often: click **More info**, then **Run anyway**. The file is a short script, and Notepad opens it if you want to read it first.
+
+**In PowerShell:**
 
 ```powershell
 irm https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.ps1 -OutFile "$env:TEMP\claude-multi-desktop.ps1"
@@ -249,13 +253,23 @@ powershell -ExecutionPolicy Bypass -File "$env:TEMP\claude-multi-desktop.ps1" in
 
 ### Linux
 
+**Ubuntu and Debian:** download [claude-multi-desktop.deb](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.deb) and open it, or install it from a terminal in the folder it is in:
+
+```bash
+sudo apt install ./claude-multi-desktop.deb
+```
+
+The package puts the command in `/usr/bin` and needs `python3`. Install a newer package to update it; `sudo apt remove claude-multi-desktop` uninstalls it.
+
+**Any Linux,** without a package:
+
 ```bash
 mkdir -p ~/.local/bin
 curl -fsSL https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop -o ~/.local/bin/claude-multi-desktop
 chmod +x ~/.local/bin/claude-multi-desktop
 ```
 
-If your shell does not find the command, log out and in again: Ubuntu and Debian put `~/.local/bin` on the `PATH` at login once it exists. Run the same lines again to update it. To uninstall, remove your accounts and delete that file.
+If your shell does not find the command, log out and in again: Ubuntu and Debian put `~/.local/bin` on the `PATH` at login once it exists. Run the same lines again to update it. To uninstall, remove your accounts and delete that file. Use one of the two ways, not both.
 
 ### If macOS blocks the app or installer
 
@@ -358,7 +372,7 @@ It checks that the update is signed by the same developer as your Claude.app, qu
 
 **The menu bar app updates itself.** Once a day it asks GitHub for the latest release. When there is a newer version, a window shows its release notes with **Install Update**, **Remind Me Later** and **Skip This Version**, and the menu offers it too; **Check for Updates…** in About or **Check Now** in Settings → General asks at once. Installing downloads the release's disk image, checks it against the SHA-256 checksum GitHub lists for it, checks that the app inside is Claude Multi Desktop Bar of that version with an intact signature, puts it in place of the running copy and opens it again. With *Download and install updates automatically* ticked, the update is fetched by itself and goes in when the app next quits, or at once with **Restart to Update** in the menu. A copy the Mac installer put in `/Applications` belongs to you after this release's installer runs; a copy that still needs an administrator password offers the installer instead. The command bundled inside the app is updated with it.
 
-For the command on its own, run the same tool you installed with: `brew upgrade claude-multi-desktop`, a newer `.pkg` or `.dmg` from the [latest release](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest), `pipx upgrade claude-multi-desktop` (`uvx` always runs the latest), the same curl line, `git pull`, or `/plugin marketplace update multi-desktop` for the plugin. Launchers you already made keep working, because they only open Claude.app. If you installed with npm before, the npm package stays at 0.1.2: run `npm uninstall -g claude-multi-desktop` and install with one of the methods in [Install](#install).
+For the command on its own, run the same tool you installed with: `brew upgrade claude-multi-desktop`, a newer `.pkg` or `.dmg` from the [latest release](https://github.com/jackson-cmd/claude-multi-desktop/releases/latest), `pipx upgrade claude-multi-desktop` (`uvx` always runs the latest), the setup file for Windows again, a newer `.deb`, the same curl line, `git pull`, or `/plugin marketplace update multi-desktop` for the plugin. Launchers you already made keep working, because they only open Claude.app. If you installed with npm before, the npm package stays at 0.1.2: run `npm uninstall -g claude-multi-desktop` and install with one of the methods in [Install](#install).
 
 ## Icons and names
 

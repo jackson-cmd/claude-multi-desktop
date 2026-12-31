@@ -62,6 +62,8 @@ jobs:
         run: bash tests/test_linux.sh
       - name: Install the Python package and run it
         run: pipx install . && claude-multi-desktop version
+      - name: Build the Debian package, install it with apt and run it
+        run: bash tests/test_deb.sh --install
 
   windows:
     needs: changes
@@ -116,9 +118,10 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Build the installer, the disk image, the Python and npm packages
+      - name: Build the installer, the disk image, the Debian, Python and npm packages
         run: |
           packaging/build.sh dist
+          python3 packaging/build_deb.py dist
           uv build -o dist
           uvx twine check --strict dist/*.whl dist/*.tar.gz
           npm pack --pack-destination dist

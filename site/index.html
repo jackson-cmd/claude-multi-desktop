@@ -91,8 +91,8 @@
     <p class="lead">Each account keeps its own window and sign-in. Share one Claude Code setup between them, or keep an account fully separate: you decide. It works on macOS, Windows and Linux. On a Mac, a small menu bar app also shows every account's usage and updates Claude for all of them in one click.</p>
     <div class="actions">
       <a class="button primary" href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.dmg">Download for Mac</a>
-      <a class="button" href="#windows">Install on Windows</a>
-      <a class="button" href="#linux">Install on Linux</a>
+      <a class="button primary" href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop-setup.cmd">Download for Windows</a>
+      <a class="button primary" href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.deb">Download for Linux</a>
     </div>
     <p class="meta">Free and open source (MIT). For macOS 12 or later, Windows 10 and 11, and Linux, with Claude Desktop installed. New to it? <a href="manual.html">Read the manual</a>.</p>
   </section>
@@ -180,15 +180,17 @@
   <p class="prose">Shared means shared: memory or <code>CLAUDE.md</code> text written in one shared account is visible to the others. The account Claude opens the normal way always uses <code>~/.claude</code>, so separate the other ones. Separate keeps the data apart but is no security boundary, because all of it belongs to one user of the computer (<a href="https://github.com/jackson-cmd/claude-multi-desktop/blob/main/docs/guide.md#keep-an-account-separate">details</a>).</p>
 
   <h2 id="install">Install</h2>
-  <p class="intro">You need <a href="https://claude.ai/download">Claude Desktop</a>. Then add the command, or on a Mac the app.</p>
+  <p class="intro">You need <a href="https://claude.ai/download">Claude Desktop</a>. Then download the file for your system, or add the command in a terminal.</p>
 
   <h3 id="windows">Windows 10 and 11</h3>
-  <p>Run these two lines in PowerShell, then open a new terminal. No administrator rights needed.</p>
+  <p><a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop-setup.cmd">Download the setup file</a> and double-click it. It installs the command, asks for a name such as Work, puts <em>Claude Work</em> in the Start menu and opens it. Windows may show <em>Windows protected your PC</em>: click <strong>More info</strong>, then <strong>Run anyway</strong>. No administrator rights needed.</p>
+  <p>Or run these two lines in PowerShell, then open a new terminal.</p>
 <pre><code>irm https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.ps1 -OutFile "$env:TEMP\claude-multi-desktop.ps1"
 powershell -ExecutionPolicy Bypass -File "$env:TEMP\claude-multi-desktop.ps1" install</code></pre>
 
   <h3 id="linux">Linux</h3>
-  <p>For Claude Desktop from <a href="https://code.claude.com/docs/en/desktop-linux">Anthropic's package</a>. If the command is not found afterwards, log out and in again.</p>
+  <p>For Claude Desktop from <a href="https://code.claude.com/docs/en/desktop-linux">Anthropic's package</a>. On Ubuntu and Debian, <a href="https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop.deb">download the package</a> and open it, or run <code>sudo apt install ./claude-multi-desktop.deb</code> in the folder it is in.</p>
+  <p>On any Linux, these three lines do the same without a package. If the command is not found afterwards, log out and in again.</p>
 <pre><code>mkdir -p ~/.local/bin
 curl -fsSL https://github.com/jackson-cmd/claude-multi-desktop/releases/latest/download/claude-multi-desktop -o ~/.local/bin/claude-multi-desktop
 chmod +x ~/.local/bin/claude-multi-desktop</code></pre>
