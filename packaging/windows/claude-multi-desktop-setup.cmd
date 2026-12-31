@@ -35,6 +35,6 @@ exit /b 0
 
 :failed
 echo.
-echo Setup did not finish. The message above says why. You need Claude Desktop from https://claude.ai/download
+echo Setup did not finish. The message above says why. Run this file again after fixing it.
 if not defined CMD_SETUP_NAME pause
 exit /b 1
