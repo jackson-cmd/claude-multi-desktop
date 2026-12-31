@@ -50,6 +50,8 @@ jobs:
         run: bash tests/test_version.sh
       - name: The website's manual and menus are up to date
         run: python3 docs/build_site.py --check
+      - name: The README and the home page in other languages are up to date
+        run: python3 docs/i18n.py --check
 
   linux:
     needs: changes
@@ -106,6 +108,8 @@ jobs:
         run: bash tests/test_version.sh
       - name: The website's manual and menus are up to date
         run: python3 docs/build_site.py --check
+      - name: The README and the home page in other languages are up to date
+        run: python3 docs/i18n.py --check
 
   package:
     needs: changes
